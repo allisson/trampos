@@ -1,7 +1,7 @@
 // Grade de ocupação do chão (células de 0,5 m): serve para colisão e para achar lote vazio.
 import { deCarro } from './rotas.js';
 
-export const RUA = 1, AGUA = 2, VERDE = 4, SOLIDO = 8, CALCADA = 16;
+export const RUA = 1, AGUA = 2, VERDE = 4, SOLIDO = 8, CALCADA = 16, PATIO = 32;
 const CEL = 0.5;
 export const PASSEIO = 2.2;
 
@@ -11,6 +11,7 @@ export class Terreno {
     this.n = Math.ceil(raio * 2 / CEL);
     this.cel = new Uint8Array(this.n * this.n);
   }
+  chaoEm(x, z) { const { lado, linhas } = this.chao; return linhas[Math.floor((z + this.raio) / lado)]?.[Math.floor((x + this.raio) / lado)] ?? '0'; }
   em(x, z) {
     const i = Math.floor((x + this.raio) / CEL), j = Math.floor((z + this.raio) / CEL);
     return i < 0 || j < 0 || i >= this.n || j >= this.n ? SOLIDO : this.cel[j * this.n + i];
@@ -53,14 +54,33 @@ export class Terreno {
 
 export function criarTerreno(mapa, raio) {
   const t = new Terreno(raio);
+  t.chao = chaoAberto(mapa, raio);
+  for (const p of mapa.patios ?? []) if (p.t === 'vagas') t.poligono(p.p, PATIO);
   for (const v of mapa.verde) t.poligono(v.p, VERDE);
   for (const a of mapa.agua) t.poligono(a, AGUA);
   for (const r of mapa.ruas) {
-    if (deCarro(r)) t.linha(r.p, r.l / 2 + PASSEIO, CALCADA);
+    if (deCarro(r) && !r.e) t.linha(r.p, r.l / 2 + PASSEIO, CALCADA);
     t.linha(r.p, r.l / 2, RUA);
   }
   for (const p of mapa.predios) if (!(p.b > 2) && p.t !== 'roof') t.poligono(p.p, SOLIDO);
   return t;
+}
+
+// O que há no chão aberto, em quadrados de `lado` metros: '0' quintal, '1' mato, '2' mata, '3' cimento, '4' terra.
+// O satélite manda onde vê mato; onde ele vê construção, vale o uso que o OpenStreetMap dá ao lugar.
+export function chaoAberto({ chao, patios = [] }, raio) {
+  const lado = chao?.lado ?? 10, n = Math.round(raio * 2 / lado), l = chao ? chao.linhas.map(q => [...q]) : Array.from({ length: n }, () => Array(n).fill('0'));
+  for (const { t, p } of patios) {
+    if (t === 'vagas') continue;
+    const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2), de = v => Math.max(0, Math.floor((Math.min(...v) + raio) / lado)), ate = v => Math.min(n - 1, Math.floor((Math.max(...v) + raio) / lado));
+    for (let j = de(zs); j <= ate(zs); j++) for (let i = de(xs); i <= ate(xs); i++) if (dentro(p, (i + 0.5) * lado - raio, (j + 0.5) * lado - raio)) { if (t === 'terra') l[j][i] = '4'; else if (l[j][i] === '0') l[j][i] = '3'; }
+  }
+  return { lado, linhas: l };
+}
+function dentro(p, x, z) {
+  let sim = false;
+  for (let i = 0, k = p.length - 2; i < p.length; k = i, i += 2) if ((p[i + 1] > z) !== (p[k + 1] > z) && x < p[i] + (z - p[i + 1]) / (p[k + 1] - p[i + 1]) * (p[k] - p[i])) sim = !sim;
+  return sim;
 }
 
 // Inventa casas e lojas nos lotes vazios de frente para a rua, onde o OpenStreetMap não tem prédio.
@@ -106,4 +126,27 @@ function livre(terreno, canto, s, frente, fundo) {
   const na = Math.ceil(frente / 0.4), nd = Math.ceil(fundo / 0.4); // passo menor que a célula, incluindo as bordas
   for (let i = 0; i <= na; i++) for (let j = 0; j <= nd; j++) if (terreno.em(...canto(s + frente * i / na, fundo * j / nd))) return false;
   return true;
+}
+
+// Vagas pintadas nas beiradas dos estacionamentos e dos dois lados dos corredores: { x, z, h, l, c }, com a frente para a saída.
+export function criarVagas(mapa, terreno) {
+  const L = 2.6, C = 4.8, linhas = [], saida = [];
+  // Cada linha de vagas: por onde ela corre, para onde os carros saem e a que distância fica o fundo
+  const linha = (a, b, lado, fundo) => { const comp = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / comp, (b[1] - a[1]) / comp]; linhas.push({ a, u, n: [-u[1] * lado, u[0] * lado], comp, fundo }); };
+  for (const r of mapa.ruas) if (r.e) for (let i = 2; i < r.p.length; i += 2) for (const lado of [1, -1]) linha(r.p.slice(i - 2, i), r.p.slice(i, i + 2), lado, -r.l / 2 - C - 0.1);
+  for (const { t, p } of mapa.patios ?? []) if (t === 'vagas') {
+    const v = p.flatMap((x, i) => i % 2 ? [] : [[x, p[i + 1]]]), giro = Math.sign(v.reduce((s, a, i) => { const b = v[(i + 1) % v.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0));
+    v.forEach((a, i) => linha(a, v[(i + 1) % v.length], giro, 0.3));
+  }
+  linhas.forEach(({ a, u, n, comp, fundo }, i) => {
+    const quantas = Math.floor((comp - 0.6) / L);
+    for (let k = 0; k < quantas; k++) {
+      const s = (comp - quantas * L) / 2 + (k + 0.5) * L, em = (d, f) => [a[0] + u[0] * (s + d) + n[0] * (fundo + f), a[1] + u[1] * (s + d) + n[1] * (fundo + f)], [x, z] = em(0, C / 2);
+      // A vaga fica toda no estacionamento, e na frente dela sobra chão para o carro sair
+      if (![-L / 2 + 0.2, 0, L / 2 - 0.2].every(d => [0.3, C / 2, C - 0.4].every(f => terreno.em(...em(d, f)) === PATIO) && (terreno.em(...em(d, C + 2.5)) & ~RUA) === PATIO)) continue;
+      if (saida.some(o => o.i !== i && Math.hypot(o.x - x, o.z - z) < C)) continue;
+      saida.push({ i, x, z, h: Math.atan2(n[0], n[1]), l: L, c: C });
+    }
+  });
+  return saida;
 }

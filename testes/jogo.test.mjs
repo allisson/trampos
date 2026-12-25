@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, rumoCerto, trajeto } from '../src/rotas.js';
+import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { casca, tubo, contorno } from '../src/formas.js';
-import { Terreno, criarTerreno, preencherLotes, SOLIDO, RUA, AGUA } from '../src/terreno.js';
+import { Terreno, criarTerreno, preencherLotes, chaoAberto, criarVagas, SOLIDO, RUA, AGUA, PATIO } from '../src/terreno.js';
 
 const rua = (p, extra) => ({ c: 'residential', l: 7, m: 0, p, ...extra });
 
@@ -48,6 +49,62 @@ test('faixas: mão dupla anda pela direita, mão única usa a largura toda menos
   assert.deepEqual([unica.n, unica.mao], [4, [-1.5, 1.5, 4.5]]);
 });
 
+// Avenida leste-oeste e rua norte-sul que se cruzam em (0, 0). Cada carro começa com a rota já escolhida pelo sorteio.
+const cruzamento = extra => {
+  const mapa = { ruas: [rua([-300, 0, 0, 0, 300, 0], { c: 'primary', l: 10 }), rua([0, -300, 0, 0, 0, 300], { c: 'tertiary', l: 8 })], ...extra }, nos = criarMalha(mapa.ruas);
+  return { nos, transito: criarTransito(nos, mapa, sorteio(7)) };
+};
+const LONGE = { x: 1e5, z: 1e5, h: 0, v: 0 };
+function simular({ transito }, segundos, aCada) {
+  const sorte = sorteio(9), carros = Array.from({ length: 14 }, () => ({ faixa: sorte(), ritmo: 0.9 + sorte() * 0.2, fora: true, x: 1e6 }));
+  for (let k = 0; k < segundos * 20; k++) for (const a of carros) {
+    if (a.fora) { transito.nascer(a, carros, { ...LONGE, x: 0, z: 0 }); continue; }
+    const { x, z } = a, p = a.vias[0].parada;
+    transito.andar(a, 0.05, k / 20, carros, LONGE);
+    if (!a.fora) aCada(a, p, p && [[x, z], [a.x, a.z]].map(q => (q[0] - p.x) * p.cx + (q[1] - p.z) * p.cz), k / 20);
+  }
+}
+
+test('semáforo: as ruas que se cruzam nunca abrem juntas, e os carros param no vermelho sem travar', () => {
+  const c = cruzamento({ sinais: [{ t: 'semaforo', p: [0, 0] }] }), { paradas } = c.transito;
+  assert.deepEqual(paradas.map(p => p.tipo), Array(4).fill('semaforo'));
+  for (let t = 0; t < 60; t += 0.25) assert.ok(new Set(paradas.filter(p => corDoSinal(p, t) !== 'vermelho').map(p => p.fase)).size < 2);
+  let passaram = 0;
+  const parado = new Map();
+  simular(c, 300, (a, p, s, t) => {
+    // a frente do carro fica 2,6 m adiante do meio dele
+    if (p && s[0] < -1.6 && s[1] >= -1.6) { passaram++; assert.notEqual([0, 0.5].map(d => corDoSinal(p, t - d)).join(), 'vermelho,vermelho', `furou o sinal em ${t} s`); }
+    parado.set(a, a.v < 0.3 ? (parado.get(a) ?? 0) + 0.05 : 0);
+    assert.ok(parado.get(a) < 40, 'carro travado');
+  });
+  assert.ok(passaram > 40, `só ${passaram} passaram`);
+});
+
+test('preferência: a rua menor espera, a placa de pare vale para a chegada dela, e a rotatória tem a vez', () => {
+  const tipos = c => c.transito.paradas.map(p => [p.tipo, p.rua.c]).sort();
+  assert.deepEqual(tipos(cruzamento()), [['cede', 'tertiary'], ['cede', 'tertiary']]);
+  const pare = cruzamento({ sinais: [{ t: 'pare', p: [0, -20] }] });
+  assert.deepEqual(tipos(pare), [['cede', 'tertiary'], ['pare', 'tertiary']]);
+  let passaram = 0;
+  const minima = new Map();
+  simular(pare, 300, (a, p, s) => {
+    if (p?.tipo !== 'pare') return minima.delete(a);
+    minima.set(a, Math.min(minima.get(a) ?? 99, a.v));
+    if (s[0] < 0 && s[1] >= 0) { passaram++; assert.ok(minima.get(a) < 0.4, 'não parou na placa'); }
+  });
+  assert.ok(passaram >= 3, `só ${passaram} passaram`); // quase todos seguem na avenida
+  const anel = Array.from({ length: 13 }, (_, i) => [Math.cos(i * Math.PI / 6) * 25, -Math.sin(i * Math.PI / 6) * 25]).flat(), mapa = { ruas: [rua(anel, { r: 1, m: 1 }), rua([25, 0, 200, 0], { c: 'primary' })] };
+  assert.deepEqual(criarTransito(criarMalha(mapa.ruas), mapa).paradas.map(p => [p.tipo, p.rua.c]), [['cede', 'primary']]);
+});
+
+test('carros respeitam conversão proibida, e avenida tem mais movimento e velocidade que rua de bairro', () => {
+  const { nos, transito } = cruzamento({ proibidas: [{ p: [-300, 0, 0, 0, 0, 300] }, { so: 1, p: [0, -300, 0, 0, 0, 300] }] }), no = (x, z) => noMaisPerto(nos, x, z);
+  const pode = (de, para) => transito.podeVirar(no(...de), no(0, 0), no(...para));
+  assert.deepEqual([pode([-20, 0], [0, 20]), pode([-20, 0], [20, 0]), pode([0, -20], [0, 20]), pode([0, -20], [20, 0]), pode([20, 0], [0, 20])], [false, true, true, false, true]);
+  assert.ok(fluxo({ c: 'primary' }) > 5 * fluxo({ c: 'residential' }) && velocidade({ c: 'primary' }) > velocidade({ c: 'residential' }));
+  assert.ok(velocidade({ c: 'primary', v: 30 }) < velocidade({ c: 'primary' }) && velocidade({ c: 'trunk', v: 110 }) < 15);
+});
+
 test('via só de pedestre não entra na malha', () => {
   assert.equal(criarMalha([rua([0, 0, 10, 0]), rua([10, 0, 90, 0], { c: 'footway' })]).length, 2);
 });
@@ -73,6 +130,28 @@ test('lotes inventados não invadem rua, água nem prédio real', () => {
   const so = new Terreno(100);
   for (const c of casas) so.poligono(c.p, SOLIDO);
   so.cel.forEach((v, i) => { if (v) assert.equal(antes.cel[i] & (RUA | AGUA | SOLIDO), 0); });
+});
+
+test('chão aberto: o mato do satélite fica, o uso do lugar cobre o resto, e a obra vale mais que os dois', () => {
+  const quadrado = (x, z, l) => [x, z, x + l, z, x + l, z + l, x, z + l], chao = { lado: 10, linhas: ['0100', '0000', '0000', '0002'] };
+  const patios = [{ t: 'cimento', p: quadrado(-20, -20, 20) }, { t: 'terra', p: quadrado(10, 10, 10) }, { t: 'vagas', p: quadrado(0, 0, 10) }];
+  assert.deepEqual(chaoAberto({ chao, patios }, 20).linhas.map(l => l.join('')), ['3100', '3300', '0000', '0004']);
+  assert.deepEqual(chaoAberto({}, 20).linhas.flat().join(''), '0'.repeat(16));
+  const t = criarTerreno({ ruas: [], predios: [], agua: [], verde: [], chao }, 20);
+  assert.deepEqual([t.chaoEm(-5, -15), t.chaoEm(15, 15), t.chaoEm(99, 0)], ['1', '2', '0']);
+});
+
+test('vagas do estacionamento ficam dentro dele, viradas para dentro, sem se sobrepor nem tapar a rua', () => {
+  for (const p of [[-20, 10, 20, 10, 20, 40, -20, 40], [-20, 40, 20, 40, 20, 10, -20, 10]]) { // nos dois sentidos do contorno
+    const mapa = { ruas: [rua([0, -50, 0, 50]), rua([10, 0, 10, 40], { c: 'service', l: 4.5, e: 1 })], predios: [], agua: [], verde: [], patios: [{ t: 'vagas', p }] }, t = criarTerreno(mapa, 60), vagas = criarVagas(mapa, t);
+    assert.ok(vagas.length > 15, `só ${vagas.length}`);
+    assert.ok(vagas.some(v => Math.abs(v.x - 10) < 6 && Math.abs(Math.sin(v.h)) > 0.9), 'nenhuma no corredor');
+    for (const v of vagas) {
+      assert.equal(t.em(v.x, v.z), PATIO);
+      assert.equal(t.em(v.x + Math.sin(v.h) * 4.8, v.z + Math.cos(v.h) * 4.8) & ~RUA, PATIO);
+      assert.ok(vagas.every(o => o === v || Math.hypot(o.x - v.x, o.z - v.z) > 2.5));
+    }
+  }
 });
 
 test('peças lisas têm a face virada para fora', () => {
