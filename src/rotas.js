@@ -108,6 +108,16 @@ export function idaEVolta(nos) {
   return melhor;
 }
 
+// De latitude e longitude para metros a partir do centro da cidade.
+export const projecao = ([lat, lon]) => ([a, o]) => [(o - lon) * 111320 * Math.cos(lat * Math.PI / 180), -(a - lat) * 110574];
+
+// Onde o jogo começa: o nó mais perto do ponto pedido, já virado para a mão da rua.
+export function partida(nos, circula, px, pz) {
+  const longe = i => Math.hypot(nos[i].x - px, nos[i].z - pz), { x, z, viz } = nos[[...circula].reduce((a, b) => longe(b) < longe(a) ? b : a)];
+  const b = nos[(viz.find(v => v.livre) ?? viz[0]).no];
+  return { x, z, h: Math.atan2(b.x - x, b.z - z) };
+}
+
 // Ligações da rua em que o ponto está, só nos sentidos permitidos: a que distância, e em que lugar delas.
 function aqui(nos, x, z) {
   for (const raio of [30, 120, Infinity]) {

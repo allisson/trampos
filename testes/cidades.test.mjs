@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { criarMalha, deCarro, idaEVolta, caminhosDe, caminhosAte } from '../src/rotas.js';
+import { criarMalha, deCarro, idaEVolta, noMaisPerto, caminhosDe, caminhosAte, partida, projecao, rumoCerto, trajeto } from '../src/rotas.js';
 import { criarTransito } from '../src/transito.js';
-import { criarTerreno, casasDoMapa, SOLIDO } from '../src/terreno.js';
+import { escolherLugar, lugaresDe, sorteio } from '../src/entrega.js';
+import { criarTerreno, casasDoMapa, preencherLotes, SOLIDO } from '../src/terreno.js';
 import { FORMAS } from '../src/formas.js';
 
 const raiz = new URL('../cidades/', import.meta.url);
@@ -58,6 +59,21 @@ for (const id of indice) test(`cidade ${id}`, async () => {
     for (const k of casasDoMapa(mapa, terreno)) assert.ok(k.p.length === 8 && k.h > 0 && deCarro(k.rua) && k.fora.every(Number.isFinite));
     assert.equal(tapados(), antes, 'casa em cima da rua');
     assert.ok(antes < eixo.length * 0.005, `${antes} de ${eixo.length} pontos de rua tapados por prédio`);
+  }
+  const terreno = criarTerreno(mapa, c.raio), sorte = sorteio(2024), casas = mapa.casas ? casasDoMapa(mapa, terreno) : preencherLotes(mapa, terreno, sorte);
+  const lugares = lugaresDe({ mapa, cidade: c, malha, circula, casas, sorte }), inicio = partida(malha, circula, ...projecao(c.centro)(c.inicio ?? c.centro));
+  assert.equal(rumoCerto(malha, inicio.x + Math.sin(inicio.h), inicio.z + Math.cos(inicio.h), inicio.h), null, 'o veículo começa na contramão');
+  assert.ok(lugares.buscar.length && lugares.entregar.length, 'sem lanchonete ou sem cliente');
+  for (const l of lugares.buscar) {
+    const { custo } = caminhosDe(malha, l.no);
+    assert.ok(lugares.entregar.some(q => custo[q.no] >= 180 && custo[q.no] <= 520), `${l.nome}: nenhum cliente a uma distância boa`);
+  }
+  let eu = inicio; // 20 entregas seguidas pelas setas do jogo: cada trecho sai de um nó por uma ligação permitida
+  for (let i = 0; i < 40; i++) {
+    const destino = escolherLugar(lugares[i % 2 ? 'entregar' : 'buscar'], caminhosDe(malha, noMaisPerto(malha, eu.x, eu.z)).custo, sorte), rota = trajeto(malha, caminhosAte(malha, destino.no), eu.x, eu.z).map(p => noMaisPerto(malha, ...p));
+    assert.equal(rota.at(-1), destino.no);
+    for (let k = 1; k < rota.length; k++) assert.ok(rota[k] === rota[k - 1] || malha[rota[k - 1]].viz.some(v => v.no === rota[k] && v.livre), 'as setas entram na contramão');
+    eu = malha[destino.no];
   }
   for (const m of marcos) {
     assert.ok(m.nome && m.em.length === 2 && m.pecas.length, m.nome);
