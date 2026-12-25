@@ -120,11 +120,12 @@ A referência de nível é a cena inicial do Gêteá São Paulo (`getea.co/sp`):
 
 **Fidelidade do mapa**
 
-- [ ] Desenhar paralelepípedo e terra onde o piso é esse.
+- [x] Desenhar paralelepípedo, bloco de concreto e terra onde o piso é esse. Fora do asfalto não há faixa central nem rachadura pintada; rua de terra também não tem meio-fio.
 - [ ] Usar as alturas, os andares e as cores que o OpenStreetMap informa. Só o que faltar é inventado.
 - [ ] Tratar os terrenos vazios: descobrir quais são vazios de verdade e quais são falha do dado, e dar um chão convincente a cada um.
 - [ ] Conferir ruas, mãos e construções em volta do Açude Velho e do Centro. Erro do mapa se corrige no OpenStreetMap, com a pessoa que mantém o projeto, nunca em `mapa.json`. **Não copiar dados do Google Maps nem da Esri:** as licenças não permitem.
-- [ ] Achar a causa dos quadros isolados de até 76 ms no celular e reduzi-los.
+- [x] Achar a causa dos quadros isolados de até 76 ms no celular e reduzi-los. Eram a memória jogada fora ao montar cada quadra, os passos longos da montagem, e o shader dos pedestres e os modelos de carro feitos só quando apareciam. No A54, com 18 s por câmera a 15 m/s: nenhum quadro acima de 24 ms na inclinada e na de cima, e pior quadro de 29 ms (antes, na mesma medida, 48 ms).
+- [x] Deixar o semáforo e a linha de parada à vista com o celular em pé: os painéis ficam encostados nos lados.
 - [ ] **Testes:** o veículo começa no sentido permitido; nenhuma rota passa pela contramão; de toda Lanchonete se chega a algum Cliente; os dados novos são válidos em toda cidade.
 - [ ] **Pronto quando:** uma entrega inteira segue só ruas na mão certa, nas três câmeras, e o desempenho segue na meta no computador e no celular.
 - [ ] **Pronto quando:** alguém de Campina Grande dirigiu em volta do Açude Velho e pelo Centro e confirmou os sentidos das ruas.

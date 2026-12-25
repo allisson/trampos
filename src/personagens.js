@@ -232,9 +232,11 @@ function lataria(cor, alto, perto) {
 }
 
 export function criarCarro(sorte, longe = 45) {
-  const cor = LATARIA[feitos++ % LATARIA.length], alto = sorte() < 0.35, chave = cor + alto;
-  if (!CARROS.has(chave)) CARROS.set(chave, [malha(lataria(cor, alto, true)), malha([...lataria(cor, alto, false), ...EIXOS.flatMap(z => rodasDoEixo(z, false))])]);
-  if (!CARROS.has('eixo')) CARROS.set('eixo', malha(rodasDoEixo(0, true)));
+  if (!CARROS.size) { // todos de uma vez, na abertura: montar um modelo com o jogo andando trava o quadro no celular
+    CARROS.set('eixo', malha(rodasDoEixo(0, true)));
+    for (const c of LATARIA) for (const a of [true, false]) CARROS.set(c + a, [malha(lataria(c, a, true)), malha([...lataria(c, a, false), ...EIXOS.flatMap(z => rodasDoEixo(z, false))])]);
+  }
+  const chave = LATARIA[feitos++ % LATARIA.length] + (sorte() < 0.35);
   const niveis = new T.LOD(), perto = new T.Group(), [corpo, simples] = CARROS.get(chave).map(m => m.clone());
   const eixos = EIXOS.map(z => { const e = CARROS.get('eixo').clone(); e.position.set(0, 0.34, z); return e; });
   perto.add(corpo, ...eixos);

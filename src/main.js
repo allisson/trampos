@@ -261,7 +261,8 @@ async function jogar(id, cidade) {
     const sx = Math.sin(hCam), sz = Math.cos(hCam), adiante = c.frente * Math.max(0, eu.v) / 15;
     const zoom = (camera.aspect < 1 ? c.emPe : 1) * (1 + Math.abs(eu.v) / 15 * 0.18); // corre mais, vê mais longe
     olho.set(eu.x + Math.sin(eu.h) * adiante, 0, eu.z + Math.cos(eu.h) * adiante);
-    if (c.atras) olho.set(olho.x + sx * 4, 0, olho.z + sz * 4); // moto um pouco abaixo do meio da tela
+    const baixo = camera.aspect < 1 ? 7 : 4; // moto abaixo do meio da tela: em pé, mais, para ver o semáforo a tempo
+    if (c.atras) olho.set(olho.x + sx * baixo, 0, olho.z + sz * baixo);
     mira.lerp(olho, corte ? 1 : Math.min(1, dt * 6));
     altura += (zoom - altura) * (corte ? 1 : Math.min(1, dt * 2));
     camera.position.set(mira.x - sx * c.atras * altura, c.alto * altura, mira.z - sz * c.atras * altura);
@@ -336,6 +337,7 @@ async function jogar(id, cidade) {
   }
   mostrarPlacar(); novaEtapa('buscar'); filmar(0);
   mundo.construir(eu, 700); // a rua em volta já aparece pronta; o resto chega durante o jogo
+  render.compile(cena, camera); // prepara também o que ainda não está à vista: a primeira pessoa a aparecer travava o quadro
   render.setAnimationLoop(quadro);
   globalThis.trampos = { eu, cena, pedido, malha, render, camera, tecla, verDe, girar, carros, transito, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
 }

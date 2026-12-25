@@ -13,31 +13,37 @@ const PAREDES = ['#efe6d4', '#ecd2a0', '#dfb08a', '#bcd0c2', '#a9c3cd', '#e6bfae
 const TORRES = ['#f2f0ea', '#e8e1d2', '#cfd4d8', '#b98f78', '#a34f44', '#8f979d', '#e9dcc0'];
 const LOJAS = ['Padaria Pão Quentinho', 'Armarinho Agulha', 'Sapataria Pé de Serra', 'Farmácia Sara Já', 'Livraria Cordel', 'Mercadinho Boa Feira', 'Brinquedos Pião', 'Sorvete da Serra', 'Barbearia Topete', 'Papelaria Lápis', 'Ótica Vê Bem', 'Flores do Agreste', 'Casa do Queijo', 'Bicicletaria Roda', 'Tecidos Chita', 'Discos & Sanfona'];
 
-// Junta milhares de faces em poucas malhas.
+// Junta milhares de faces em poucas malhas. Os vértices ficam em blocos reaproveitados: lixo de memória a cada quadra vira engasgo no celular.
+const BLOCO = 1024, CAMPOS = 11, livres = []; // por vértice: posição, normal, uv e cor
 class Malha {
-  pos = []; nor = []; uv = []; cor = [];
+  n = 0; blocos = [];
   tri(pts, n, uvs, cores) {
-    const [a, b, c] = pts;
-    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const frente = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2] >= 0;
-    for (const i of frente ? [0, 1, 2] : [0, 2, 1]) {
-      this.pos.push(...pts[i]); this.nor.push(...n); this.uv.push(...uvs[i]); this.cor.push(...cores[i]);
-    }
+    const [a, b, c] = pts, ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const frente = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2] >= 0;
+    this.vertice(a, n, uvs[0], cores[0]);
+    if (frente) { this.vertice(b, n, uvs[1], cores[1]); this.vertice(c, n, uvs[2], cores[2]); }
+    else { this.vertice(c, n, uvs[2], cores[2]); this.vertice(b, n, uvs[1], cores[1]); }
+  }
+  vertice(p, n, uv, c) {
+    const k = this.n++ % BLOCO, i = k * CAMPOS;
+    if (!k) this.blocos.push(livres.pop() ?? new Float32Array(BLOCO * CAMPOS));
+    const d = this.blocos.at(-1);
+    d[i] = p[0]; d[i + 1] = p[1]; d[i + 2] = p[2]; d[i + 3] = n[0]; d[i + 4] = n[1]; d[i + 5] = n[2]; d[i + 6] = uv[0]; d[i + 7] = uv[1]; d[i + 8] = c[0]; d[i + 9] = c[1]; d[i + 10] = c[2];
   }
   quad(p, n, uv, c) { this.tri([p[0], p[1], p[2]], n, [uv[0], uv[1], uv[2]], [c[0], c[1], c[2]]); this.tri([p[0], p[2], p[3]], n, [uv[0], uv[2], uv[3]], [c[0], c[2], c[3]]); }
   geometria(comUv = true) {
-    const g = new T.BufferGeometry(), n = this.pos.length / 3, nor = new Int8Array(n * 4), cor = new Uint16Array(n * 4).fill(65535); // compacto: o detalhe das fachadas soma mais de um milhão de vértices
+    const g = new T.BufferGeometry(), n = this.n, pos = new Float32Array(n * 3), uv = comUv && new Float32Array(n * 2), nor = new Int8Array(n * 4), cor = new Uint16Array(n * 4).fill(65535); // compacto: o detalhe das fachadas soma mais de um milhão de vértices
     for (let i = 0; i < n; i++) {
-      const [x, y, z] = [this.nor[i * 3], this.nor[i * 3 + 1], this.nor[i * 3 + 2]], l = Math.hypot(x, y, z) || 1;
-      nor[i * 4] = x / l * 127; nor[i * 4 + 1] = y / l * 127; nor[i * 4 + 2] = z / l * 127;
-      for (let k = 0; k < 3; k++) cor[i * 4 + k] = Math.min(1, this.cor[i * 3 + k]) * 65535;
+      const d = this.blocos[Math.floor(i / BLOCO)], j = i % BLOCO * CAMPOS, l = Math.hypot(d[j + 3], d[j + 4], d[j + 5]) || 1;
+      for (let k = 0; k < 3; k++) { pos[i * 3 + k] = d[j + k]; nor[i * 4 + k] = d[j + 3 + k] / l * 127; cor[i * 4 + k] = Math.min(1, d[j + 8 + k]) * 65535; }
+      if (uv) { uv[i * 2] = d[j + 6]; uv[i * 2 + 1] = d[j + 7]; }
     }
-    g.setAttribute('position', new T.Float32BufferAttribute(this.pos, 3)).setAttribute('normal', new T.BufferAttribute(nor, 4, true)).setAttribute('color', new T.BufferAttribute(cor, 4, true));
-    if (comUv) g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2));
+    livres.push(...this.blocos); this.blocos = null;
+    g.setAttribute('position', new T.BufferAttribute(pos, 3)).setAttribute('normal', new T.BufferAttribute(nor, 4, true)).setAttribute('color', new T.BufferAttribute(cor, 4, true));
+    if (uv) g.setAttribute('uv', new T.BufferAttribute(uv, 2));
     g.computeBoundingSphere();
     // Depois de ir para a placa de vídeo, a cópia na memória não serve mais: no celular ela faria falta
     for (const at of Object.values(g.attributes)) at.onUpload(function () { this.array = null; });
-    this.pos = this.nor = this.uv = this.cor = null;
     return g;
   }
 }
@@ -106,7 +112,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   };
   const pousarEm = function* (grupo) {
     for (const [ordem, { m, mat }] of chao) {
-      if (!m.pos.length) continue;
+      if (!m.n) continue;
       if (!matsChao.has(ordem)) { const n = gastar(mats[mat].clone(), ordem > -42 ? 0.25 : 0.34); n.depthWrite = false; matsChao.set(ordem, n); }
       const o = new T.Mesh(m.geometria(), matsChao.get(ordem));
       o.renderOrder = ordem; o.receiveShadow = true;
@@ -124,11 +130,16 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   for (const a of mapa.agua) orla.fita([...a, a[0], a[1]], 7);
   for (const _ of fixo.pousarEm(cena));
   const matMarcas = new T.MeshLambertMaterial({ map: texturaMarcas(), vertexColors: true, transparent: true, depthWrite: false });
-  const calcar = ({ camada, pousarEm }, ruas) => {
+  const calcar = function* ({ camada }, ruas) {
     const calcada = camada(-48, 'calcada', 4), tatil = camada(-47.5, 'tatil', 0.4), meioFio = camada(-47, 'tinta', 1, '#aaa598'), pedra = camada(-46.5, 'meioFio', 2), trilha = camada(-46, 'calcada', 4, '#f0dcc8'), sarjeta = camada(-45.5, 'tinta', 1, '#7f7c75'), asfalto = camada(-45, 'asfalto', 11);
+    // O asfalto vem por cima: no cruzamento, a avenida passa inteira e o calçamento para na boca da rua
+    const pisos = { terra: camada(-45.3, 'piso', 9, '#f5d3b0'), pedra: camada(-45.2, 'pedra', 4), bloco: camada(-45.1, 'bloco', 3) }, passeios = { terra: camada(-45.9, 'piso', 9, '#f5d3b0'), pedra: camada(-45.8, 'pedra', 4), bloco: camada(-45.7, 'bloco', 3) };
     for (const r of ruas) {
-      if (!deCarro(r)) { trilha.fita(r.p, r.l / 2); continue; }
-      calcada.fita(r.p, r.l / 2 + PASSEIO); meioFio.fita(r.p, r.l / 2 + 0.3); pedra.borda(r.p, r.l / 2, r.l / 2 + 0.3); sarjeta.fita(r.p, r.l / 2); asfalto.fita(r.p, r.l / 2 - 0.32);
+      yield;
+      if (!deCarro(r)) { (passeios[r.s] ?? trilha).fita(r.p, r.l / 2); continue; }
+      calcada.fita(r.p, r.l / 2 + PASSEIO);
+      if (r.s === 'terra') { pisos.terra.fita(r.p, r.l / 2); continue; } // rua de terra não tem meio-fio nem sarjeta
+      meioFio.fita(r.p, r.l / 2 + 0.3); pedra.borda(r.p, r.l / 2, r.l / 2 + 0.3); sarjeta.fita(r.p, r.l / 2); (pisos[r.s] ?? asfalto).fita(r.p, r.l / 2 - 0.32);
       if (AVENIDA.has(r.c)) tatil.borda(r.p, r.l / 2 + 0.95, r.l / 2 + 1.35);
     }
   };
@@ -216,13 +227,13 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   const plantas = { modelos: modelosDeArvore(sorte), folhas: FOLHAS(), agua: mapa.agua.flatMap(a => pares(a)) }, moveis = modelosDeMoveis();
   function* montar(q) {
     const g = new T.Group(), s = q.sorte(), somem = [], { partes, parte } = juntador(), chao = chaoNovo(), telhados = [];
-    calcar(chao, q.ruas); yield;
+    yield* calcar(chao, q.ruas); yield;
     pintarFaixas(chao.camada(-40, 'tinta', 1, '#dcdad0'), chao.camada(-41, 'tinta', 1, '#d9a93a'), q, q.cruzes); yield;
     yield* chao.pousarEm(g);
     const marcas = marcarChao(q, q.cruzes, s);
-    if (marcas.pos.length) { const o = new T.Mesh(marcas.geometria(), matMarcas); o.renderOrder = -39; o.receiveShadow = true; g.add(o); }
+    if (marcas.n) { const o = new T.Mesh(marcas.geometria(), matMarcas); o.renderOrder = -39; o.receiveShadow = true; g.add(o); }
     yield;
-    for (const p of q.predios) { predio(parte, p, s, terreno); yield; }
+    for (const p of q.predios) { yield* predio(parte, p, s, terreno); yield; }
     let vizinho;
     for (const c of q.casas) { vizinho = casa(parte, c, s, vizinho, telhados); yield; }
     for (const [k, m] of partes) {
@@ -278,18 +289,18 @@ function repartir(r) {
 
 // A quadra vista de longe: caixas com telhado de cor chapada e faixas de asfalto.
 function deLonge(q, mat, matRua) {
-  const m = new Malha(), chao = new Malha(), g = new T.Group(), s = q.sorte(), cinza = rgb('#4b4b4e'), passeio = rgb('#a9a498');
+  const m = new Malha(), chao = new Malha(), g = new T.Group(), s = q.sorte(), cinza = rgb('#4b4b4e'), PISOS = { pedra: rgb('#77726a'), bloco: rgb('#8d857b'), terra: rgb('#a08a6c') }, passeio = rgb('#a9a498');
   for (const { p, h, b = 0, loja, porta } of [...q.predios, ...q.casas]) {
     const v = orientar(pares(p)), alto = h ?? 3.6, c = rgb(PAREDES[Math.floor(s() * PAREDES.length)]), topo = rgb(porta && !loja && s() < 0.6 ? '#a5512f' : '#b5aea2');
     v.forEach((a, i) => { const e = v[(i + 1) % v.length], l = Math.hypot(e[0] - a[0], e[1] - a[1]); if (l > 0.3) m.quad([[e[0], b, e[1]], [a[0], b, a[1]], [a[0], alto, a[1]], [e[0], alto, e[1]]], [(e[1] - a[1]) / l, 0, -(e[0] - a[0]) / l], NADA, [c, c, c, c]); });
     for (const f of T.ShapeUtils.triangulateShape(v.map(w => new T.Vector2(...w)), [])) m.tri(f.map(i => [v[i][0], alto, v[i][1]]), CIMA, NADA, [topo, topo, topo]);
   }
   for (const [mais, cor] of [[PASSEIO, passeio], [0, cinza]]) for (const r of q.ruas) if (deCarro(r)) {
-    const v = pares(r.p), meia = r.l / 2 + mais;
-    for (let i = 1; i < v.length; i++) { const A = quina(v, i - 1), B = quina(v, i), P = (w, N, d) => [w[0] + N[0] * d, 0, w[1] + N[1] * d]; chao.quad([P(v[i - 1], A, meia), P(v[i], B, meia), P(v[i], B, -meia), P(v[i - 1], A, -meia)], CIMA, NADA, [cor, cor, cor, cor]); }
+    const v = pares(r.p), meia = r.l / 2 + mais, c = mais ? cor : PISOS[r.s] ?? cor;
+    for (let i = 1; i < v.length; i++) { const A = quina(v, i - 1), B = quina(v, i), P = (w, N, d) => [w[0] + N[0] * d, 0, w[1] + N[1] * d]; chao.quad([P(v[i - 1], A, meia), P(v[i], B, meia), P(v[i], B, -meia), P(v[i - 1], A, -meia)], CIMA, NADA, [c, c, c, c]); }
   }
-  if (m.pos.length) g.add(new T.Mesh(m.geometria(false), mat));
-  if (chao.pos.length) { const o = new T.Mesh(chao.geometria(false), matRua); o.renderOrder = -49; g.add(o); }
+  if (m.n) g.add(new T.Mesh(m.geometria(false), mat));
+  if (chao.n) { const o = new T.Mesh(chao.geometria(false), matRua); o.renderOrder = -49; g.add(o); }
   return g;
 }
 
@@ -338,7 +349,7 @@ function pintarFaixas(branca, amarela, mapa, malha) {
     c.quad([x - a + p, z - b + q], [x + a + p, z + b + q], [x + a - p, z + b - q], [x - a - p, z - b - q]);
   };
   const segmentos = ruas.flatMap(r => pares(r.p).slice(1).map(([x, z], i) => { const ax = r.p[i * 2], az = r.p[i * 2 + 1], l = Math.hypot(x - ax, z - az) || 1; return { r, ax, az, l, ux: (x - ax) / l, uz: (z - az) / l }; }));
-  for (const r of ruas) if (AVENIDA.has(r.c)) { // linha da borda, interrompida nos cruzamentos
+  for (const r of ruas) if (AVENIDA.has(r.c) && !r.s) { // linha da borda, interrompida nos cruzamentos
     const v = pares(r.p).flatMap(([x, z], i, t) => { if (!i) return [[x, z]]; const [ax, az] = t[i - 1], n = Math.ceil(Math.hypot(x - ax, z - az) / 3); return Array.from({ length: n }, (_, k) => [ax + (x - ax) * (k + 1) / n, az + (z - az) * (k + 1) / n]); });
     for (let i = 1; i < v.length; i++) if (!perto(...v[i], r.l / 2 + 5) && !perto(...v[i - 1], r.l / 2 + 5)) for (const o of [r.l / 2 - 0.5, 0.5 - r.l / 2]) {
       const A = quina(v, i - 1), B = quina(v, i), q = (P, N, d) => [P[0] + N[0] * d, P[1] + N[1] * d];
@@ -346,7 +357,7 @@ function pintarFaixas(branca, amarela, mapa, malha) {
     }
   }
   for (const { r, ax, az, l, ux, uz } of segmentos) {
-    if (r.l < 6.5) continue;
+    if (r.l < 6.5 || r.s) continue; // em calçamento e terra não há faixa pintada
     const { n } = pistas(r);
     for (let s = 2; s < l; s += 6) {
       const x = ax + ux * s, z = az + uz * s;
@@ -356,7 +367,7 @@ function pintarFaixas(branca, amarela, mapa, malha) {
   }
   // Setas no asfalto das ruas de mão única, uma por faixa de trânsito
   const faixas = pares(mapa.faixas);
-  for (const r of ruas) if (r.m && r.c !== 'service') for (const { x, z, ux, uz } of andar(r, 36, 14)) {
+  for (const r of ruas) if (r.m && r.s !== 'terra' && r.c !== 'service') for (const { x, z, ux, uz } of andar(r, 36, 14)) {
     if (perto(x, z, r.l / 2 + 5) || faixas.some(f => Math.hypot(f[0] - x, f[1] - z) < 6)) continue;
     for (const o of r.l < 6.5 ? [0] : pistas(r).mao) {
       const q = (s, t) => [x + ux * s - uz * (o + t), z + uz * s + ux * (o + t)];
@@ -437,12 +448,12 @@ function marcarChao(mapa, malha, sorte) {
     m.quad([q(-1, -1), q(1, -1), q(1, 1), q(-1, 1)], CIMA, [[u0, w - 0.5], [u1, w - 0.5], [u1, w], [u0, w]], [BRANCO, BRANCO, BRANCO, BRANCO]);
   };
   for (const r of mapa.ruas.filter(deCarro)) {
-    for (const { x, z, ux, uz } of andar(r, 9)) {
+    if (!r.s) for (const { x, z, ux, uz } of andar(r, 9)) {
       if (faixas.some(f => Math.hypot(f[0] - x, f[1] - z) < 6)) continue;
       const s = sorte(), t = TIPOS[s < 0.34 ? 0 : s < 0.62 ? 1 : s < 0.74 ? 2 : s < 0.88 ? 3 : 4], o = (sorte() - 0.5) * Math.max(0, r.l - t[4] - 0.8), k = sorte() < 0.5 ? 1 : -1;
       por(x - uz * o, z + ux * o, ux * k, uz * k, t);
     }
-    for (const { x, z, ux, uz } of andar(r, 42)) for (const k of [1, -1]) if (!malha.some(n => n.viz.length > 2 && Math.hypot(n.x - x, n.z - z) < r.l / 2 + 6)) por(x - uz * k * (r.l / 2 - 0.3), z + ux * k * (r.l / 2 - 0.3), ux, uz, [3, 1, 1, 1, 0.5]);
+    if (r.s !== 'terra') for (const { x, z, ux, uz } of andar(r, 42)) for (const k of [1, -1]) if (!malha.some(n => n.viz.length > 2 && Math.hypot(n.x - x, n.z - z) < r.l / 2 + 6)) por(x - uz * k * (r.l / 2 - 0.3), z + ux * k * (r.l / 2 - 0.3), ux, uz, [3, 1, 1, 1, 0.5]);
   }
   return m;
 }
@@ -540,7 +551,7 @@ function fachada(parte, a, b, y0, tipo, estilo, sorte) {
   }
 }
 
-function predio(parte, p, sorte, terreno) {
+function* predio(parte, p, sorte, terreno) {
   const v = orientar(pares(p.p)), base = p.b ?? 0, comum = sorte() < 0.5 ? 1 : 2;
   const area = Math.abs(T.ShapeUtils.area(v.map(q => new T.Vector2(...q))));
   const h = p.h ?? (p.t === 'roof' ? 4.5 : area < 60 ? 3.4 : area > 900 ? 7 : comum * 3.2 + 0.4), torre = h > 14, estilo = sortearEstilo(sorte);
@@ -551,9 +562,10 @@ function predio(parte, p, sorte, terreno) {
     return;
   }
   const casinha = p.t === 'house' || p.t === 'residential' || area < 60, terreo = base ? 0 : 3.3;
-  v.forEach((a, i) => {
+  for (const [i, a] of v.entries()) {
     const b = v[(i + 1) % v.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), cheia = l > 3.2;
-    if (l < 0.05) return;
+    if (l < 0.05) continue;
+    yield;
     const faixa = torre && i % 4 === 0 ? (sorte() < 0.5 ? '#a34f44' : '#5f676d') : tom, f = plano(a, b), [mx, , mz] = f.P(l / 2, 0, 4), rua = cheia && terreno.em(mx, mz) & (RUA | CALCADA), m = parte('detalhe', a[0], a[1]);
     if (terreo) {
       parede(parte, 'liso', a, b, 0, Math.min(terreo, h), 0, 0, tom, 0.78);
@@ -564,7 +576,7 @@ function predio(parte, p, sorte, terreno) {
     parede(parte, 'liso', a, b, h, h + 0.7, 0, 0, torre ? '#f4f1ea' : tom);
     saliencia(m, f, 0, l, h + 0.6, h + 0.75, 0.14, '#ece8dd');
     if (terreo && h - terreo > 1.5) saliencia(m, f, 0, l, terreo - 0.08, terreo + 0.08, 0.1, '#ece8dd');
-  });
+  }
   laje(parte, v, h + 0.05, '#b9b5ab');
   if (base) laje(parte, v, base, '#8f8c84', [0, -1, 0]);
   if (torre) { // casa de máquinas no topo

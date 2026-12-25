@@ -56,6 +56,24 @@ export function criarTexturas() {
       granulado(x, l, a, r, '#55565a', ['#5e6064', '#4c4d51', '#66676b', '#45464a'], 60000, 2.2);
       for (let i = 0; i < 26; i++) { const X = r() * l, Y = r() * a, R = 60 + r() * 130, c = r() < 0.55 ? '#2e2f33' : '#85837d'; for (const dx of [-l, 0, l]) for (const dy of [-a, 0, a]) manchar(x, X + dx, Y + dy, R, c, 0.13); }
     }),
+    pedra: tela(1024, 1024, (x, l, a, r) => { // paralelepípedo: fileiras desencontradas de granito, 32 por 4 m
+      granulado(x, l, a, r, '#4d463d', ['#5a5247', '#423c34'], 6000, 3);
+      for (let j = 0; j < 32; j++) for (let i = -1; i < 20; i++) {
+        const X = (i + (j % 2) / 2) * l / 20, k = i < 0 ? 19 : i, L = 40 + ((k * 7 + j * 13) * 37 % 17), Y = j * 32; // a pedra cortada na borda continua igual do outro lado
+        x.fillStyle = `hsl(${25 + L % 12} 6% ${L}%)`; x.beginPath(); x.roundRect(X + 3, Y + 3, l / 20 - 5, 27, 7); x.fill();
+        x.fillStyle = '#ffffff26'; x.fillRect(X + 8, Y + 5, l / 20 - 16, 5); x.fillStyle = '#0000002e'; x.fillRect(X + 6, Y + 23, l / 20 - 12, 5);
+      }
+      for (let i = 0; i < 9000; i++) { x.fillStyle = r() < 0.5 ? '#00000018' : '#ffffff18'; x.fillRect(r() * l, r() * a, 2, 2); }
+    }),
+    bloco: tela(512, 512, (x, l, a, r) => { // bloco de concreto em espinha de peixe: peças de 2 x 1 em grade 16 x 16
+      const q = l / 16;
+      for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) {
+        const k = ((i - j) % 4 + 4) % 4; if (k === 1 || k === 2) continue; // só o começo de cada peça
+        const L = 58 + r() * 9, deitada = k === 0;
+        for (const dx of [0, -l]) for (const dy of [0, -a]) { x.fillStyle = '#6a645b'; x.fillRect(i * q + dx, j * q + dy, deitada ? q * 2 : q, deitada ? q : q * 2); x.fillStyle = `hsl(28 7% ${L}%)`; x.fillRect(i * q + dx + 1.5, j * q + dy + 1.5, (deitada ? q * 2 : q) - 3, (deitada ? q : q * 2) - 3); }
+      }
+      for (let i = 0; i < 5000; i++) { x.fillStyle = r() < 0.5 ? '#00000016' : '#ffffff16'; x.fillRect(r() * l, r() * a, 2, 2); }
+    }),
     calcada: tela(1024, 1024, (x, l, a, r) => {
       for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
         x.fillStyle = `hsl(${32 + r() * 8} ${7 + r() * 6}% ${66 + r() * 9}%)`; x.fillRect(i * 128, j * 128, 128, 128);
