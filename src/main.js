@@ -3,7 +3,7 @@ import { criarMalha, noMaisPerto, caminhosAte, trajeto, deCarro } from './rotas.
 import { estrelas, escolherLugar, sorteio } from './entrega.js';
 import { criarTerreno, preencherLotes, RUA, VERDE, AGUA } from './terreno.js';
 import { criarMundo, NEVOA, SOL } from './mundo.js';
-import { criarMotoca, criarCarro, criarPessoa, criarBarraca } from './personagens.js';
+import { criarMoto, criarCarro, criarPessoa, criarBarraca, criarContatos, refletir } from './personagens.js';
 import { texturaTexto } from './texturas.js';
 
 const $ = id => document.getElementById(id);
@@ -38,10 +38,11 @@ async function jogar(id, cidade) {
   render.setPixelRatio(Math.min(devicePixelRatio, toque ? 1.5 : 2));
   render.shadowMap.enabled = true;
   render.shadowMap.type = T.PCFShadowMap;
+  render.toneMapping = T.NeutralToneMapping; // segura o branco estourado sem lavar as cores
   const cena = new T.Scene(), camera = new T.PerspectiveCamera(62, 1, 0.3, 1800);
   cena.fog = new T.Fog(NEVOA, 260, 1250);
-  cena.add(new T.HemisphereLight('#d9ebff', '#c2a988', 2.1));
-  const sol = new T.DirectionalLight('#ffe6bd', 3.1);
+  cena.add(new T.HemisphereLight('#cfe3ff', '#d0ae88', 2.5));
+  const sol = new T.DirectionalLight('#ffe0b0', 3.4);
   sol.castShadow = true;
   sol.shadow.mapSize.setScalar(toque ? 1024 : 2048);
   Object.assign(sol.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 10, far: 420 });
@@ -51,7 +52,8 @@ async function jogar(id, cidade) {
   addEventListener('resize', medir); medir();
 
   const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio), casas = preencherLotes(mapa, terreno, sorte);
-  const mundo = criarMundo(cena, { mapa, marcos, casas, terreno, raio, projetar, malha, sorte });
+  const mundo = criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte });
+  refletir(mundo.ceu);
 
   // Ponto na calçada ao lado de um nó da rua
   const beira = (no, extra = 1.2) => {
@@ -68,8 +70,8 @@ async function jogar(id, cidade) {
   const clientes = casas.filter((_, i) => i % 3 === 0).map(c => ({ no: noMaisPerto(malha, ...c.porta), rua: c.rua.n }));
   const lugares = { buscar: lanches.filter(longeDaBorda), entregar: clientes.filter(longeDaBorda) };
 
-  // ---- Motoca ----
-  const moto = criarMotoca();
+  // ---- Moto ----
+  const moto = criarMoto();
   cena.add(moto.objeto);
   const partida = noMaisPerto(malha, ...projetar(cidade.inicio ?? cidade.centro)), viz = malha[partida].viz[0];
   const eu = { x: malha[partida].x, z: malha[partida].z, h: Math.atan2(malha[viz.no].x - malha[partida].x, malha[viz.no].z - malha[partida].z), v: 0, giro: 0 };
@@ -89,9 +91,10 @@ async function jogar(id, cidade) {
     const A = malha[a.de], B = malha[a.para], o = a.pe ? (a.via.rua.l / 2 + 1.2) * a.lado : a.via.rua.l / 4;
     return [-(B.z - A.z) / a.via.d * o, (B.x - A.x) / a.via.d * o];
   };
-  const novo = (objeto, pe, ritmo) => { cena.add(objeto); const a = { objeto, pe, ritmo, lado: Math.random() < 0.5 ? 1 : -1, fase: Math.random() * 9, de: 0, para: malha[0].viz[0].no, via: malha[0].viz[0], x: 0, z: 0, h: 0, v: 0, espera: 0 }; nascer(a); andantes.push(a); };
-  for (let i = 0; i < (toque ? 14 : 26); i++) novo(criarCarro(sorte), false, 6 + sorte() * 3);
-  for (let i = 0; i < (toque ? 18 : 34); i++) novo(criarPessoa(sorte), true, 1 + sorte() * 0.6);
+  // Começa longe: quem não achar lugar tenta de novo a cada quadro, em vez de surgir no centro da cidade
+  const novo = (objeto, pe, ritmo) => { cena.add(objeto); const a = { objeto, pe, ritmo, lado: Math.random() < 0.5 ? 1 : -1, de: 0, para: malha[0].viz[0].no, via: malha[0].viz[0], x: 1e6, z: 0, h: 0, v: 0, espera: 0 }; nascer(a); andantes.push(a); };
+  for (let i = 0; i < (toque ? 14 : 26); i++) novo(criarCarro(sorte, toque ? 22 : 45), false, 6 + sorte() * 3);
+  for (let i = 0; i < (toque ? 18 : 34); i++) novo(criarPessoa(sorte, false, toque ? 14 : 28), true, 1 + sorte() * 0.6);
 
   function mover(a, dt, t) {
     if (Math.hypot(a.x - eu.x, a.z - eu.z) > (a.pe ? 200 : 380)) nascer(a);
@@ -105,7 +108,7 @@ async function jogar(id, cidade) {
     }
     const alvo = Math.atan2(dx, dz), dif = Math.atan2(Math.sin(alvo - a.h), Math.cos(alvo - a.h));
     a.h += dif * Math.min(1, dt * (a.pe ? 8 : 4));
-    // Freia para a motoca e para o carro da frente; depois de um tempo segue, para não travar cruzamento
+    // Freia para a moto e para o carro da frente; depois de um tempo segue, para não travar cruzamento
     const sx = Math.sin(a.h), sz = Math.cos(a.h), alcance = a.pe ? 1.6 : 8;
     const frente = o => { const x = o.x - a.x, z = o.z - a.z, f = x * sx + z * sz; return f > 0 && f < alcance && Math.abs(x * sz - z * sx) < (a.pe ? 0.9 : 1.7); };
     const parado = frente(eu) || !a.pe && a.espera < 4 && andantes.some(o => o !== a && frente(o) && (o.pe || Math.cos(o.h - a.h) > 0));
@@ -115,8 +118,15 @@ async function jogar(id, cidade) {
     const h = Math.abs(dif) < 0.9 ? alvo : a.h;
     a.x += Math.sin(h) * a.v * dt; a.z += Math.cos(h) * a.v * dt;
     a.objeto.position.set(a.x, 0, a.z); a.objeto.rotation.y = a.h;
-    a.objeto.userData.animar?.(t + a.fase, a.v > 0.3);
+    a.objeto.userData.animar(t, a.v);
   }
+
+  const contatos = criarContatos(andantes.length + 2);
+  cena.add(contatos);
+  const pousar = () => contatos.userData.pousar([
+    { x: eu.x, z: eu.z, h: eu.h, larg: 0.95, comp: 2.3 }, ...andantes.map(a => ({ x: a.x, z: a.z, h: a.h, larg: a.pe ? 0.75 : 2.5, comp: a.pe ? 0.75 : 5 })),
+    ...(pedido.pessoa?.visible ? [{ x: pedido.pessoa.position.x, z: pedido.pessoa.position.z, h: 0, larg: 0.75, comp: 0.75 }] : []),
+  ]);
 
   // ---- Entregas ----
   const barraca = criarBarraca(), fila = NOMES.map(() => criarPessoa(sorte, true)), feixe = criarFeixe();
@@ -254,7 +264,8 @@ async function jogar(id, cidade) {
     pilotar(dt);
     for (const a of andantes) mover(a, dt, relogio);
     filmar(dt); guiar(relogio);
-    pedido.pessoa?.userData.animar(relogio, false);
+    pedido.pessoa?.userData.animar(relogio, 0);
+    pousar();
     feixe.userData.animar(relogio);
     mundo.animar(relogio);
     if (quadros++ % 3 === 0) mini(eu, rota, pedido.ativo && malha[pedido.lugar.no]);

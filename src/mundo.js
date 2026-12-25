@@ -32,7 +32,7 @@ const _c = new T.Color();
 const rgb = (hex, f = 1) => { _c.set(hex); return [_c.r * f, _c.g * f, _c.b * f]; };
 const BRANCO = [1, 1, 1], CIMA = [0, 1, 0];
 
-export function criarMundo(cena, { mapa, marcos, casas, terreno, raio, projetar, malha, sorte }) {
+export function criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte }) {
   const tex = criarTexturas(), partes = new Map(), mats = {};
   for (const [k, map] of Object.entries(tex)) mats[k] = new T.MeshLambertMaterial({ map, vertexColors: true });
   mats.placa = new T.MeshLambertMaterial({ map: texturaPlacas(LOJAS), vertexColors: true });
@@ -85,22 +85,25 @@ export function criarMundo(cena, { mapa, marcos, casas, terreno, raio, projetar,
   }
 
   // ---- Água ----
+  const reflexo = fotografarCeu(render);
   const tempo = { value: 0 };
   const agua = new T.ShaderMaterial({
     depthWrite: false,
-    uniforms: { tempo, sol: { value: SOL }, nevoa: { value: new T.Color(NEVOA) } },
+    uniforms: { tempo, sol: { value: SOL }, nevoa: { value: new T.Color(NEVOA) }, reflexo: { value: reflexo } },
     vertexShader: 'varying vec3 p; void main(){ vec4 w=modelMatrix*vec4(position,1.); p=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `varying vec3 p; uniform float tempo; uniform vec3 sol, nevoa; ${RUIDO}
+    fragmentShader: `varying vec3 p; uniform float tempo; uniform vec3 sol, nevoa; uniform samplerCube reflexo; ${RUIDO}
       void main(){ vec3 d=p-cameraPosition; float L=length(d); d/=L; float f=1./(1.+L*.012);
         vec2 q=p.xz*.55; float e=.12;
         #define H(v) (ruido((v)+tempo*vec2(.35,.22))+.5*ruido((v)*2.3-tempo*vec2(.5,.3)))
         float h=H(q); vec3 n=normalize(vec3((h-H(q+vec2(e,0.)))*f*.9,e*2.2,(h-H(q+vec2(0.,e)))*f*.9));
         vec3 r=reflect(d,n); r.y=abs(r.y);
         float fr=.08+.92*pow(1.-max(dot(-d,n),0.),4.);
-        vec3 ceu=mix(vec3(.62,.78,.88),vec3(.12,.34,.68),pow(clamp(r.y,0.,1.),.55));
-        vec3 c=mix(vec3(.035,.15,.17)+.03*h,ceu,fr*.85);
+        // Olha um pouco acima do casario, que na água viraria manchas
+        vec3 ceu=min(textureCube(reflexo,r+vec3(0.,.12,0.)).rgb,vec3(.8));
+        vec3 c=mix(vec3(.02,.16,.18)+.03*h,ceu,fr*.85);
         c+=vec3(1.,.9,.7)*pow(max(dot(r,sol),0.),220.)*1.6;
         gl_FragColor=vec4(mix(c,nevoa,smoothstep(350.,1300.,L)),1.);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
@@ -142,7 +145,7 @@ export function criarMundo(cena, { mapa, marcos, casas, terreno, raio, projetar,
   plantar(cena, mapa, terreno, malha, sorte, lugares, raio);
   horizonte(cena, raio, mats, sorte);
   cena.add(criarCeu());
-  return { lugares, animar: t => { tempo.value = t; } };
+  return { lugares, ceu: new T.PMREMGenerator(render).fromCubemap(reflexo).texture, animar: t => { tempo.value = t; } };
 }
 
 export const NEVOA = '#c5dbe6';
@@ -163,12 +166,22 @@ function criarCeu() {
         c=mix(c,mix(vec3(1.),vec3(.66,.73,.82),smoothstep(.45,.85,s)),n*.92*smoothstep(.02,.2,y));
         c+=vec3(1.,.85,.6)*(pow(max(dot(v,sol),0.),900.)*3.+pow(max(dot(v,sol),0.),12.)*.13);
         gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   }));
   o.renderOrder = -100; o.frustumCulled = false;
   o.onBeforeRender = (_, __, cam) => { o.position.copy(cam.position); o.updateMatrixWorld(); o.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, o.matrixWorld); };
   return o;
+}
+
+// O céu e um horizonte simples, vistos do chão, para refletir na água, no vidro e na pintura.
+function fotografarCeu(render) {
+  const cena = new T.Scene(), alvo = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType }), cor = c => new T.MeshBasicMaterial({ color: c, side: T.DoubleSide });
+  const casario = new T.Mesh(new T.CylinderGeometry(300, 300, 34, 32, 1, true).translate(0, 15, 0), cor('#a8937c'));
+  cena.add(criarCeu(), casario, new T.Mesh(new T.CircleGeometry(300, 32).rotateX(-Math.PI / 2).translate(0, -2, 0), cor('#6d675f')));
+  new T.CubeCamera(0.3, 1800, alvo).update(render, cena);
+  return alvo.texture;
 }
 
 function pintarFaixas(branca, amarela, mapa, malha) {

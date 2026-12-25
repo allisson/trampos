@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarMalha, caminhosAte, noMaisPerto, trajeto } from '../src/rotas.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
+import { casca, tubo, contorno } from '../src/formas.js';
 import { Terreno, criarTerreno, preencherLotes, SOLIDO, RUA, AGUA } from '../src/terreno.js';
 
 const rua = (p, extra) => ({ c: 'residential', l: 7, m: 0, p, ...extra });
@@ -39,4 +40,13 @@ test('lotes inventados não invadem rua, água nem prédio real', () => {
   const so = new Terreno(100);
   for (const c of casas) so.poligono(c.p, SOLIDO);
   so.cel.forEach((v, i) => { if (v) assert.equal(antes.cel[i] & (RUA | AGUA | SOLIDO), 0); });
+});
+
+test('peças lisas têm a face virada para fora', () => {
+  const caixote = casca([-1, 1].map(z => contorno(1, 0.5, 0.2).map(([x, y]) => [x, y, z])), '#fff');
+  for (const g of [tubo([[0, 0, 0, 0.5], [0, 1, 0, 0.5], [0, 2, 0, 0.5, 0.2]], '#fff'), tubo([[0, 0, -1, 0.3], [0, 0, 1, 0.3]], '#fff'), tubo([[-1, 0, 0, 0.3], [1, 0, 0, 0.3]], '#fff'), caixote]) {
+    g.computeBoundingBox();
+    const meio = g.boundingBox.getCenter(g.boundingBox.min.clone()), { position: p, normal: n } = g.attributes;
+    for (let i = 0; i < p.count; i++) assert.ok((p.getX(i) - meio.x) * n.getX(i) + (p.getY(i) - meio.y) * n.getY(i) + (p.getZ(i) - meio.z) * n.getZ(i) > 0);
+  }
 });
