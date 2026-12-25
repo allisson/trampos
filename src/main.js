@@ -1,15 +1,22 @@
 import * as T from 'three';
-import { criarMalha, noMaisPerto, caminhosAte, trajeto, deCarro } from './rotas.js';
+import { criarMalha, caminhosAte, caminhosDe, trajeto, noMaisPerto, deCarro, idaEVolta, rumoCerto, pistas } from './rotas.js';
 import { estrelas, escolherLugar, sorteio } from './entrega.js';
-import { criarTerreno, preencherLotes, RUA, VERDE, AGUA } from './terreno.js';
-import { criarMundo, NEVOA, SOL } from './mundo.js';
-import { criarMotoca, criarCarro, criarPessoa, criarBarraca } from './personagens.js';
+import { criarTerreno, preencherLotes, casasDoMapa, RUA, VERDE, AGUA } from './terreno.js';
+import { criarMundo, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
+import { criarMoto, criarCarro, criarPessoa, criarBarraca, criarContatos, refletir } from './personagens.js';
 import { texturaTexto } from './texturas.js';
 
 const $ = id => document.getElementById(id);
 const ler = async f => { const r = await fetch(f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json(); };
 const NOMES = ['Dona Lúcia', 'Seu Biu', 'Marina', 'Tio Zé', 'Vovó Zefa', 'João', 'Professora Ana', 'Pedrinho', 'Dona Socorro', 'Rafa'];
 const toque = matchMedia('(pointer: coarse)').matches;
+// O jogador escolhe, e a escolha fica salva. `gira`: a vista acompanha a moto; sem isso, o norte fica sempre em cima, como no GTA 1.
+// `emPe`: distância com a tela em pé; de cima chega mais perto, para a moto não sumir no celular.
+const CAMERAS = [
+  { nome: 'Câmera da rua' },
+  { nome: 'Câmera inclinada', alto: 34, atras: 21, fov: 42, frente: 7, emPe: 1, gira: true },
+  { nome: 'Câmera de cima', alto: 52, atras: 0, fov: 40, frente: 6, emPe: 0.88, gira: false },
+];
 
 // ---- Tela inicial: escolher a cidade ----
 for (const id of await ler('cidades/indice.json')) {
@@ -26,7 +33,7 @@ for (const id of await ler('cidades/indice.json')) {
       for (const x of $('cidades').children) x.disabled = false;
     }
   };
-  $('cidades').append(b);
+  $('cidades').append(b); $('espera').hidden = true;
 }
 
 async function jogar(id, cidade) {
@@ -38,20 +45,32 @@ async function jogar(id, cidade) {
   render.setPixelRatio(Math.min(devicePixelRatio, toque ? 1.5 : 2));
   render.shadowMap.enabled = true;
   render.shadowMap.type = T.PCFShadowMap;
+  render.toneMapping = T.NeutralToneMapping; // segura o branco estourado sem lavar as cores
   const cena = new T.Scene(), camera = new T.PerspectiveCamera(62, 1, 0.3, 1800);
   cena.fog = new T.Fog(NEVOA, 260, 1250);
-  cena.add(new T.HemisphereLight('#d9ebff', '#c2a988', 2.1));
-  const sol = new T.DirectionalLight('#ffe6bd', 3.1);
+  cena.add(new T.HemisphereLight('#cfe3ff', '#d0ae88', 2.5));
+  const sol = new T.DirectionalLight('#ffe0b0', 3.4);
   sol.castShadow = true;
   sol.shadow.mapSize.setScalar(toque ? 1024 : 2048);
   Object.assign(sol.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 10, far: 420 });
-  sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.06;
+  sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.12; sol.shadow.radius = 1.5;
   cena.add(sol, sol.target);
   const medir = () => { render.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   addEventListener('resize', medir); medir();
 
-  const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio), casas = preencherLotes(mapa, terreno, sorte);
-  const mundo = criarMundo(cena, { mapa, marcos, casas, terreno, raio, projetar, malha, sorte });
+  const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio), casas = mapa.casas ? casasDoMapa(mapa, terreno) : preencherLotes(mapa, terreno, sorte);
+  $('credito').textContent = mapa.casas ? '© OpenStreetMap, Overture Maps, Google, Microsoft' : '© OpenStreetMap';
+  // Carros estacionados: parados, sem conta a refazer por quadro
+  const vazio = new T.Object3D();
+  const estacionar = v => {
+    const c = criarCarro(sorte, toque ? 22 : 45).addLevel(vazio.clone(), toque ? 110 : 190);
+    c.traverse(o => { if (o.geometry) o.geometry.deFora = true; }); // a forma é a mesma dos carros do trânsito: não some com a quadra
+    c.position.set(v.x, 0, v.z); c.rotation.y = v.h;
+    c.updateMatrixWorld(true); c.traverse(o => { o.matrixAutoUpdate = false; });
+    return c;
+  };
+  const mundo = criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar });
+  refletir(mundo.ceu);
 
   // Ponto na calçada ao lado de um nó da rua
   const beira = (no, extra = 1.2) => {
@@ -61,17 +80,19 @@ async function jogar(id, cidade) {
     return { ...p, h: Math.atan2(n.x - p.x, n.z - p.z) };
   };
   const longeDaBorda = l => Math.max(Math.abs(malha[l.no].x), Math.abs(malha[l.no].z)) < raio - 40;
+  const circula = idaEVolta(malha), acessivel = l => longeDaBorda(l) && circula.has(l.no);
   const lanches = [];
   for (let i = 0; i < mapa.comidas.length; i += 2) lanches.push({ no: noMaisPerto(malha, mapa.comidas[i], mapa.comidas[i + 1]) });
   while (lanches.length < 8) lanches.push({ no: Math.floor(sorte() * malha.length) }); // cidade com pouca comida mapeada
   lanches.forEach((l, i) => { l.nome = cidade.lanchonetes[i % cidade.lanchonetes.length]; });
   const clientes = casas.filter((_, i) => i % 3 === 0).map(c => ({ no: noMaisPerto(malha, ...c.porta), rua: c.rua.n }));
-  const lugares = { buscar: lanches.filter(longeDaBorda), entregar: clientes.filter(longeDaBorda) };
+  const lugares = { buscar: lanches.filter(acessivel), entregar: clientes.filter(acessivel) };
 
-  // ---- Motoca ----
-  const moto = criarMotoca();
+  // ---- Moto ----
+  const moto = criarMoto();
   cena.add(moto.objeto);
-  const partida = noMaisPerto(malha, ...projetar(cidade.inicio ?? cidade.centro)), viz = malha[partida].viz[0];
+  const [px, pz] = projetar(cidade.inicio ?? cidade.centro), longe = n => Math.hypot(malha[n].x - px, malha[n].z - pz);
+  const partida = [...circula].reduce((a, b) => longe(b) < longe(a) ? b : a), viz = malha[partida].viz.find(v => v.livre) ?? malha[partida].viz[0]; // já na mão da rua
   const eu = { x: malha[partida].x, z: malha[partida].z, h: Math.atan2(malha[viz.no].x - malha[partida].x, malha[viz.no].z - malha[partida].z), v: 0, giro: 0 };
 
   // ---- Trânsito e pedestres ----
@@ -86,12 +107,15 @@ async function jogar(id, cidade) {
     }
   };
   const desvio = a => {
-    const A = malha[a.de], B = malha[a.para], o = a.pe ? (a.via.rua.l / 2 + 1.2) * a.lado : a.via.rua.l / 4;
+    const A = malha[a.de], B = malha[a.para];
+    if (a.ruaDaMao !== a.via.rua) { a.ruaDaMao = a.via.rua; a.mao = pistas(a.via.rua).mao; }
+    const o = a.pe ? (a.via.rua.l / 2 + 1.2) * a.lado : a.mao[Math.floor(a.faixa * a.mao.length)];
     return [-(B.z - A.z) / a.via.d * o, (B.x - A.x) / a.via.d * o];
   };
-  const novo = (objeto, pe, ritmo) => { cena.add(objeto); const a = { objeto, pe, ritmo, lado: Math.random() < 0.5 ? 1 : -1, fase: Math.random() * 9, de: 0, para: malha[0].viz[0].no, via: malha[0].viz[0], x: 0, z: 0, h: 0, v: 0, espera: 0 }; nascer(a); andantes.push(a); };
-  for (let i = 0; i < (toque ? 14 : 26); i++) novo(criarCarro(sorte), false, 6 + sorte() * 3);
-  for (let i = 0; i < (toque ? 18 : 34); i++) novo(criarPessoa(sorte), true, 1 + sorte() * 0.6);
+  // Começa longe: quem não achar lugar tenta de novo a cada quadro, em vez de surgir no centro da cidade
+  const novo = (objeto, pe, ritmo) => { cena.add(objeto); const a = { objeto, pe, ritmo, faixa: Math.random(), lado: Math.random() < 0.5 ? 1 : -1, de: 0, para: malha[0].viz[0].no, via: malha[0].viz[0], x: 1e6, z: 0, h: 0, v: 0, espera: 0 }; nascer(a); andantes.push(a); };
+  for (let i = 0; i < (toque ? 14 : 26); i++) novo(criarCarro(sorte, toque ? 22 : 45), false, 6 + sorte() * 3);
+  for (let i = 0; i < (toque ? 18 : 34); i++) novo(criarPessoa(sorte, false, toque ? 14 : 28), true, 1 + sorte() * 0.6);
 
   function mover(a, dt, t) {
     if (Math.hypot(a.x - eu.x, a.z - eu.z) > (a.pe ? 200 : 380)) nascer(a);
@@ -105,7 +129,7 @@ async function jogar(id, cidade) {
     }
     const alvo = Math.atan2(dx, dz), dif = Math.atan2(Math.sin(alvo - a.h), Math.cos(alvo - a.h));
     a.h += dif * Math.min(1, dt * (a.pe ? 8 : 4));
-    // Freia para a motoca e para o carro da frente; depois de um tempo segue, para não travar cruzamento
+    // Freia para a moto e para o carro da frente; depois de um tempo segue, para não travar cruzamento
     const sx = Math.sin(a.h), sz = Math.cos(a.h), alcance = a.pe ? 1.6 : 8;
     const frente = o => { const x = o.x - a.x, z = o.z - a.z, f = x * sx + z * sz; return f > 0 && f < alcance && Math.abs(x * sz - z * sx) < (a.pe ? 0.9 : 1.7); };
     const parado = frente(eu) || !a.pe && a.espera < 4 && andantes.some(o => o !== a && frente(o) && (o.pe || Math.cos(o.h - a.h) > 0));
@@ -115,8 +139,16 @@ async function jogar(id, cidade) {
     const h = Math.abs(dif) < 0.9 ? alvo : a.h;
     a.x += Math.sin(h) * a.v * dt; a.z += Math.cos(h) * a.v * dt;
     a.objeto.position.set(a.x, 0, a.z); a.objeto.rotation.y = a.h;
-    a.objeto.userData.animar?.(t + a.fase, a.v > 0.3);
+    a.objeto.userData.animar(t, a.v);
   }
+
+  const MAX_VAGAS = 150, vagasPerto = () => [...mundo.quadras.values()].filter(q => q.grupo && Math.hypot(q.x - eu.x, q.z - eu.z) < 260).flatMap(q => q.vagas).slice(0, MAX_VAGAS);
+  const contatos = criarContatos(andantes.length + 2 + MAX_VAGAS);
+  cena.add(contatos);
+  const pousar = () => contatos.userData.pousar([
+    { x: eu.x, z: eu.z, h: eu.h, larg: 0.95, comp: 2.3 }, ...vagasPerto().map(v => ({ ...v, larg: 2.5, comp: 5 })), ...andantes.map(a => ({ x: a.x, z: a.z, h: a.h, larg: a.pe ? 0.75 : 2.5, comp: a.pe ? 0.75 : 5 })),
+    ...(pedido.pessoa?.visible ? [{ x: pedido.pessoa.position.x, z: pedido.pessoa.position.z, h: 0, larg: 0.75, comp: 0.75 }] : []),
+  ]);
 
   // ---- Entregas ----
   const barraca = criarBarraca(), fila = NOMES.map(() => criarPessoa(sorte, true)), feixe = criarFeixe();
@@ -128,7 +160,7 @@ async function jogar(id, cidade) {
   let campo, rota = [], inicio = 0, metros = 0;
 
   function novaEtapa(etapa) {
-    const dist = caminhosAte(malha, noMaisPerto(malha, eu.x, eu.z)).dist, lugar = escolherLugar(lugares[etapa], dist, Math.random);
+    const { dist, custo } = caminhosDe(malha, noMaisPerto(malha, eu.x, eu.z)), lugar = escolherLugar(lugares[etapa], custo, Math.random);
     pedido.etapa = etapa; pedido.lugar = lugar; pedido.ativo = true;
     campo = caminhosAte(malha, lugar.no);
     inicio = relogio; metros = dist[lugar.no];
@@ -206,9 +238,35 @@ async function jogar(id, cidade) {
   }
 
   const olho = new T.Vector3(), mira = new T.Vector3();
-  let hCam = eu.h;
+  let hCam = eu.h, vista = CAMERAS[placar.camera] ? placar.camera : 1, corte = true; // corte: a câmera pula para o lugar em vez de deslizar
+  const verDe = i => { vista = placar.camera = i; corte = true; salvar(placar); avisar(`🎥 ${CAMERAS[i].nome}`, CAMERAS[i].alto && !toque ? 'G gira ou trava a vista' : '', 1500); };
+  const girar = () => { const c = CAMERAS[vista]; if (!c.alto) return; c.gira = !c.gira; avisar('🧭', c.gira ? 'A vista gira com a moto' : 'Norte sempre em cima', 1500); };
+  $('camera').onclick = () => { verDe((vista + 1) % CAMERAS.length); $('camera').blur(); };
+  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyC') verDe((vista + 1) % CAMERAS.length); if (e.code === 'KeyG') girar(); });
   function filmar(dt) {
-    hCam += Math.atan2(Math.sin(eu.h - hCam), Math.cos(eu.h - hCam)) * Math.min(1, dt * 3.2);
+    const c = CAMERAS[vista], rumo = c.alto && !c.gira ? Math.PI : eu.h;
+    hCam += Math.atan2(Math.sin(rumo - hCam), Math.cos(rumo - hCam)) * (corte ? 1 : Math.min(1, dt * 3.2));
+    if (c.alto) filmarDeCima(c, dt); else filmarDaRua(corte ? 0 : dt);
+    corte = false;
+    const passo = 170 / sol.shadow.mapSize.x * 8, s = c.alto ? 0 : 40; // anda em degraus para a sombra não tremer
+    sol.target.position.set(Math.round((eu.x + Math.sin(hCam) * s) / passo) * passo, 0, Math.round((eu.z + Math.cos(hCam) * s) / passo) * passo);
+    sol.position.copy(sol.target.position).addScaledVector(SOL, 220);
+  }
+  function filmarDeCima(c, dt) {
+    const sx = Math.sin(hCam), sz = Math.cos(hCam), adiante = c.frente * Math.max(0, eu.v) / 15;
+    const zoom = (camera.aspect < 1 ? c.emPe : 1) * (1 + Math.abs(eu.v) / 15 * 0.18); // corre mais, vê mais longe
+    olho.set(eu.x + Math.sin(eu.h) * adiante, 0, eu.z + Math.cos(eu.h) * adiante);
+    if (c.atras) olho.set(olho.x + sx * 4, 0, olho.z + sz * 4); // moto um pouco abaixo do meio da tela
+    mira.lerp(olho, corte ? 1 : Math.min(1, dt * 6));
+    altura += (zoom - altura) * (corte ? 1 : Math.min(1, dt * 2));
+    camera.position.set(mira.x - sx * c.atras * altura, c.alto * altura, mira.z - sz * c.atras * altura);
+    camera.up.set(sx, 0, sz); camera.lookAt(mira);
+    camera.fov = c.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    MOTO_VISTA.value.set(eu.x, 0.8, eu.z).applyMatrix4(camera.matrixWorldInverse);
+  }
+  let altura = 1;
+  function filmarDaRua(dt) {
+    MOTO_VISTA.value.set(0, 0, 0); camera.up.set(0, 1, 0);
     const sx = Math.sin(hCam), sz = Math.cos(hCam);
     let d = 2;
     while (d < 6.4 && !(terreno.em(eu.x - sx * (d + 0.6), eu.z - sz * (d + 0.6)) & 8)) d += 0.3; // não entra em parede
@@ -216,16 +274,15 @@ async function jogar(id, cidade) {
     camera.position.lerp(olho, dt ? Math.min(1, dt * 9) : 1);
     camera.lookAt(mira.set(eu.x + sx * 5, 1.5, eu.z + sz * 5));
     camera.fov += (60 + Math.abs(eu.v) * 0.7 - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
-    const passo = 170 / sol.shadow.mapSize.x * 8; // anda em degraus para a sombra não tremer
-    sol.target.position.set(Math.round((eu.x + sx * 40) / passo) * passo, 0, Math.round((eu.z + sz * 40) / passo) * passo);
-    sol.position.copy(sol.target.position).addScaledVector(SOL, 220);
   }
 
   const mini = criarMiniMapa(mapa, casas, raio, mundo.lugares), m4 = new T.Matrix4(), q4 = new T.Quaternion(), UM = new T.Vector3(1, 1, 1);
   function guiar(t) {
     if (!pedido.ativo) return;
     rota = trajeto(malha, campo, eu.x, eu.z);
-    let n = 0, resto = 6 - (t * 5 % 7);
+    let n = 0, total = 0;
+    for (let i = 1; i < rota.length; i++) total += Math.hypot(rota[i][0] - rota[i - 1][0], rota[i][1] - rota[i - 1][1]);
+    let resto = 3 + (total + t * 5) % 7; // contado do destino: as setas não andam junto com a moto
     for (let i = 1; i < rota.length && n < 14; i++) {
       const [ax, az] = rota[i - 1], [bx, bz] = rota[i], l = Math.hypot(bx - ax, bz - az);
       for (; resto < l && n < 14; resto += 7) if (resto >= 0) setas.setMatrixAt(n++, m4.compose(new T.Vector3(ax + (bx - ax) * resto / l, 0, az + (bz - az) * resto / l), q4.setFromAxisAngle(T.Object3D.DEFAULT_UP, Math.atan2(bx - ax, bz - az)), UM));
@@ -235,6 +292,14 @@ async function jogar(id, cidade) {
     const a = malha[pedido.lugar.no], d = Math.hypot(a.x - eu.x, a.z - eu.z);
     $('falta').textContent = `${Math.round(d / 10) * 10} m`;
     if (d < 6.5) chegar();
+  }
+  // Contramão não é punida: depois de um instante aparece uma placa com o sentido certo
+  let contra = 0;
+  function conferirMao(dt) {
+    const certo = Math.abs(eu.v) > 1 ? rumoCerto(malha, eu.x, eu.z, eu.v < 0 ? eu.h + Math.PI : eu.h) : null;
+    contra = certo === null ? Math.max(0, contra - dt * 2) : Math.min(1.6, contra + dt);
+    if (certo !== null && contra > 1) { $('mao').hidden = false; $('sentido').style.transform = `rotate(${hCam - certo}rad)`; }
+    if (!contra) $('mao').hidden = true;
   }
   const ruas = mapa.ruas.filter(r => r.n && deCarro(r));
   function nomeDaRua() {
@@ -253,17 +318,20 @@ async function jogar(id, cidade) {
     antes = agora; relogio += dt;
     pilotar(dt);
     for (const a of andantes) mover(a, dt, relogio);
-    filmar(dt); guiar(relogio);
-    pedido.pessoa?.userData.animar(relogio, false);
+    filmar(dt); guiar(relogio); conferirMao(dt);
+    pedido.pessoa?.userData.animar(relogio, 0);
+    pousar();
     feixe.userData.animar(relogio);
-    mundo.animar(relogio);
-    if (quadros++ % 3 === 0) mini(eu, rota, pedido.ativo && malha[pedido.lugar.no]);
+    mundo.construir(eu, toque ? 5 : 4);
+    mundo.animar(relogio, eu);
+    if (quadros++ % 3 === 0) mini(eu, rota, pedido.ativo && malha[pedido.lugar.no], CAMERAS[vista].alto ? hCam : eu.h);
     if (quadros % 20 === 0) nomeDaRua();
     render.render(cena, camera);
   }
   mostrarPlacar(); novaEtapa('buscar'); filmar(0);
+  mundo.construir(eu, 700); // a rua em volta já aparece pronta; o resto chega durante o jogo
   render.setAnimationLoop(quadro);
-  globalThis.trampos = { eu, cena, pedido, malha, render, camera, tecla, lugares: mundo.lugares }; // para inspecionar pelo console
+  globalThis.trampos = { eu, cena, pedido, malha, render, camera, tecla, verDe, girar, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
 }
 
 const um = l => l[Math.floor(Math.random() * l.length)];
@@ -300,7 +368,7 @@ function criarFeixe() {
 }
 
 function criarMiniMapa(mapa, casas, raio, lugares) {
-  const fundo = document.createElement('canvas'), E = 1.5; // pixels por metro
+  const fundo = document.createElement('canvas'), E = Math.min(1.5, 1500 / raio); // pixels por metro
   fundo.width = fundo.height = raio * 2 * E;
   const f = fundo.getContext('2d');
   f.fillStyle = '#e9dfcb'; f.fillRect(0, 0, fundo.width, fundo.width);
@@ -313,11 +381,11 @@ function criarMiniMapa(mapa, casas, raio, lugares) {
   for (const [cor, mais] of [['#b8a88c', 2], ['#ffffff', 0]]) for (const r of mapa.ruas) if (deCarro(r)) { caminho(r.p); f.strokeStyle = cor; f.lineWidth = r.l + mais; f.stroke(); }
   f.font = '22px sans-serif'; f.textAlign = 'center';
   const c = $('mini'), x = c.getContext('2d'), R = c.width / 2;
-  return (eu, rota, alvo) => {
+  return (eu, rota, alvo, giro) => {
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.width);
     x.save(); x.beginPath(); x.arc(R, R, R - 5, 0, 7); x.clip();
     x.fillStyle = '#d8cbb0'; x.fillRect(0, 0, c.width, c.width);
-    x.translate(R, R); x.scale(1.25, 1.25); x.rotate(eu.h + Math.PI); x.translate(-eu.x, -eu.z);
+    x.translate(R, R); x.scale(1.25, 1.25); x.rotate(giro + Math.PI); x.translate(-eu.x, -eu.z);
     x.drawImage(fundo, -raio, -raio, raio * 2, raio * 2);
     if (rota.length) { x.beginPath(); x.moveTo(eu.x, eu.z); for (const p of rota) x.lineTo(...p); x.strokeStyle = '#12b3a0'; x.lineWidth = 7; x.lineJoin = 'round'; x.stroke(); }
     x.fillStyle = '#8e5ea2';
@@ -327,7 +395,8 @@ function criarMiniMapa(mapa, casas, raio, lugares) {
       x.beginPath(); x.arc(eu.x + dx * k, eu.z + dz * k, 9, 0, 7); x.fillStyle = '#ffb400'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
     }
     x.restore();
-    x.beginPath(); x.moveTo(R, R - 15); x.lineTo(R + 10, R + 11); x.lineTo(R, R + 5); x.lineTo(R - 10, R + 11); x.closePath(); x.fillStyle = '#d8322a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
+    x.translate(R, R); x.rotate(giro - eu.h);
+    x.beginPath(); x.moveTo(0, -15); x.lineTo(10, 11); x.lineTo(0, 5); x.lineTo(-10, 11); x.closePath(); x.fillStyle = '#d8322a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
   };
 }
 

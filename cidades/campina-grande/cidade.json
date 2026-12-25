@@ -1,9 +1,10 @@
 {
   "nome": "Campina Grande",
   "uf": "PB",
-  "lugar": "Açude Velho",
+  "lugar": "Centro e Açude Velho",
   "centro": [-7.22536, -35.88059],
-  "raio": 600,
+  "raio": 1500,
+  "construcoes": "overture",
   "comidas": [
     { "nome": "Cuscuz com queijo coalho", "emoji": "🧀" },
     { "nome": "Tapioca de coco", "emoji": "🥥" },

@@ -55,11 +55,19 @@ export function noMaisPerto(nos, x, z) {
   return melhor;
 }
 
-// Dijkstra a partir do destino: de qualquer nó, `prox` diz o passo seguinte. Ignora mão única para não confundir.
-export function caminhosAte(nos, destino) {
-  const dist = new Float64Array(nos.length).fill(Infinity), prox = new Int32Array(nos.length).fill(-1);
-  const heap = [[0, destino]];
-  dist[destino] = 0;
+// Dá para ir por esta ligação? Com `volta`, a pergunta é sobre o sentido contrário dela.
+const passa = (v, volta) => volta ? !(v.rua.m && v.livre) : v.livre;
+const CONTRAMAO = 1e6; // só entra na conta quando não há outro jeito, como na saída de uma rua que acaba na borda do mapa
+
+// Do destino para trás: de qualquer nó, `prox` diz o passo seguinte, sempre na mão das ruas.
+export const caminhosAte = (nos, destino) => percorrer(nos, destino, true);
+export const caminhosDe = (nos, origem) => percorrer(nos, origem, false);
+
+// Dijkstra. `dist` são os metros do caminho; `custo` é o que decide, com a contramão pesando mais que qualquer volta.
+function percorrer(nos, inicio, volta) {
+  const custo = new Float64Array(nos.length).fill(Infinity), dist = new Float64Array(nos.length).fill(Infinity), prox = new Int32Array(nos.length).fill(-1);
+  const heap = [[0, inicio]];
+  custo[inicio] = dist[inicio] = 0;
   while (heap.length) {
     const [d, a] = heap[0], fim = heap.pop();
     if (heap.length) {
@@ -71,28 +79,75 @@ export function caminhosAte(nos, destino) {
       }
       heap[i] = fim;
     }
-    if (d > dist[a]) continue;
+    if (d > custo[a]) continue;
     for (const v of nos[a].viz) {
-      const nd = d + v.d;
-      if (nd >= dist[v.no]) continue;
-      dist[v.no] = nd;
+      const nd = d + v.d + (passa(v, volta) ? 0 : CONTRAMAO);
+      if (nd >= custo[v.no]) continue;
+      custo[v.no] = nd;
+      dist[v.no] = dist[a] + v.d;
       prox[v.no] = a;
       let i = heap.length;
       for (let p; i > 0 && heap[p = (i - 1) >> 1][0] > nd; i = p) heap[i] = heap[p];
       heap[i] = [nd, v.no];
     }
   }
-  return { dist, prox };
+  return { dist, custo, prox };
+}
+
+// Nós de onde se vai a qualquer outro do grupo e se volta, sem contramão. Fora dele ficam as ruas que acabam na borda do mapa.
+export function idaEVolta(nos) {
+  const alcance = (i, volta) => { const l = new Set([i]); for (const a of l) for (const v of nos[a].viz) if (passa(v, volta)) l.add(v.no); return l; };
+  const visto = new Set();
+  let melhor = new Set();
+  for (let i = 0; i < nos.length && melhor.size * 2 < nos.length; i++) {
+    if (visto.has(i)) continue;
+    const volta = alcance(i, true), grupo = new Set([...alcance(i, false)].filter(k => volta.has(k)));
+    for (const k of grupo) visto.add(k);
+    if (grupo.size > melhor.size) melhor = grupo;
+  }
+  return melhor;
+}
+
+// Ligações da rua em que o ponto está, só nos sentidos permitidos: a que distância, e em que lugar delas.
+function aqui(nos, x, z) {
+  for (const raio of [30, 120, Infinity]) {
+    const l = [];
+    let menor = Infinity;
+    for (const n of nos) {
+      if (Math.abs(n.x - x) > raio || Math.abs(n.z - z) > raio) continue;
+      for (const v of n.viz) {
+        if (!v.livre) continue;
+        const b = nos[v.no], ux = (b.x - n.x) / v.d, uz = (b.z - n.z) / v.d, t = Math.max(0, Math.min(v.d, (x - n.x) * ux + (z - n.z) * uz)), px = n.x + ux * t, pz = n.z + uz * t, d = Math.hypot(px - x, pz - z);
+        if (d < menor) menor = d;
+        l.push({ v, d, t, px, pz, ux, uz });
+      }
+    }
+    if (l.length) return l.filter(q => q.d < menor + 4).sort((a, b) => a.d - b.d); // a pista do outro lado do canteiro não conta
+  }
+  return [];
 }
 
 export function trajeto(nos, campo, x, z) {
-  let i = -1, melhor = Infinity;
-  for (let k = 0; k < nos.length; k++) {
-    const d = Math.hypot(nos[k].x - x, nos[k].z - z);
-    if (d < 30 && d * 1.2 + campo.dist[k] < melhor) { melhor = d * 1.2 + campo.dist[k]; i = k; }
+  let inicio, melhor = Infinity;
+  for (const q of aqui(nos, x, z)) {
+    const c = q.d * 1.2 + q.v.d - q.t + campo.custo[q.v.no];
+    if (c < melhor) { melhor = c; inicio = q; }
   }
-  if (i < 0) i = noMaisPerto(nos, x, z);
-  const pts = [];
-  for (; i >= 0; i = campo.prox[i]) pts.push([nos[i].x, nos[i].z]);
+  if (!inicio) return [];
+  const pts = [[inicio.px, inicio.pz]];
+  for (let i = inicio.v.no; i >= 0; i = campo.prox[i]) pts.push([nos[i].x, nos[i].z]);
   return pts;
+}
+
+// Quem anda na contramão recebe o rumo certo da rua; os outros, null.
+export function rumoCerto(nos, x, z, h) {
+  const [q] = aqui(nos, x, z);
+  return q && q.v.rua.m && q.d < q.v.rua.l / 2 + 1 && q.ux * Math.sin(h) + q.uz * Math.cos(h) < -0.5 ? Math.atan2(q.ux, q.uz) : null;
+}
+
+// Faixas da rua. `mao` é o meio de cada uma no sentido em que a rua corre, em metros à direita do eixo.
+// Rua de mão única larga deixa a faixa da esquerda para os carros estacionados.
+export function pistas(rua) {
+  const n = rua.m ? Math.max(2, Math.round(rua.l / 3.4)) : 2 * Math.max(1, Math.floor(rua.l / 6.4)), larg = rua.l / n;
+  return { n, larg, mao: Array.from({ length: n }, (_, k) => larg * (k + 0.5) - rua.l / 2).filter((o, k) => rua.m ? k > 0 : o > 0) };
 }

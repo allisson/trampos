@@ -14,7 +14,7 @@ Jogo 3D de navegador, para crianças de 6 a 10 anos, sobre trabalhar com o próp
 ```sh
 npm start                # abre o jogo em http://localhost:8000
 npm test                 # regras do jogo e validação de todas as cidades
-npm run cidade -- <id>   # gera cidades/<id>/mapa.json a partir do OpenStreetMap
+npm run cidade -- <id>   # gera cidades/<id>/mapa.json a partir do OpenStreetMap e da Overture
 ```
 
 Não há `npm install`, build ou linter.
@@ -23,11 +23,11 @@ Não há `npm install`, build ou linter.
 
 | Caminho | Conteúdo |
 |---|---|
-| `src/rotas.js`, `src/entrega.js`, `src/terreno.js` | regras, sem tela |
+| `src/rotas.js`, `src/entrega.js`, `src/terreno.js`, `src/fachadas.js` | regras, sem tela |
 | `src/mundo.js`, `src/texturas.js`, `src/personagens.js`, `src/formas.js` | visual, todo gerado por código |
 | `src/main.js` | o jogo: controles, câmera, trânsito, trabalhos e placar |
 | `cidades/<id>/` | dados de cada cidade |
-| `ferramentas/` | gerador de cidade |
+| `ferramentas/` | gerador de cidade e servidor local |
 | `testes/` | testes com `node --test` |
 | `vendor/three/` | Three.js, sem alterações nossas |
 
@@ -40,7 +40,8 @@ Não há `npm install`, build ou linter.
 - **Não edite `mapa.json` à mão.** Corrija o gerador ou o OpenStreetMap e gere de novo.
 - **Não copie nada do Gêteá:** código, arte, vozes ou nome. Ele é só referência de clima.
 - **Não invente fatos sobre uma cidade.** Curiosidade precisa de fonte conferida, e marco precisa de foto de referência.
-- **Mantenha o crédito ao OpenStreetMap** visível no jogo.
+- **Mantenha o crédito ao OpenStreetMap** visível no jogo, e à Overture, ao Google e à Microsoft quando o mapa usa construções da Overture.
+- **Não copie mapa ou foto do Google Maps nem da Esri.** As licenças não permitem. Dado novo de mapa só entra com a licença conferida.
 
 ## Código
 
@@ -55,7 +56,7 @@ Não há `npm install`, build ou linter.
 
 1. `npm test` passa.
 2. O jogo abriu num navegador, sem erro no console, e você olhou a tela.
-3. O que mudou funciona com teclado e com toque, também em tela de celular.
+3. O que mudou funciona com teclado e com toque, também em tela de celular, e nas três câmeras.
 4. A spec e o roteiro refletem o que foi feito.
 
 Diga o que não foi testado. `git push`, pull request e publicação só com aprovação de quem mantém o projeto.

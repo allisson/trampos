@@ -4,7 +4,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "start": "python3 -m http.server 8000",
+    "start": "python3 ferramentas/servir.py",
     "test": "node --test --test-concurrency=2 testes/*.test.mjs",
     "cidade": "node ferramentas/gerar-cidade.mjs"
   }

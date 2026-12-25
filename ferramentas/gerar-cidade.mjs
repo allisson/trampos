@@ -1,6 +1,7 @@
 // Gera cidades/<id>/mapa.json com dados do OpenStreetMap.
 // Uso: npm run cidade -- <id> [respostas-overpass.json ...]
 import { readFile, writeFile } from 'node:fs/promises';
+import { acrescentar } from './overture.mjs';
 
 const [id, ...arquivos] = process.argv.slice(2);
 if (!/^[a-z0-9-]+$/.test(id ?? '')) {
@@ -8,7 +9,7 @@ if (!/^[a-z0-9-]+$/.test(id ?? '')) {
   process.exit(1);
 }
 const pasta = new URL(`../cidades/${id}/`, import.meta.url);
-const { centro: [LAT, LON], raio: R } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
+const { centro: [LAT, LON], raio: R, construcoes } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
 const M_LAT = 110574, M_LON = 111320 * Math.cos(LAT * Math.PI / 180);
 const arred = v => Math.round(v * 10) / 10;
 const metros = g => [(g.lon - LON) * M_LON, -(g.lat - LAT) * M_LAT];
@@ -156,7 +157,12 @@ for (const e of elementos.values()) {
   }
 }
 
+if (construcoes === 'overture') {
+  await acrescentar(mapa, [LAT, LON], R, ([lat, lon]) => metros({ lat, lon }));
+  mapa.fonte = '© OpenStreetMap contributors, Overture Maps Foundation (Google, Microsoft), ODbL 1.0';
+}
+
 const listas = Object.entries(mapa).map(([k, v]) => `${JSON.stringify(k)}:${Array.isArray(v) && typeof v[0] === 'object'
   ? `[\n${v.map(i => JSON.stringify(i)).join(',\n')}\n]` : JSON.stringify(v)}`);
 await writeFile(new URL('mapa.json', pasta), `{${listas.join(',\n')}}\n`);
-console.log(`${id}: ${mapa.ruas.length} vias, ${mapa.predios.length} prédios, ${mapa.arvores.length / 2} árvores, ${mapa.faixas.length / 2} faixas de pedestre, ${mapa.comidas.length / 2} lugares de comida, ${mapa.agua.length} águas`);
+console.log(`${id}: ${mapa.ruas.length} vias, ${mapa.predios.length} prédios, ${mapa.casas?.length ?? 0} casas, ${mapa.arvores.length / 2} árvores, ${mapa.faixas.length / 2} faixas de pedestre, ${mapa.comidas.length / 2} lugares de comida, ${mapa.agua.length} águas`);

@@ -4,11 +4,11 @@ Jogo 3D de navegador, para crianças, sobre trabalhar com o próprio veículo em
 
 Sem violência, sem palavrão, sem anúncio, sem cadastro e sem coleta de dados. Ninguém perde.
 
-A primeira cidade é **Campina Grande (PB)**, em volta do Açude Velho.
+A primeira cidade é **Campina Grande (PB)**: 3 km × 3 km, com o Açude Velho e o Centro.
 
 ## Situação
 
-Em construção. Já dá para fazer entregas de moto em volta do Açude Velho e ganhar estrelas. Dinheiro, bicicleta, garagem e corridas de carro ainda vão chegar, na ordem do [roteiro](docs/roadmap.md).
+Em construção. Já dá para fazer entregas de moto pelo Açude Velho e pelo Centro e ganhar estrelas. Dinheiro, bicicleta, garagem e corridas de carro ainda vão chegar, na ordem do [roteiro](docs/roadmap.md).
 
 ## Como jogar
 
@@ -25,8 +25,10 @@ Escolha a cidade e siga as setas no chão: elas levam até a comida e depois at�
 | Acelerar | ↑ ou W | ▲ |
 | Virar | ← → ou A D | ◀ ▶ |
 | Frear e dar ré | ↓, S ou espaço | ✋ |
+| Trocar a câmera | C | 🎥 |
+| Girar ou travar a vista do alto | G | |
 
-O placar fica guardado só no aparelho.
+O placar e a câmera escolhida ficam guardados só no aparelho.
 
 ## Documentação
 
@@ -36,8 +38,8 @@ O placar fica guardado só no aparelho.
 
 ## Sua cidade no jogo
 
-Cada cidade é uma pasta só com dados, enviada por pull request, com o mapa gerado a partir do OpenStreetMap. O passo a passo está em [CONTRIBUINDO.md](CONTRIBUINDO.md).
+Cada cidade é uma pasta só com dados, enviada por pull request, com o mapa gerado a partir do OpenStreetMap e, se a cidade quiser, das construções da Overture Maps. O passo a passo está em [CONTRIBUINDO.md](CONTRIBUINDO.md).
 
 ## Licença
 
-Código sob licença [MIT](LICENSE). Os mapas das cidades são derivados dos dados dos [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), sob licença [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). O [Three.js](https://threejs.org), em `vendor/`, também usa a licença MIT.
+Código sob licença [MIT](LICENSE). Os mapas das cidades são derivados dos dados dos [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright) e, em Campina Grande, também da [Overture Maps Foundation](https://overturemaps.org), que inclui contornos do Google e da Microsoft, sob licença [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). O [Three.js](https://threejs.org), em `vendor/`, também usa a licença MIT.
