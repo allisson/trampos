@@ -27,7 +27,7 @@ Não há `npm install`, build ou linter.
 | `src/mundo.js`, `src/texturas.js`, `src/personagens.js`, `src/formas.js` | visual, todo gerado por código |
 | `src/main.js` | o jogo: controles, câmera, trânsito, trabalhos e placar |
 | `cidades/<id>/` | dados de cada cidade |
-| `ferramentas/` | gerador de cidade |
+| `ferramentas/` | gerador de cidade e servidor local |
 | `testes/` | testes com `node --test` |
 | `vendor/three/` | Three.js, sem alterações nossas |
 

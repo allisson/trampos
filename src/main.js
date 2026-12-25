@@ -33,7 +33,7 @@ for (const id of await ler('cidades/indice.json')) {
       for (const x of $('cidades').children) x.disabled = false;
     }
   };
-  $('cidades').append(b);
+  $('cidades').append(b); $('espera').hidden = true;
 }
 
 async function jogar(id, cidade) {
