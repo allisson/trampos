@@ -172,6 +172,8 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 - 3D com cores quentes, céu com nuvens, sombras, água animada e trânsito. A referência é o clima e o nível de detalhe do Gêteá, sem copiar código, arte, vozes ou nome.
 - Tudo é gerado por código: nenhuma imagem ou modelo 3D para baixar.
 - Carros e pessoas distantes usam modelos mais simples. Em tela de toque, a troca acontece mais perto.
+- Molduras, toldos e móveis de rua somem ao longe. Árvore entre a câmera e o veículo fica transparente.
+- Há carros estacionados em ruas de mão única. Eles são obstáculos, mas nunca trancam uma rua.
 - Personagens adultos. Quem usa bicicleta ou moto está sempre de capacete.
 - Som sintetizado e discreto, com botão para desligar.
 
@@ -184,7 +186,7 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 - Nenhuma chamada a serviço externo durante o jogo.
 - Botões com nome acessível, foco visível e área de toque de pelo menos 44 px.
 
-**Desempenho.** Meta: 60 quadros por segundo no computador e 30 em celular intermediário. Depois da sessão V1, um Mac M1 e um Galaxy A54 ficaram em 60, com cerca de 580 mil triângulos e 260 chamadas de desenho por quadro no Mac e 380 mil e 165 no celular. **Falta testar num celular mais fraco e numa partida longa.**
+**Desempenho.** Meta: 60 quadros por segundo no computador e 30 em celular intermediário. Depois da sessão V2, um Mac M1 e um Galaxy A54 ficaram em 60, com cerca de 900 mil triângulos e 330 chamadas de desenho por quadro no Mac e 600 mil e 200 no celular. **Falta testar num celular mais fraco e numa partida longa.**
 
 ## 7. Situação
 
@@ -196,7 +198,8 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 | Dinheiro, bicicleta, carro dirigível, Garagem, Melhorias | a fazer |
 | Corrida, Passageiro e curiosidades | a fazer |
 | Visual de veículos, pessoas e luz | feito, esperando aprovação |
-| Visual de ruas, casas e marcos | a fazer: sessões V2 e V3 |
+| Visual de ruas, casas e árvores | feito, esperando aprovação |
+| Visual dos marcos | a fazer: sessão V3 |
 | Ladeiras | a fazer: hoje a cidade é plana |
 | Publicação | a fazer |
 

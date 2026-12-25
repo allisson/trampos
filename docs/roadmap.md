@@ -27,13 +27,13 @@ A ordem é a da tabela. As sessões V são de visual.
 |---|---|---|---|
 | 1 | Trazer o protótipo | | ☑ |
 | V1 | Visual: veículos, pessoas e luz | 1 | ☐ |
+| V2 | Visual: rua e casas | V1 | ☐ |
 | 2 | Dinheiro e progresso salvo | 1 | ☐ |
 | 3 | Bicicleta e vários veículos | 2, V1 | ☐ |
 | 4 | Garagem | 3 | ☐ |
 | 5 | Corrida de carro | 4 | ☐ |
 | 6 | Espaço para dois | 5 | ☐ |
 | 7 | Curiosidades da cidade | 5 | ☐ |
-| V2 | Visual: rua e casas | V1 | ☐ |
 | V3 | Visual: marcos de Campina Grande | V1 | ☐ |
 | 8 | Teste com crianças e publicação | 6, 7, V2, V3 | ☐ |
 | 9 | Ladeiras | 8 | ☐ |
@@ -67,6 +67,19 @@ A referência de nível é a cena inicial do Gêteá São Paulo (`getea.co/sp`):
 - [x] Usar menos detalhe no que está longe e uma versão leve no celular.
 - [x] Trocar o nome `criarMotoca` e "motoca" nos comentários por "moto".
 - [x] **Pronto quando:** a mesma cena, fotografada antes e depois, mostra a diferença, e o desempenho segue na meta da spec no computador e no celular.
+- [ ] **Pronto quando:** uma pessoa aprovou o resultado.
+
+### Sessão V2: Visual: rua e casas
+
+**Objetivo:** a rua no mesmo padrão da sessão V1. Antecipada a pedido, e ampliada com árvores e carros estacionados. A referência de nível é o cenário do Gêteá São Paulo, sem copiar nada.
+
+- [x] **Chão:** calçada com juntas e piso tátil, meio-fio, bueiros e asfalto gasto.
+- [x] **Casas e lojas:** fachadas variadas, com portões, grades, varandas, toldos e telhados. Só nomes fictícios.
+- [x] **Rua:** postes com fios, lixeiras, bancos e plantas.
+- [x] **Árvores:** copas com folhas, em vez de bolas lisas, que se desfazem quando ficam entre a câmera e o veículo.
+- [x] **Carros estacionados:** só em rua de mão única, sem trancar nenhuma passagem.
+- [x] Manter tudo igual em todos os aparelhos, com `sorteio(semente)`.
+- [x] **Pronto quando:** casas inventadas vizinhas nunca têm a mesma cor, os testes de Lote inventado passam, e o desempenho segue na meta no computador e no celular.
 - [ ] **Pronto quando:** uma pessoa aprovou o resultado.
 
 ### Sessão 2: Dinheiro e progresso salvo
@@ -134,16 +147,6 @@ A referência de nível é a cena inicial do Gêteá São Paulo (`getea.co/sp`):
 - [ ] Atualizar `CONTRIBUINDO.md`.
 - [ ] **Testes:** toda cidade tem pelo menos 3 curiosidades, com texto curto e fonte `https`.
 - [ ] **Pronto quando:** passar pelo Museu dos Três Pandeiros numa corrida mostra a curiosidade dele, e uma pessoa revisou todos os textos.
-
-### Sessão V2: Visual: rua e casas
-
-**Objetivo:** a rua no mesmo padrão da sessão V1.
-
-- [ ] **Chão:** calçada com juntas e piso tátil, meio-fio, bueiros e asfalto gasto.
-- [ ] **Casas e lojas:** fachadas variadas, com portões, grades, varandas, toldos e telhados. Só nomes fictícios.
-- [ ] **Rua:** postes com fios, lixeiras, bancos e plantas.
-- [ ] Manter tudo igual em todos os aparelhos, com `sorteio(semente)`.
-- [ ] **Pronto quando:** uma volta no Açude Velho não mostra casas iguais lado a lado, os testes de Lote inventado passam, e o desempenho segue na meta no computador e no celular.
 
 ### Sessão V3: Visual: marcos de Campina Grande
 
@@ -218,3 +221,4 @@ Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e 
 
 - **Sessão 1, 2026-12-25:** protótipo copiado e funcionando. Além do plano, o glossário mudou: Trabalho é cada serviço feito, não o tipo, e entrou o termo Garagem. O placar salvo na chave antiga não migra. O nome `criarMotoca` e "motoca" em comentários ficaram de propósito: a sessão V1 troca quando reescrever esses trechos. Ainda sem teste num celular real.
 - **Sessão V1, 2026-12-25:** pronta no código, medida num Mac e num Galaxy A54 (60 quadros por segundo nos dois, antes e depois). **Falta uma pessoa aprovar as fotos para marcar ☑.** Para as próximas: `tubo`, `casca` e `contorno`, em `src/formas.js`, fazem formas lisas; uma tinta pode ser `[cor, aspereza, metal]`; `animar(tempo, velocidade)` move pessoas e rodas; o carro já tem eixos separados, que a sessão 3 pode reaproveitar. Também foi corrigido um defeito do protótipo: pedestres sem lugar para nascer andavam no meio do açude.
+- **Sessão V2, 2026-12-25:** feita antes da sessão 2, a pedido. Medida num Mac M1 e num Galaxy A54, com 60 quadros por segundo nos dois. **Falta uma pessoa aprovar para marcar ☑.** Para as próximas: `src/fachadas.js` decide as aberturas de cada fachada, sem 3D; o que é miúdo some ao longe pela lista `somem`, em `src/mundo.js`; carro estacionado é obstáculo no terreno, e a bicicleta e o carro da sessão 3 precisam passar por ele.

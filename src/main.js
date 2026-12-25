@@ -46,13 +46,13 @@ async function jogar(id, cidade) {
   sol.castShadow = true;
   sol.shadow.mapSize.setScalar(toque ? 1024 : 2048);
   Object.assign(sol.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 10, far: 420 });
-  sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.06;
+  sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.12; sol.shadow.radius = 1.5;
   cena.add(sol, sol.target);
   const medir = () => { render.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   addEventListener('resize', medir); medir();
 
   const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio), casas = preencherLotes(mapa, terreno, sorte);
-  const mundo = criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte });
+  const mundo = criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque });
   refletir(mundo.ceu);
 
   // Ponto na calçada ao lado de um nó da rua
@@ -121,10 +121,19 @@ async function jogar(id, cidade) {
     a.objeto.userData.animar(t, a.v);
   }
 
-  const contatos = criarContatos(andantes.length + 2);
+  // Carros estacionados: parados, sem conta a refazer por quadro
+  const vazio = new T.Object3D();
+  for (const v of mundo.vagas) {
+    const c = criarCarro(sorte, toque ? 22 : 45).addLevel(vazio.clone(), toque ? 110 : 190);
+    c.position.set(v.x, 0, v.z); c.rotation.y = v.h;
+    c.updateMatrixWorld(true); c.traverse(o => { o.matrixAutoUpdate = false; });
+    cena.add(c);
+  }
+
+  const contatos = criarContatos(andantes.length + 2 + mundo.vagas.length);
   cena.add(contatos);
   const pousar = () => contatos.userData.pousar([
-    { x: eu.x, z: eu.z, h: eu.h, larg: 0.95, comp: 2.3 }, ...andantes.map(a => ({ x: a.x, z: a.z, h: a.h, larg: a.pe ? 0.75 : 2.5, comp: a.pe ? 0.75 : 5 })),
+    { x: eu.x, z: eu.z, h: eu.h, larg: 0.95, comp: 2.3 }, ...mundo.vagas.map(v => ({ ...v, larg: 2.5, comp: 5 })), ...andantes.map(a => ({ x: a.x, z: a.z, h: a.h, larg: a.pe ? 0.75 : 2.5, comp: a.pe ? 0.75 : 5 })),
     ...(pedido.pessoa?.visible ? [{ x: pedido.pessoa.position.x, z: pedido.pessoa.position.z, h: 0, larg: 0.75, comp: 0.75 }] : []),
   ]);
 
@@ -267,7 +276,7 @@ async function jogar(id, cidade) {
     pedido.pessoa?.userData.animar(relogio, 0);
     pousar();
     feixe.userData.animar(relogio);
-    mundo.animar(relogio);
+    mundo.animar(relogio, eu);
     if (quadros++ % 3 === 0) mini(eu, rota, pedido.ativo && malha[pedido.lugar.no]);
     if (quadros % 20 === 0) nomeDaRua();
     render.render(cena, camera);

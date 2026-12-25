@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarMalha, caminhosAte, noMaisPerto, trajeto } from '../src/rotas.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
+import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { casca, tubo, contorno } from '../src/formas.js';
 import { Terreno, criarTerreno, preencherLotes, SOLIDO, RUA, AGUA } from '../src/terreno.js';
 
@@ -48,5 +49,19 @@ test('peças lisas têm a face virada para fora', () => {
     g.computeBoundingBox();
     const meio = g.boundingBox.getCenter(g.boundingBox.min.clone()), { position: p, normal: n } = g.attributes;
     for (let i = 0; i < p.count; i++) assert.ok((p.getX(i) - meio.x) * n.getX(i) + (p.getY(i) - meio.y) * n.getY(i) + (p.getZ(i) - meio.z) * n.getZ(i) > 0);
+  }
+});
+
+test('fachadas: aberturas cabem na parede sem se sobrepor, e vizinhos têm cores diferentes', () => {
+  const sorte = sorteio(3);
+  let vizinho;
+  for (let i = 0; i < 600; i++) {
+    const estilo = sortearEstilo(sorte, vizinho), largura = 3.2 + sorte() * 8, tipo = ['casa', 'loja', 'andar'][i % 3], vaos = planejarAndar(largura, tipo, estilo, sorte);
+    assert.notEqual(estilo.tom, vizinho?.tom);
+    vizinho = estilo;
+    let fim = 0;
+    for (const o of vaos) { assert.ok(o.x >= fim + 0.2 && o.y + o.a <= 2.6); fim = o.x + o.l; }
+    assert.ok(vaos.length > 0 && fim <= largura - 0.2);
+    if (tipo === 'casa') assert.ok(vaos.some(o => o.tipo === 'porta'));
   }
 });
