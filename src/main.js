@@ -2,6 +2,7 @@ import * as T from 'three';
 import { criarMalha, caminhosAte, caminhosAPe, ateAPorta, trajeto, noMaisPerto, deCarro, idaEVolta, partida, projecao, rumoCerto } from './rotas.js';
 import { criarTransito, corDoSinal } from './transito.js';
 import { estrelas, lugaresDe, sorteio } from './entrega.js';
+import { gorjeta, lerProgresso, pagamento } from './ganhos.js';
 import { TRABALHOS, criarCelular, podeAbrir, sortearCorrida, sortearEntrega } from './ofertas.js';
 import { ANDAR, caminhoLivre, encostar, podeDescer, podeSubir, desembarque, chegou, parouPerto, voltaAoVeiculo } from './pessoa.js';
 import { PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, raspar } from './veiculos.js';
@@ -195,9 +196,10 @@ async function jogar(id, cidade, app) {
     if (corrida) passear(-1);
     pedido.levando = false; jogador.userData.segurar(false);
     const n = estrelas(relogio - inicio, metros, TRABALHOS[app].parada);
-    placar.entregas++; placar.estrelas += n; salvar(placar); mostrarPlacar();
+    const ganho = pagamento(app, metros) + gorjeta(n);
+    placar.trabalhos++; placar.estrelas += n; placar.dinheiro += ganho; salvar(placar); mostrarPlacar();
     som.notas([523, 659, 784, 1047]);
-    avisar('⭐'.repeat(n), `${pedido.cliente}: “${um(corrida ? cidade.falasDePassageiro : cidade.falas)}”`);
+    avisar(`${'⭐'.repeat(n)} +R$ ${ganho}`, `${pedido.cliente}: “${um(corrida ? cidade.falasDePassageiro : cidade.falas)}”`);
     fone.concluir();
     setTimeout(tocar, 3200);
   }
@@ -249,7 +251,8 @@ async function jogar(id, cidade, app) {
     $('chamada').textContent = nova ? 'Quer levar?' : corrida ? pedido.levando ? 'Leve o passageiro' : 'Busque o passageiro' : pedido.levando ? 'Leve o pedido' : 'Pegue o pedido';
     const linhas = corrida ? ['🙋', o.cliente, o.origem.rua ?? '', '📍', o.destino.rua ?? 'Siga as setas', 'Destino'] : [o.comida.emoji, o.comida.nome, o.origem.nome, '🏠', o.cliente, o.destino.rua ?? ''];
     ['deIcone', 'deNome', 'deLugar', 'ateIcone', 'ateNome', 'ateLugar'].forEach((id, i) => { $(id).textContent = linhas[i]; });
-    $('oMetros').textContent = `${Math.round(o.metros / 10) * 10} m de viagem`;
+    $('oMetros').textContent = `${Math.floor(o.metros / 10) * 10} m de viagem`; // para baixo, para bater com o pagamento por 100 m completos
+    $('oPaga').textContent = `R$ ${pagamento(app, o.metros)} + gorjeta`;
     $('aceitar').textContent = nova ? '✅ Aceitar' : '👍 Continuar'; $('outra').hidden = !nova;
   }
   $('aceitar').onclick = () => { if (fone.oferta) { fone.aceitar(); som.notas([523, 784]); novaEtapa('buscar'); chamar(); } tela.close(); };
@@ -258,7 +261,7 @@ async function jogar(id, cidade, app) {
   $('trocar').onclick = () => location.reload(); // volta ao início; o progresso já está salvo
   $('app').className = `app ${app}`; $('app').textContent = TRABALHOS[app].icone; $('nomeDoApp').textContent = TRABALHOS[app].nome;
   for (const id of ['atender', 'telefone']) $(id).onclick = () => { $(id).blur(); abrir(); };
-  const mostrarPlacar = () => { $('entregas').textContent = placar.entregas; $('estrelas').textContent = placar.estrelas; };
+  const mostrarPlacar = () => { $('dinheiro').textContent = placar.dinheiro; $('entregas').textContent = placar.trabalhos; $('estrelas').textContent = placar.estrelas; };
 
   // ---- Controles ----
   const tecla = {}, MAPA = { ArrowUp: 'cima', KeyW: 'cima', ArrowDown: 'baixo', KeyS: 'baixo', Space: 'baixo', ArrowLeft: 'esq', KeyA: 'esq', ArrowRight: 'dir', KeyD: 'dir' };
@@ -372,7 +375,7 @@ async function jogar(id, cidade, app) {
   }
 
   const olho = new T.Vector3(), mira = new T.Vector3();
-  let hCam = eu.h, vista = CAMERAS[placar.camera] ? placar.camera : 1, corte = true; // corte: a câmera pula para o lugar em vez de deslizar
+  let hCam = eu.h, vista = placar.camera, corte = true; // corte: a câmera pula para o lugar em vez de deslizar
   const verDe = i => { vista = placar.camera = i; corte = true; salvar(placar); avisar(`🎥 ${CAMERAS[i].nome}`, CAMERAS[i].alto && !toque ? 'G gira ou trava a vista' : '', 1500); };
   const girar = () => { const c = CAMERAS[vista]; if (!c.alto) return; c.gira = !c.gira; avisar('🧭', c.gira ? `A vista gira com ${V.nome}` : 'Norte sempre em cima', 1500); };
   $('camera').onclick = () => { verDe((vista + 1) % CAMERAS.length); $('camera').blur(); };
@@ -489,10 +492,7 @@ function avisar(grande, pequeno, ms = 2600) {
   $('grande').textContent = grande; $('pequeno').textContent = pequeno; $('aviso').classList.add('ver');
   clearTimeout(sumir); sumir = setTimeout(() => $('aviso').classList.remove('ver'), ms);
 }
-function guardado() {
-  try { const p = JSON.parse(localStorage.getItem('trampos')); if (Number.isFinite(p?.entregas) && Number.isFinite(p?.estrelas)) return p; } catch { /* sem armazenamento: joga sem salvar */ }
-  return { entregas: 0, estrelas: 0 };
-}
+function guardado() { try { return lerProgresso(localStorage.getItem('trampos')); } catch { return lerProgresso(null); } } // sem armazenamento: joga sem salvar
 function salvar(p) { try { localStorage.setItem('trampos', JSON.stringify(p)); } catch { /* idem */ } }
 
 function formaSeta() {

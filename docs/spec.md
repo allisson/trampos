@@ -147,7 +147,7 @@ Fica só no aparelho, em `localStorage`, na chave `trampos`, e vale para todas a
 ```
 
 - Salva a cada pagamento, a cada compra e a cada troca de câmera.
-- Dado ausente ou inválido vira o estado inicial: R$ 0, moto e carro sem Melhorias e câmera inclinada.
+- Dado ausente ou inválido vira o estado inicial: R$ 0, moto e carro sem Melhorias e câmera inclinada. Do formato antigo, sem `versao`, fica só a câmera.
 - Sem `localStorage`, o jogo funciona e só não guarda.
 
 ### 3.9 Trânsito
@@ -244,7 +244,8 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 | Andar a pé, descer para pegar e entregar | pronto |
 | Celular, com os aplicativos Entregas e Corridas, e tela de início com os dois trabalhos | pronto, falta testar com criança |
 | Escolha entre Entregas e Corridas, carro dirigível, Corrida e Passageiro | pronto, falta testar com criança |
-| Dinheiro, Garagem, Melhorias e curiosidades | a fazer |
+| Dinheiro e progresso salvo | pronto |
+| Garagem, Melhorias e curiosidades | a fazer |
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
 | Visual dos marcos | a fazer: sessão V3 |

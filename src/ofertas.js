@@ -2,10 +2,10 @@
 import { escolherLugar } from './entrega.js';
 import { caminhosDe, noMaisPerto } from './rotas.js';
 
-// O jogador escolhe um no início, e ele define o veículo. `parada`: segundos parado que cada trabalho pede.
+// O jogador escolhe um no início, e ele define o veículo. `parada`: segundos parado que cada trabalho pede. `fixo` e `por100m`: pagamento em reais.
 export const TRABALHOS = {
-  entregas: { nome: 'Entregas', icone: '🥡', veiculo: 'moto', parada: 20 },
-  corridas: { nome: 'Corridas', icone: '🙋', veiculo: 'carro', parada: 8 },
+  entregas: { nome: 'Entregas', icone: '🥡', veiculo: 'moto', parada: 20, fixo: 5, por100m: 1 },
+  corridas: { nome: 'Corridas', icone: '🙋', veiculo: 'carro', parada: 8, fixo: 8, por100m: 2 },
 };
 
 const um = (l, aleatorio) => l[Math.floor(aleatorio() * l.length)];

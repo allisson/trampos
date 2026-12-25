@@ -34,7 +34,7 @@ A ordem é a da tabela. As sessões V são de visual, as M, de mapa, e as J, do 
 | J2 | Celular: Entregas e Corridas | J1 | ☐ |
 | J3 | Escolha do trabalho e corridas de carro | J2 | ☑ |
 | M3 | Campina Grande pelas fotos de rua | M2 | ☐ |
-| 2 | Dinheiro e progresso salvo | J3 | ☐ |
+| 2 | Dinheiro e progresso salvo | J3 | ☑ |
 | 4 | Garagem | 2 | ☐ |
 | 6 | Espaço para dois | 4 | ☐ |
 | 7 | Curiosidades da cidade | J3 | ☐ |
@@ -206,7 +206,7 @@ O que o OpenStreetMap tinha nessa área em 25/12/2026, para planejar:
 As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Street View não: as regras dele proíbem criar dados a partir das imagens. As fotos servem só para olhar e anotar, e **não entram no jogo**: têm placa de carro, marca real e licença própria.
 
 - [x] **Decidir primeiro:** por onde os dados entram. Pelo OpenStreetMap, que o jogo já lê: os termos do Mapillary permitem isso e não deixam claro o uso direto. As fotos do Panoramax talvez permitam uso direto; falta ler a regra no servidor delas.
-- [ ] Olhar as fotos da volta do Açude Velho e das avenidas, e anotar palmeiras, árvores, canteiros, muros, andares e cores das construções, com o link de cada foto. Sete fotos anotadas, uma por trecho, em [fotos-campina-grande.md](fotos-campina-grande.md), que lista o que falta.
+- [ ] Olhar as fotos da volta do Açude Velho e das avenidas, e anotar palmeiras, árvores, canteiros, muros, andares e cores das construções, com o link de cada foto. Onze fotos anotadas, com a volta do açude e um ou dois pontos por avenida, em [fotos-campina-grande.md](fotos-campina-grande.md). Falta seguir as avenidas inteiras, junto com a edição do OpenStreetMap.
 - [ ] Nas ruas sem foto, ajustar as casas inventadas ao que se vê nas ruas vizinhas.
 - [x] Gerar o mapa de novo e mostrar no jogo o que ele ainda ignora: canteiro central, muro, grade, canal aberto, fileira e espécie das árvores.
 - [ ] **Precisa de uma pessoa:** conferir as anotações e enviar ao OpenStreetMap pela própria conta.
@@ -216,11 +216,11 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 
 **Objetivo:** cada entrega e cada corrida pagam, e o dinheiro fica guardado. Spec 3.3 e 3.8.
 
-- [ ] Criar `src/ganhos.js`, sem 3D: pagamento por distância, gorjeta, e leitura do progresso com validação.
-- [ ] Mostrar `R$` no placar, o valor ganho no aviso de trabalho concluído e o pagamento na Oferta do Celular.
-- [ ] Trocar `guardado` e `salvar`, em `src/main.js`, pelo formato novo, sem perder a câmera escolhida.
-- [ ] **Testes:** o exemplo de R$ 11 da spec; pagamento da Corrida; progresso ausente, corrompido, com valor negativo ou com veículo desconhecido volta ao estado inicial.
-- [ ] **Pronto quando:** o dinheiro sobe após uma entrega e após uma corrida, e continua igual depois de recarregar.
+- [x] Criar `src/ganhos.js`, sem 3D: pagamento por distância, gorjeta, e leitura do progresso com validação.
+- [x] Mostrar `R$` no placar, o valor ganho no aviso de trabalho concluído e o pagamento na Oferta do Celular.
+- [x] Trocar `guardado` e `salvar`, em `src/main.js`, pelo formato novo, sem perder a câmera escolhida.
+- [x] **Testes:** o exemplo de R$ 11 da spec; pagamento da Corrida; progresso ausente, corrompido, com valor negativo ou com veículo desconhecido volta ao estado inicial.
+- [x] **Pronto quando:** o dinheiro sobe após uma entrega e após uma corrida, e continua igual depois de recarregar.
 
 ### Sessão 4: Garagem
 
@@ -302,6 +302,7 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 - [ ] **Decidir primeiro:** a fonte de altitude, conferindo licença, precisão e tamanho.
 - [ ] Incluir a altitude em `mapa.json` pelo gerador.
 - [ ] Ajustar chão, ruas, prédios, água, trânsito, câmera e sombras. Hoje tudo supõe altura zero, e o chão é pintado em camadas sem disputar profundidade: **esta é a sessão mais arriscada**. Se ficar grande, divida em "terreno e ruas" e "o resto".
+- [ ] Levantar as pontes e os viadutos que o OpenStreetMap marca (`bridge`, `layer`), a começar pelo Viaduto Elpídio de Almeida, com trânsito em cima e embaixo. Hoje são ruas no chão.
 - [ ] Fazer a subida pesar um pouco nos veículos, sem nunca parar o jogador.
 - [ ] **Pronto quando:** as ladeiras aparecem, nada flutua nem afunda, o Açude Velho continua plano e o desempenho segue na meta.
 
@@ -310,6 +311,7 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 **Objetivo:** reconhecer o Parque do Povo e a Catedral, que já estão na área do jogo, mas sem marco.
 
 - [x] **Decidir primeiro:** uma área maior ou áreas separadas. Ficou a área maior, montada em quadras (sessão M1).
+- [ ] Pôr a torre e os cabos do Viaduto Elpídio de Almeida, que é estaiado, depois da pista elevada da sessão 9.
 - [ ] Fazer os marcos novos a partir de fotos de referência.
 - [ ] **Pronto quando:** cada marco, comparado lado a lado com a foto, é reconhecido por alguém de Campina Grande.
 
@@ -332,6 +334,7 @@ Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e 
 - **Sessão V2, 2026-12-25:** feita antes da sessão 2, a pedido. Medida num Mac M1 e num Galaxy A54, com 60 quadros por segundo nos dois. Visual aprovado. Para as próximas: `src/fachadas.js` decide as aberturas de cada fachada, sem 3D; o que é miúdo some ao longe pela lista `somem`, em `src/mundo.js`; carro estacionado é obstáculo no terreno, e a bicicleta e o carro da sessão 3 precisam passar por ele.
 - **Sessão M1, 2026-12-25:** nasceu de um teste e adiantou parte da sessão 10. O mapa de 1,2 km deu lugar ao de 3 km, com o mesmo `<id>`. Para as próximas: `src/mundo.js` monta as quadras em fatias, dentro do quadro, e uma forma nova precisa entrar por esse caminho; `mapa.casas` guarda as construções reais, e sem ele valem os Lotes inventados; a grade de colisão cobre o mapa todo e precisaria ser dividida para 10 km. Medida num Galaxy A54 por 12 s em cada câmera, perto do Açude Velho, com toques simulados.
 - **Mudança de plano, 2026-12-25:** andar a pé saiu de "Fora do escopo", e o Trabalho deixou de aparecer sozinho. As sessões J1 e J2 entraram antes da 2, porque Dinheiro, Garagem e Corrida dependem desse ciclo.
+- **Sessão 2, 2026-12-25:** pronta. Os valores do pagamento ficam em `TRABALHOS`, em `src/ofertas.js`, e a conta e a leitura do progresso, em `src/ganhos.js`. Do formato antigo só fica a câmera; o placar de testes recomeça do zero. Para a sessão 4: `placar.veiculos` já é salvo, mas nada no jogo lê ainda velocidade, espaço ou cor. Quem mudar o formato salvo precisa aumentar `versao` e converter a anterior, senão o Dinheiro da criança volta a zero. Sem medição no A54.
 - **Sessão M3, em andamento, 2026-12-25:** o OpenStreetMap já tinha 1.237 árvores com espécie, 118 trechos de muro e grade e 15 de canal aberto, e o jogo não usava. `ferramentas/plantas-e-muros.mjs` lê isso; `canteiros`, em `src/terreno.js`, acha o canteiro pela geometria das pistas. Falta olhar o resto das fotos, ajustar as casas inventadas e a parte de uma pessoa. No A54, 60 quadros por segundo nas três câmeras, também na avenida com canteiro e junto à grade do parque, com até 20% mais triângulos que antes (883 mil no pior ponto). O servidor do Panoramax estava fora do ar.
 - **Sessão J3, 2026-12-25:** pronta e medida no A54. Os números da moto e do carro estão em `src/veiculos.js`, com a colisão por círculos ao longo do veículo: `ajeitar` afasta o carro da parede quando ele vira, e `raspar` o faz deslizar ao encostar de lado, também a pé. Em 11 corridas seguidas com o tempo acelerado, o piloto automático parou uma vez, de bico num carro estacionado: indo só reto ele não sai, virando sai para os dois lados. `TRABALHOS`, em `src/ofertas.js`, liga cada trabalho ao veículo e à parada. O Passageiro embarca com o carro parado a até 9 m. Voltar ao início recarrega a página. Para a sessão 2: o placar salvo ainda usa a chave `entregas` para os dois trabalhos. O teste do jogo expõe `trampos.app` e `trampos.terreno`.
 - **Mudança de plano, 2026-12-25:** o jogo ficou mais simples. A bicicleta e a compra de veículos saíram: o jogador escolhe Entregas ou Corridas no início, e a escolha define a moto ou o carro, os dois já dele. As sessões 3 e 5 viraram a J3, que vem antes da 2. Onde este registro cita a sessão 3 ou a 5, leia J3. O dinheiro fica só para as Melhorias.
