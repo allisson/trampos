@@ -4,6 +4,7 @@ import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, ru
 import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, livre } from '../src/pessoa.js';
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
+import { appDe, criarCelular, podeAbrir, sortearEntrega } from '../src/ofertas.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { utm, telhadoDe, chaoDe, acharConstrucoes } from '../ferramentas/cbers.mjs';
 import { casca, tubo, contorno } from '../src/formas.js';
@@ -261,4 +262,25 @@ test('carros param para o jogador a pé na rua, e não por causa de quem está n
   let passaram = 0;
   for (let i = 0; i < 12; i++) passaram += rodar({ x: 0, z: 5, h: 0, v: 0, pe: true }).passou;
   assert.ok(passaram >= 3, 'a rua travou com o jogador na calçada');
+});
+
+test('celular: uma oferta por vez, diferente da anterior, e nenhuma com trabalho em andamento', () => {
+  assert.deepEqual(['bicicleta', 'moto', 'carro'].map(appDe), ['entregas', 'entregas', 'corridas']);
+  const malha = criarMalha([rua([0, 0, 900, 0])]), em = x => ({ no: noMaisPerto(malha, x, 0), x, z: 6 }), lugares = { buscar: [em(200), em(700)], entregar: [0, 100, 300, 450, 600, 800].map(em) };
+  const comidas = ['a', 'b', 'c'], clientes = ['Ana', 'Biu'], eu = { x: 0, z: 0 }, sorte = sorteio(5);
+  const fone = criarCelular(anterior => sortearEntrega({ malha, lugares, comidas, clientes, eu, anterior, aleatorio: sorte }));
+  assert.equal(fone.aceitar(), null, 'nada a aceitar antes de tocar');
+  let antes = fone.tocar();
+  assert.equal(fone.tocar(), antes, 'tocar de novo não troca a oferta');
+  for (let i = 0; i < 50; i++) {
+    const o = fone.outra();
+    assert.ok(o.app === 'entregas' && o.destino !== antes.destino && o.comida !== antes.comida && o.cliente !== antes.cliente);
+    assert.ok(o.metros >= 180 && o.metros <= 520 && Math.abs(o.metros - Math.abs(malha[o.destino.no].x - malha[o.origem.no].x)) < 1);
+    antes = o;
+  }
+  assert.equal(fone.aceitar(), antes);
+  assert.deepEqual([fone.tocar(), fone.outra(), fone.trabalho], [null, null, antes], 'com trabalho em andamento não chega oferta');
+  fone.concluir();
+  assert.ok(fone.tocar());
+  assert.deepEqual([{ v: 0 }, { v: 8 }, { v: 3, pe: true }].map(podeAbrir), [true, false, true]);
 });

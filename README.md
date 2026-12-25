@@ -18,7 +18,7 @@ npm start
 
 Abra <http://localhost:8000>. Não há nada para instalar além do Node.js 22 ou mais novo, do Python 3 e de um navegador com WebGL 2.
 
-Escolha a cidade e siga as setas no chão: elas levam até a comida e depois até o cliente. Perto dali, pare, desça da moto e vá a pé pegar ou entregar.
+Escolha a cidade, atenda o celular e aceite um trabalho. Siga as setas no chão: elas levam até a comida e depois até o cliente. Perto dali, pare, desça da moto e vá a pé pegar ou entregar.
 
 | | Teclado | Toque |
 |---|---|---|
@@ -26,6 +26,7 @@ Escolha a cidade e siga as setas no chão: elas levam até a comida e depois at�
 | Virar | ← → ou A D | ◀ ▶ |
 | Frear e dar ré | ↓, S ou espaço | ✋ |
 | Descer e subir, com a moto parada | E | Botão Descer ou Subir |
+| Abrir o celular, com a moto parada ou a pé | T | Botão Atender ou 📱 |
 | Trocar a câmera | C | 🎥 |
 | Girar ou travar a vista do alto | G | |
 

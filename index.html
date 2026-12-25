@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trampos</title>
-<meta name="description" content="Jogo de trabalhar com entregas em cidades do Brasil, para crianças.">
+<meta name="description" content="Jogo de trabalhar com o próprio veículo em cidades do Brasil, para crianças.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🛵</text></svg>">
 <link rel="stylesheet" href="estilo.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
@@ -15,11 +15,15 @@
 
 <main id="inicio">
   <h1>Trampos</h1>
-  <p>Pegue a comida, siga as setas e entregue quentinho.</p>
+  <p>Atenda o celular e trabalhe pela cidade com o seu veículo.</p>
+  <ul id="trabalhos">
+    <li><span class="app entregas" aria-hidden="true">🥡</span><div><strong>Entregas</strong><span>Leve comida de moto</span></div></li>
+    <li class="depois"><span class="app corridas" aria-hidden="true">🚗</span><div><strong>Corridas</strong><span>Leve passageiros de carro. Em breve!</span></div></li>
+  </ul>
   <h2>Escolha a cidade</h2>
   <div id="cidades"></div>
   <p id="espera" class="teclas">Carregando… Se a cidade não aparecer, recarregue a página.</p>
-  <p class="teclas">Setas do teclado para pilotar e andar, E para descer e subir. No celular, use os botões da tela.</p>
+  <p class="teclas">Setas do teclado para pilotar e andar, E para descer e subir, T para o celular. No celular, use os botões da tela.</p>
   <footer>Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a></footer>
 </main>
 
@@ -29,10 +33,11 @@
     <div><strong id="titulo"></strong><span id="onde"></span></div>
     <b id="falta" aria-live="off"></b>
   </section>
-  <section id="placar"><span title="Entregas">📦 <b id="entregas">0</b></span><span title="Estrelas">⭐ <b id="estrelas">0</b></span><button id="camera" aria-label="Trocar câmera">🎥</button><button id="som" aria-label="Som" aria-pressed="true">🔊</button></section>
+  <section id="placar"><span title="Entregas">📦 <b id="entregas">0</b></span><span title="Estrelas">⭐ <b id="estrelas">0</b></span><button id="telefone" aria-label="Abrir o celular">📱</button><button id="camera" aria-label="Trocar câmera">🎥</button><button id="som" aria-label="Som" aria-pressed="true">🔊</button></section>
   <div id="canto"><canvas id="mini" width="320" height="320" role="img" aria-label="Mapa"></canvas><span id="rua"></span></div>
   <div id="aviso" role="status"><strong id="grande"></strong><span id="pequeno"></span></div>
   <div id="mao" role="status" hidden><span id="sentido" aria-hidden="true">⬆</span><strong>Contramão! Vire para cá</strong></div>
+  <button id="atender" hidden><span aria-hidden="true">📱</span> <span id="toque"></span> <kbd>T</kbd></button>
   <button id="descer" hidden><span id="acao"></span> <kbd>E</kbd></button>
   <div id="botoes">
     <button data-tecla="esq" aria-label="Virar à esquerda">◀</button><button data-tecla="dir" aria-label="Virar à direita">▶</button>
@@ -40,5 +45,21 @@
   </div>
   <small id="credito">© OpenStreetMap</small>
 </div>
+
+<dialog id="celular" aria-label="Celular">
+  <header>
+    <div class="aba" data-app="entregas"><span class="app entregas" aria-hidden="true">🥡</span><strong>Entregas</strong><small></small></div>
+    <div class="aba" data-app="corridas"><span class="app corridas" aria-hidden="true">🚗</span><strong>Corridas</strong><small></small></div>
+    <button id="guardar" aria-label="Guardar o celular">✕</button>
+  </header>
+  <section id="oferta" aria-live="polite">
+    <h2 id="chamada"></h2>
+    <p><span id="oIcone" aria-hidden="true"></span><span><strong id="oComida"></strong><span id="oOrigem"></span></span></p>
+    <p><span aria-hidden="true">🏠</span><span><strong id="oCliente"></strong><span id="oRua"></span></span></p>
+    <p><span aria-hidden="true">📏</span><strong id="oMetros"></strong></p>
+  </section>
+  <button id="aceitar" autofocus>✅ Aceitar</button>
+  <button id="outra">🔄 Ver outra</button>
+</dialog>
 </body>
 </html>

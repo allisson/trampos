@@ -23,7 +23,7 @@ Não há `npm install`, build ou linter.
 
 | Caminho | Conteúdo |
 |---|---|
-| `src/rotas.js`, `src/transito.js`, `src/entrega.js`, `src/pessoa.js`, `src/terreno.js`, `src/fachadas.js` | regras, sem tela |
+| `src/rotas.js`, `src/transito.js`, `src/entrega.js`, `src/pessoa.js`, `src/ofertas.js`, `src/terreno.js`, `src/fachadas.js` | regras, sem tela |
 | `src/mundo.js`, `src/texturas.js`, `src/personagens.js`, `src/formas.js` | visual, todo gerado por código |
 | `src/main.js` | o jogo: controles, câmera, trânsito, trabalhos e placar |
 | `cidades/<id>/` | dados de cada cidade |

@@ -1,7 +1,8 @@
 import * as T from 'three';
-import { criarMalha, caminhosAte, caminhosAPe, caminhosDe, ateAPorta, trajeto, noMaisPerto, deCarro, idaEVolta, partida, projecao, rumoCerto } from './rotas.js';
+import { criarMalha, caminhosAte, caminhosAPe, ateAPorta, trajeto, noMaisPerto, deCarro, idaEVolta, partida, projecao, rumoCerto } from './rotas.js';
 import { criarTransito, corDoSinal } from './transito.js';
-import { estrelas, escolherLugar, lugaresDe, sorteio } from './entrega.js';
+import { estrelas, lugaresDe, sorteio } from './entrega.js';
+import { APPS, appDe, criarCelular, podeAbrir, sortearEntrega } from './ofertas.js';
 import { ANDAR, livre as cabe, caminhoLivre, encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo } from './pessoa.js';
 import { criarTerreno, preencherLotes, casasDoMapa, prediosDe, RUA, VERDE, AGUA } from './terreno.js';
 import { criarMundo, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
@@ -149,22 +150,23 @@ async function jogar(id, cidade) {
   const setas = new T.InstancedMesh(formaSeta(), new T.MeshBasicMaterial({ color: '#19c3ae', transparent: true, opacity: 0.9, depthWrite: false }), 40);
   setas.frustumCulled = false; setas.renderOrder = -30; cena.add(setas);
   const placar = guardado();
-  const pedido = { etapa: 'buscar' };
+  const pedido = {}; // sem Trabalho aceito, `etapa` fica vazia
+  const EM_USO = 'moto'; // a sessão 3 troca pelo veículo em uso
+  const fone = criarCelular(anterior => sortearEntrega({ malha, lugares, comidas: cidade.comidas, clientes: NOMES, eu, anterior }));
   let guia = {}, rota = [], inicio = 0, metros = 0;
 
   function novaEtapa(etapa) {
-    const { dist, custo } = caminhosDe(malha, noMaisPerto(malha, eu.x, eu.z)), lugar = escolherLugar(lugares[etapa], custo, Math.random);
+    const t = fone.trabalho, lugar = etapa === 'buscar' ? t.origem : t.destino;
     pedido.etapa = etapa; pedido.lugar = lugar; pedido.ativo = true;
-    inicio = relogio; metros = dist[lugar.no];
+    inicio = relogio; metros = t.metros;
     pedido.dica = false; guia = {};
     barraca.visible = etapa === 'buscar';
     fila.forEach(f => { f.visible = false; });
     if (etapa === 'buscar') {
-      pedido.comida = um(cidade.comidas);
+      pedido.comida = t.comida; pedido.cliente = t.cliente;
       barraca.position.set(lugar.x, 0, lugar.z); barraca.rotation.y = lugar.h;
     } else {
-      const i = Math.floor(Math.random() * NOMES.length), f = fila[i];
-      pedido.cliente = NOMES[i]; pedido.pessoa = f;
+      const f = pedido.pessoa = fila[NOMES.indexOf(t.cliente)];
       f.visible = true; f.position.set(lugar.x, 0, lugar.z); f.rotation.y = lugar.h;
     }
     feixe.position.set(lugar.x, 0, lugar.z); feixe.visible = true;
@@ -173,7 +175,7 @@ async function jogar(id, cidade) {
   }
   function cartao() {
     const { etapa, comida, cliente, lugar } = pedido;
-    const [icone, titulo, onde] = guia.volta ? ['🛵', 'Volte para a moto', etapa === 'buscar' ? `Depois pegue: ${comida.nome}` : `Depois leve para ${cliente}`]
+    const [icone, titulo, onde] = !etapa ? ['📱', 'Atenda o celular', 'Tem trabalho novo'] : guia.volta ? ['🛵', 'Volte para a moto', etapa === 'buscar' ? `Depois pegue: ${comida.nome}` : `Depois leve para ${cliente}`]
       : etapa === 'buscar' ? [comida.emoji, `Pegue: ${comida.nome}`, lugar.nome] : ['🏠', `Entregue para ${cliente}`, lugar.rua ?? 'Siga as setas'];
     $('icone').textContent = icone; $('titulo').textContent = titulo; $('onde').textContent = onde;
   }
@@ -185,13 +187,49 @@ async function jogar(id, cidade) {
     placar.entregas++; placar.estrelas += n; salvar(placar); mostrarPlacar();
     som.notas([523, 659, 784, 1047]);
     avisar('⭐'.repeat(n), `${pedido.cliente}: “${um(cidade.falas)}”`);
-    setTimeout(novaEtapa, 3200, 'buscar');
+    fone.concluir();
+    setTimeout(tocar, 3200);
   }
+
+  // ---- Celular ----
+  const tela = $('celular');
+  function tocar() {
+    fone.tocar();
+    pedido.etapa = null; $('falta').textContent = ''; cartao();
+    som.notas([880, 988, 880, 988]);
+    chamar();
+  }
+  // Avisa que há Oferta; andando, pede para parar antes
+  function chamar() {
+    const parado = podeAbrir(eu);
+    $('atender').hidden = !fone.oferta;
+    $('atender').classList.toggle('anda', !parado);
+    $('toque').textContent = parado ? 'Atender' : 'Pare para atender';
+  }
+  function abrir() {
+    if (tela.open) return tela.close();
+    if (!fone.oferta && !fone.trabalho) return;
+    if (!podeAbrir(eu)) return avisar('✋ Pare primeiro', 'Celular só com a moto parada', 1500);
+    soltar(); som.motor(0); mostrarOferta(); tela.showModal();
+  }
+  function mostrarOferta() {
+    const o = fone.oferta ?? fone.trabalho, nova = !!fone.oferta;
+    for (const a of tela.querySelectorAll('.aba')) { const usa = a.dataset.app === appDe(EM_USO); a.classList.toggle('apagada', !usa); a.lastElementChild.textContent = usa ? '' : APPS[a.dataset.app].falta; }
+    $('chamada').textContent = nova ? 'Quer levar?' : pedido.levando ? 'Leve o pedido' : 'Pegue o pedido';
+    $('oIcone').textContent = o.comida.emoji; $('oComida').textContent = o.comida.nome; $('oOrigem').textContent = o.origem.nome;
+    $('oCliente').textContent = o.cliente; $('oRua').textContent = o.destino.rua ?? '';
+    $('oMetros').textContent = `${Math.round(o.metros / 10) * 10} m de viagem`;
+    $('aceitar').textContent = nova ? '✅ Aceitar' : '👍 Continuar'; $('outra').hidden = !nova;
+  }
+  $('aceitar').onclick = () => { if (fone.oferta) { fone.aceitar(); som.notas([523, 784]); novaEtapa('buscar'); chamar(); } tela.close(); };
+  $('outra').onclick = () => { fone.outra(); mostrarOferta(); som.notas([660]); };
+  $('guardar').onclick = () => tela.close();
+  for (const id of ['atender', 'telefone']) $(id).onclick = () => { $(id).blur(); abrir(); };
   const mostrarPlacar = () => { $('entregas').textContent = placar.entregas; $('estrelas').textContent = placar.estrelas; };
 
   // ---- Controles ----
   const tecla = {}, MAPA = { ArrowUp: 'cima', KeyW: 'cima', ArrowDown: 'baixo', KeyS: 'baixo', Space: 'baixo', ArrowLeft: 'esq', KeyA: 'esq', ArrowRight: 'dir', KeyD: 'dir' };
-  for (const [tipo, v] of [['keydown', true], ['keyup', false]]) addEventListener(tipo, e => { if (MAPA[e.code] && document.activeElement !== $('som')) { tecla[MAPA[e.code]] = v; e.preventDefault(); } });
+  for (const [tipo, v] of [['keydown', true], ['keyup', false]]) addEventListener(tipo, e => { if (!tela.open && MAPA[e.code] && document.activeElement !== $('som')) { tecla[MAPA[e.code]] = v; e.preventDefault(); } });
   const soltar = () => { for (const k in tecla) tecla[k] = false; };
   addEventListener('blur', soltar);
   document.addEventListener('visibilitychange', () => { soltar(); if (document.hidden) som.motor(0); });
@@ -228,13 +266,14 @@ async function jogar(id, cidade) {
   // O botão só aparece quando dá para usar
   function oferecer(ja) {
     if (!ja && quadros % 6) return;
+    chamar();
     vaga = eu.pe || Math.abs(eu.v) >= 1 ? null : encostar(malha, terreno, eu, pedido.ativo ? [pedido.lugar] : []);
     $('descer').hidden = !(podeDescer(eu, vaga) || podeSubir(eu, veiculo));
     $('acao').textContent = eu.pe ? '🛵 Subir' : '🚶 Descer';
   }
   const trocar = () => eu.pe ? subir() : descer();
   $('descer').onclick = () => { trocar(); $('descer').blur(); };
-  addEventListener('keydown', e => { if (e.code === 'KeyE' && !e.repeat) trocar(); });
+  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyT') abrir(); if (e.code === 'KeyE' && !tela.open) trocar(); });
 
   function andar(dt) {
     const alvo = tecla.cima ? ANDAR : tecla.baixo ? -1.6 : 0;
@@ -298,7 +337,7 @@ async function jogar(id, cidade) {
   const verDe = i => { vista = placar.camera = i; corte = true; salvar(placar); avisar(`🎥 ${CAMERAS[i].nome}`, CAMERAS[i].alto && !toque ? 'G gira ou trava a vista' : '', 1500); };
   const girar = () => { const c = CAMERAS[vista]; if (!c.alto) return; c.gira = !c.gira; avisar('🧭', c.gira ? 'A vista gira com a moto' : 'Norte sempre em cima', 1500); };
   $('camera').onclick = () => { verDe((vista + 1) % CAMERAS.length); $('camera').blur(); };
-  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyC') verDe((vista + 1) % CAMERAS.length); if (e.code === 'KeyG') girar(); });
+  addEventListener('keydown', e => { if (e.repeat || tela.open) return; if (e.code === 'KeyC') verDe((vista + 1) % CAMERAS.length); if (e.code === 'KeyG') girar(); });
   function filmar(dt) {
     const c = CAMERAS[vista], rumo = c.alto && !c.gira ? Math.PI : eu.h;
     hCam += Math.atan2(Math.sin(rumo - hCam), Math.cos(rumo - hCam)) * (corte ? 1 : Math.min(1, dt * 3.2));
@@ -381,7 +420,9 @@ async function jogar(id, cidade) {
   let relogio = 0, antes = performance.now(), quadros = 0;
   function quadro(agora) {
     const dt = Math.min(0.05, (agora - antes) / 1000);
-    antes = agora; relogio += dt;
+    antes = agora;
+    if (tela.open) return render.render(cena, camera); // com o celular na mão, o jogo e o tempo param
+    relogio += dt;
     if (eu.pe) andar(dt); else pilotar(dt);
     oferecer();
     dirigir(dt, relogio);
@@ -396,11 +437,11 @@ async function jogar(id, cidade) {
     if (quadros % 20 === 0) nomeDaRua();
     render.render(cena, camera);
   }
-  mostrarPlacar(); novaEtapa('buscar'); filmar(0);
+  mostrarPlacar(); tocar(); filmar(0);
   mundo.construir(eu, 700); // a rua em volta já aparece pronta; o resto chega durante o jogo
   render.compile(cena, camera); // prepara também o que ainda não está à vista: a primeira pessoa a aparecer travava o quadro
   render.setAnimationLoop(quadro);
-  globalThis.trampos = { eu, cena, pedido, malha, render, camera, tecla, trocar, get rota() { return rota; }, get veiculo() { return veiculo; }, verDe, girar, carros, transito, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
+  globalThis.trampos = { eu, cena, pedido, malha, render, camera, tecla, trocar, fone, get rota() { return rota; }, get veiculo() { return veiculo; }, verDe, girar, carros, transito, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
 }
 
 const um = l => l[Math.floor(Math.random() * l.length)];

@@ -242,7 +242,7 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 | Gerador de cidade e testes das cidades | prontos |
 | Entrega de moto, estrelas, setas, minimapa, som e toque | prontos |
 | Andar a pé, descer para pegar e entregar | pronto |
-| Celular, com os aplicativos Entregas e Corridas, e tela de início com os dois trabalhos | a fazer: sessão J2 |
+| Celular, com os aplicativos Entregas e Corridas, e tela de início com os dois trabalhos | pronto, falta testar com toque no A54 e com criança |
 | Dinheiro, bicicleta, carro dirigível, Garagem, Melhorias | a fazer |
 | Corrida, Passageiro e curiosidades | a fazer |
 | Visual de veículos, pessoas e luz | pronto |
