@@ -9,7 +9,8 @@ import { VEICULOS, ajeitar, batida, cabe, raspar } from '../src/veiculos.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { utm, telhadoDe, chaoDe, acharConstrucoes } from '../ferramentas/cbers.mjs';
 import { casca, tubo, contorno } from '../src/formas.js';
-import { Terreno, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, TELHADOS, SOLIDO, RUA, AGUA, PATIO } from '../src/terreno.js';
+import { abrir, especieDe, faixa, fileira } from '../ferramentas/plantas-e-muros.mjs';
+import { Terreno, canteiros, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, TELHADOS, SOLIDO, RUA, AGUA, PATIO } from '../src/terreno.js';
 
 const rua = (p, extra) => ({ c: 'residential', l: 7, m: 0, p, ...extra });
 
@@ -329,4 +330,27 @@ test('o carro encosta fora do caminho, e o motorista desce ao lado dele', () => 
   assert.ok(cabe(t, V, vaga) && [-2, 0, 2].every(d => Math.hypot(vaga.x + Math.sin(vaga.h) * d - 3, vaga.z + Math.cos(vaga.h) * d - 5) > 1.4), 'não encosta em cima de quem espera');
   const p = { ...desembarque(t, vaga, [], V), pe: true };
   assert.ok(Math.hypot(p.x - vaga.x, p.z - vaga.z) > 0.87 + 0.35 && !(t.em(p.x, p.z) & RUA) && podeSubir(p, vaga, V));
+});
+
+test('mapa: a espécie vira tipo de árvore, a fileira vira árvores e o muro abre nos portões e nas ruas', () => {
+  assert.deepEqual([{ species: 'Roystonea oleracea' }, { species: 'Tabebuia rosea' }, { species: 'Tabebuia roseoalba' }, { species: 'Mangifera indica' }, { leaf_type: 'palm' }, {}].map(especieDe), [2, 5, 6, 1, 3, 0]);
+  assert.deepEqual(fileira([[0, 0], [10, 0], [10, 11]]), [[0, 0], [7, 0], [10, 4], [10, 11]]);
+  const linha = [[0, 0], [40, 0], [40, 20]], pedacos = abrir(linha, [[10, 0.2, 2.5]], [{ p: [25, -10, 25, 10], l: 6 }]);
+  assert.deepEqual(pedacos.map(p => p.map(q => q.map(Math.round))), [[[0, 0], [8, 0]], [[13, 0], [21, 0]], [[29, 0], [40, 0], [40, 20]]]);
+  assert.deepEqual(abrir(linha, [], [{ p: [25, 5, 25, 10], l: 6 }]), [linha], 'rua que não chega ao muro não abre vão');
+  const t = criarTerreno({ ruas: [], predios: [], agua: [], verde: [], muros: [{ t: 'muro', p: [-10, 0, 10, 0] }] }, 20);
+  assert.ok(!livre(t, 0, 0, 0.35) && livre(t, 0, 2, 0.35) && livre(t, 12, 0, 0.35));
+});
+
+test('canteiro: só entre pistas de sentidos opostos, sem tapar canal nem rua que cruza', () => {
+  const via = (p, o) => rua(p, { m: 1, c: 'primary', l: 8, ...o }), area = l => l.reduce((s, [a, b, , d]) => s + Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(d[0] - a[0], d[1] - a[1]), 0);
+  const montar = (ruas, canais = []) => { const m = { ruas, canais, predios: [], agua: [], verde: [] }; return canteiros(m, criarTerreno(m, 80)); };
+  const norte = via([4, 40, 4, -40]), sul = via([-10, -40, -10, 40]), l = montar([norte, sul]); // o vão vai de x = -6 a x = 0
+  assert.ok(Math.abs(area(l) - 6 * 80) < 15 && l.flat().every(([x]) => x > -6.1 && x < 0.1));
+  assert.equal(montar([norte, via([-10, 40, -10, -40])]).length, 0, 'mesmo sentido');
+  assert.equal(montar([norte, via([-40, -40, -40, 40])]).length, 0, 'longe demais');
+  assert.equal(montar([via([-10, 40, -10, -40]), via([4, -40, 4, 40])]).length, 0, 'a outra pista fica à direita');
+  assert.ok(area(montar([norte, sul, rua([-30, 0, 30, 0])])) < 6 * 80 - 20, 'a rua que cruza passa');
+  assert.equal(montar([norte, sul], [faixa([[-3, -40], [-3, 40]], 5).flat()]).length, 0, 'canal no meio');
+  assert.deepEqual(faixa([[0, 0], [10, 0]], 4).map(p => p.map(v => v + 0)), [[0, 2], [10, 2], [10, -2], [0, -2]]);
 });

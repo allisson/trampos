@@ -60,6 +60,9 @@ for (const id of indice) test(`cidade ${id}`, async () => {
       for (let i = 0; i <= 20; i++) for (let k = 0; k <= 20; k++) { const [x, z] = [0, 1].map(e => p[e] + (p[2 + e] - p[e]) * i / 20 + (p[6 + e] - p[e]) * k / 20); assert.ok(!(semAchados.em(x, z) & (RUA | AGUA)), `achado em cima da rua ou da água: ${p}`); }
     }
   }
+  if (mapa.especies !== undefined) assert.ok(/^[0-8]*$/.test(mapa.especies) && mapa.especies.length === mapa.arvores.length / 2, 'uma espécie por árvore');
+  for (const { t, h, p } of mapa.muros ?? []) assert.ok(['muro', 'grade'].includes(t) && (h === undefined || h > 0 && h < 10) && p.length >= 4 && naCidade(p), 'muro');
+  for (const p of mapa.canais ?? []) assert.ok(p.length >= 8 && naCidade(p), 'canal');
   for (const s of mapa.sinais) assert.ok(['semaforo', 'pare', 'preferencia'].includes(s.t) && s.p.length === 2 && naCidade(s.p));
   for (const q of mapa.proibidas) assert.ok(q.p.length === 6 && q.p.every(Number.isFinite) && naCidade(q.p.slice(2, 4)));
   assert.ok(mapa.onibus.length % 2 === 0 && naCidade(mapa.onibus));
