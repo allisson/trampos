@@ -12,6 +12,8 @@ export class Terreno {
     this.cel = new Uint8Array(this.n * this.n);
   }
   chaoEm(x, z) { const { lado, linhas } = this.chao; return linhas[Math.floor((z + this.raio) / lado)]?.[Math.floor((x + this.raio) / lado)] ?? '0'; }
+  // Há planta neste quintal? Sem foto não se sabe, e o jogo pode inventar.
+  temVerde(x, z) { const { lado } = this.chao; return !this.verde || this.verde[Math.floor((z + this.raio) / lado)]?.[Math.floor((x + this.raio) / lado)] === '1'; }
   em(x, z) {
     const i = Math.floor((x + this.raio) / CEL), j = Math.floor((z + this.raio) / CEL);
     return i < 0 || j < 0 || i >= this.n || j >= this.n ? SOLIDO : this.cel[j * this.n + i];
@@ -55,6 +57,7 @@ export class Terreno {
 export function criarTerreno(mapa, raio) {
   const t = new Terreno(raio);
   t.chao = chaoAberto(mapa, raio);
+  t.verde = mapa.foto?.verde;
   for (const p of mapa.patios ?? []) if (p.t === 'vagas') t.poligono(p.p, PATIO);
   for (const v of mapa.verde) t.poligono(v.p, VERDE);
   for (const a of mapa.agua) t.poligono(a, AGUA);
@@ -62,7 +65,7 @@ export function criarTerreno(mapa, raio) {
     if (deCarro(r) && !r.e) t.linha(r.p, r.l / 2 + PASSEIO, CALCADA);
     t.linha(r.p, r.l / 2, RUA);
   }
-  for (const p of mapa.predios) if (!(p.b > 2) && p.t !== 'roof') t.poligono(p.p, SOLIDO);
+  for (const p of prediosDe(mapa)) if (!(p.b > 2) && p.t !== 'roof') t.poligono(p.p, SOLIDO);
   return t;
 }
 
@@ -117,6 +120,9 @@ export function preencherLotes(mapa, terreno, sorte) {
 
 // Cor do telhado visto na foto: cerâmica, cinza, claro ou escuro. Sem ela, o jogo inventa.
 export const TELHADOS = { 1: '#a5512f', 2: '#a3a39d', 3: '#dedcd4', 4: '#74716b' };
+
+// Os prédios dos mapas e os que só a foto mostra, com a cor do telhado visto nela quando o mapa não a informa.
+export const prediosDe = ({ predios, foto }) => [...predios.map((p, i) => ({ ...p, topo: p.topo ?? TELHADOS[foto?.predios[i]] })), ...(foto?.achados ?? []).map(({ c, ...p }) => ({ ...p, topo: TELHADOS[c] }))];
 
 // Casas reais gravadas no mapa: os dois primeiros cantos são a frente.
 export function casasDoMapa(mapa, terreno) {

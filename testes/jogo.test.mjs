@@ -4,9 +4,9 @@ import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, ru
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
-import { utm, telhadoDe, chaoDe } from '../ferramentas/cbers.mjs';
+import { utm, telhadoDe, chaoDe, acharConstrucoes } from '../ferramentas/cbers.mjs';
 import { casca, tubo, contorno } from '../src/formas.js';
-import { Terreno, criarTerreno, preencherLotes, chaoAberto, criarVagas, SOLIDO, RUA, AGUA, PATIO } from '../src/terreno.js';
+import { Terreno, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, TELHADOS, SOLIDO, RUA, AGUA, PATIO } from '../src/terreno.js';
 
 const rua = (p, extra) => ({ c: 'residential', l: 7, m: 0, p, ...extra });
 
@@ -162,6 +162,26 @@ test('vagas do estacionamento ficam dentro dele, viradas para dentro, sem se sob
       assert.ok(vagas.every(o => o === v || Math.hypot(o.x - v.x, o.z - v.z) > 2.5));
     }
   }
+});
+
+test('a foto só vira construção quando a mancha clara faz sombra, e o contorno não entra na rua', () => {
+  const claro = [400, 100, 110, 140, 150], chao = [160, 100, 110, 140, 150], breu = [40, 100, 110, 140, 150], cabe = (x, z, x0, z0, x1, z1) => x > x0 && x < x1 && z > z0 && z < z1;
+  const galpao = [10, -20, 40, 0], patio = [-40, 20, -10, 40]; // o sol vem do nordeste: a sombra cai a oeste e ao sul
+  const ver = (x, z) => cabe(x, z, ...galpao) || cabe(x, z, ...patio) ? claro : cabe(x + 0.81 * 9, z - 0.58 * 9, ...galpao) || cabe(x + 0.81 * 4, z - 0.58 * 4, ...galpao) ? breu : chao;
+  const terreno = criarTerreno({ ruas: [], predios: [], agua: [], verde: [] }, 60), l = acharConstrucoes(ver, terreno, 60);
+  assert.equal(l.length, 1);
+  const lado = k => l[0].p.filter((_, i) => i % 2 === k), limites = [Math.min(...lado(0)), Math.min(...lado(1)), Math.max(...lado(0)), Math.max(...lado(1))];
+  limites.forEach((v, i) => assert.ok(Math.abs(v - galpao[i]) < 1.6, `${limites}`));
+  assert.ok(l[0].c === '3' && l[0].h > 10 && l[0].h < 25, `altura ${l[0].h}`);
+  terreno.linha([8, 1, 42, 1], 2, RUA); // rua encostada, que come a beira do galpão
+  const [comRua] = acharConstrucoes(ver, terreno, 60);
+  for (let i = 0; i <= 50; i++) for (let k = 0; k <= 50; k++) { const [x, z] = [0, 1].map(e => comRua.p[e] + (comRua.p[2 + e] - comRua.p[e]) * i / 50 + (comRua.p[6 + e] - comRua.p[e]) * k / 50); assert.ok(!(terreno.em(x, z) & RUA)); }
+});
+
+test('os prédios juntam o mapa e a foto, e a cor do mapa vale mais', () => {
+  const l = prediosDe({ predios: [{ p: [], topo: '#123456' }, { p: [] }], foto: { predios: '12', achados: [{ p: [1], c: '1', h: 12 }] } });
+  assert.deepEqual(l.map(p => p.topo), ['#123456', TELHADOS[2], TELHADOS[1]]);
+  assert.equal(prediosDe({ predios: [{ p: [] }] }).length, 1);
 });
 
 test('peças lisas têm a face virada para fora', () => {

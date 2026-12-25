@@ -5,7 +5,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { criarMalha, deCarro, idaEVolta, noMaisPerto, caminhosDe, caminhosAte, partida, projecao, rumoCerto, trajeto } from '../src/rotas.js';
 import { criarTransito } from '../src/transito.js';
 import { escolherLugar, lugaresDe, sorteio } from '../src/entrega.js';
-import { criarTerreno, casasDoMapa, preencherLotes, SOLIDO } from '../src/terreno.js';
+import { criarTerreno, casasDoMapa, preencherLotes, SOLIDO, RUA, AGUA } from '../src/terreno.js';
 import { FORMAS } from '../src/formas.js';
 
 const raiz = new URL('../cidades/', import.meta.url);
@@ -47,10 +47,16 @@ for (const id of indice) test(`cidade ${id}`, async () => {
   }
   if (mapa.foto) {
     assert.match(mapa.fonte, /INPE, CC BY 4\.0/);
-    const { lado, chao, predios, casas = '' } = mapa.foto, n = c.raio * 2 / lado;
+    const { lado, chao, verde, achados, predios, casas = '' } = mapa.foto, n = c.raio * 2 / lado;
     assert.ok(chao.length === n && chao.every(l => l.length === n && /^[0134]+$/.test(l)), 'chão da foto');
     assert.deepEqual([predios.length, casas.length], [mapa.predios.length, mapa.casas?.length ?? 0], 'um telhado por construção');
     assert.match(predios + casas, /^[0-4]*$/);
+    assert.ok(verde.length === n && verde.every(l => l.length === n && /^[01]+$/.test(l)), 'verde da foto');
+    const semAchados = criarTerreno({ ...mapa, foto: { ...mapa.foto, achados: [] } }, c.raio);
+    for (const { p, c: classe, h } of achados) { // construção que só a foto mostra: não tapa rua nem água
+      assert.ok(p.length === 8 && naCidade(p) && /^[0-4]$/.test(classe) && (h === undefined || h > 10 && h < 120), 'achado');
+      for (let i = 0; i <= 20; i++) for (let k = 0; k <= 20; k++) { const [x, z] = [0, 1].map(e => p[e] + (p[2 + e] - p[e]) * i / 20 + (p[6 + e] - p[e]) * k / 20); assert.ok(!(semAchados.em(x, z) & (RUA | AGUA)), `achado em cima da rua ou da água: ${p}`); }
+    }
   }
   for (const s of mapa.sinais) assert.ok(['semaforo', 'pare', 'preferencia'].includes(s.t) && s.p.length === 2 && naCidade(s.p));
   for (const q of mapa.proibidas) assert.ok(q.p.length === 6 && q.p.every(Number.isFinite) && naCidade(q.p.slice(2, 4)));

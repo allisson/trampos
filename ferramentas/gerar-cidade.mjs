@@ -11,7 +11,7 @@ if (!/^[a-z0-9-]+$/.test(id ?? '')) {
   process.exit(1);
 }
 const pasta = new URL(`../cidades/${id}/`, import.meta.url);
-const { centro: [LAT, LON], raio: R, construcoes, cobertura: solo, foto } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
+const { centro: [LAT, LON], raio: R, construcoes, cobertura: solo, foto, fotoErros = [] } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
 const M_LAT = 110574, M_LON = 111320 * Math.cos(LAT * Math.PI / 180);
 const arred = v => Math.round(v * 10) / 10;
 const metros = g => [(g.lon - LON) * M_LON, -(g.lat - LAT) * M_LAT];
@@ -195,10 +195,10 @@ if (solo === 'worldcover') {
 
 // O mesmo vale para o que se leu na foto do INPE: um algarismo por prédio, por casa e por quadrado de chão.
 if (foto) {
-  const r = await olhar(foto, mapa, R, [LAT, LON], coordenada, 10), conta = l => [...'01234'].map(k => [...l].filter(q => q === k).length).join('/');
+  const r = await olhar(foto, mapa, R, [LAT, LON], coordenada, 10, fotoErros.map(([lat, lon]) => metros({ lat, lon }))), conta = l => [...'01234'].map(k => [...l].filter(q => q === k).length).join('/');
   mapa.foto = r.foto;
   mapa.fonte += `; foto: CBERS-4A/WPM ${foto.replace(/.*_(\d{4})(\d\d)(\d\d)_.*/, '$3/$2/$1')}, © INPE, CC BY 4.0`;
-  console.log(`foto deslocada ${r.desvio.join(' m, ')} m; não sei/cerâmica/cinza/claro/escuro: prédios ${conta(r.foto.predios)}, casas ${conta(r.foto.casas)}; não sei/mato/mata/cimento/terra: ${conta(r.foto.chao.join(''))}`);
+  console.log(`foto deslocada ${r.desvio.join(' m, ')} m; não sei/cerâmica/cinza/claro/escuro: prédios ${conta(r.foto.predios)}, casas ${conta(r.foto.casas)}; não sei/mato/mata/cimento/terra: ${conta(r.foto.chao.join(''))}; ${r.foto.achados.length} construções só na foto`);
 }
 
 const listas = Object.entries(mapa).map(([k, v]) => `${JSON.stringify(k)}:${Array.isArray(v) && typeof v[0] === 'object'

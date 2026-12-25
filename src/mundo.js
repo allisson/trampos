@@ -5,7 +5,7 @@ import { peca, barra, juntar, pintar, tubo } from './formas.js';
 import { sortearEstilo, planejarAndar } from './fachadas.js';
 import { deCarro, pistas } from './rotas.js';
 import { sorteio } from './entrega.js';
-import { PASSEIO, RUA, AGUA, SOLIDO, CALCADA, criarVagas, TELHADOS } from './terreno.js';
+import { PASSEIO, RUA, AGUA, SOLIDO, CALCADA, criarVagas, TELHADOS, prediosDe } from './terreno.js';
 
 const QUADRA = 200; // lado dos pedaços da cidade, montados quando a moto chega perto
 const MIUDO = 80; // lado dos pedaços de detalhe, que somem ao longe
@@ -239,8 +239,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
     for (const r of trechosDeCarro) for (let i = 2; i < r.p.length; i += 2) { const [ax, az, bx, bz] = r.p.slice(i - 2, i + 2), dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), k = Math.hypot(ax + dx * t - x, az + dz * t - z); if (k < d) { d = k; melhor = r; } }
     melhor?.quadra.faixas.push(x, z);
   }
-  mapa.predios.forEach((p, i) => { p.topo ??= TELHADOS[mapa.foto?.predios[i]]; });
-  for (const p of mapa.predios) if (!escondidos.has(p.id)) quadra(p.p[0], p.p[1]).predios.push(p);
+  for (const p of prediosDe(mapa)) if (!escondidos.has(p.id)) quadra(p.p[0], p.p[1]).predios.push(p);
   for (const c of casas) quadra(...c.porta).casas.push(c);
   const pintadas = paradas.filter(p => PINTADAS.has(p.tipo));
   for (const p of pintadas) quadra(p.x, p.z).paradas.push(p);
@@ -766,10 +765,10 @@ function plantar(cena, mapa, { modelos, folhas, agua }, terreno, sorte, lugares,
     const tipo = s < (beira ? 0.42 : 0.12) ? 4 : s < 0.62 ? 0 : s < 0.86 ? 1 : s < 0.95 ? 2 : 3;
     por[tipo].push({ x, z, g: sorte() * 6.3, s: 0.8 + sorte() * 0.5 });
   }
-  // Quintais: árvores inventadas nos vazios das quadras
-  for (let i = 0; i < 42; i++) {
+  // Quintais: árvores inventadas nos vazios das quadras e, quando há foto, só onde ela vê planta. Mais tentativas, mesmo limite.
+  for (let i = 0, n = 0; i < (terreno.verde ? 200 : 42) && n < 42; i++) {
     const x = mapa.x + (sorte() - 0.5) * QUADRA, z = mapa.z + (sorte() - 0.5) * QUADRA;
-    if ([[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].every(([a, b]) => terreno.em(x + a, z + b) === 0)) por[sorte() < 0.12 ? 4 : sorte() < 0.6 ? 0 : 1].push({ x, z, g: sorte() * 6.3, s: 0.7 + sorte() * 0.4 });
+    if (terreno.temVerde(x, z) && [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].every(([a, b]) => terreno.em(x + a, z + b) === 0)) { n++; por[sorte() < 0.12 ? 4 : sorte() < 0.6 ? 0 : 1].push({ x, z, g: sorte() * 6.3, s: 0.7 + sorte() * 0.4 }); }
   }
   // Onde o satélite vê mata, árvores juntas; onde vê mato, moitas
   const { lado } = terreno.chao, meia = QUADRA / 2;
