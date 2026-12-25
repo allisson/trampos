@@ -206,7 +206,7 @@ O que o OpenStreetMap tinha nessa área em 25/12/2026, para planejar:
 As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Street View não: as regras dele proíbem criar dados a partir das imagens. As fotos servem só para olhar e anotar, e **não entram no jogo**: têm placa de carro, marca real e licença própria.
 
 - [x] **Decidir primeiro:** por onde os dados entram. Pelo OpenStreetMap, que o jogo já lê: os termos do Mapillary permitem isso e não deixam claro o uso direto. As fotos do Panoramax talvez permitam uso direto; falta ler a regra no servidor delas.
-- [ ] Olhar as fotos da volta do Açude Velho e das avenidas, e anotar palmeiras, árvores, canteiros, muros, andares e cores das construções, com o link de cada foto. Sete fotos anotadas, uma por trecho, em [fotos-campina-grande.md](fotos-campina-grande.md), que lista o que falta.
+- [ ] Olhar as fotos da volta do Açude Velho e das avenidas, e anotar palmeiras, árvores, canteiros, muros, andares e cores das construções, com o link de cada foto. Onze fotos anotadas, com a volta do açude e um ou dois pontos por avenida, em [fotos-campina-grande.md](fotos-campina-grande.md). Falta seguir as avenidas inteiras, junto com a edição do OpenStreetMap.
 - [ ] Nas ruas sem foto, ajustar as casas inventadas ao que se vê nas ruas vizinhas.
 - [x] Gerar o mapa de novo e mostrar no jogo o que ele ainda ignora: canteiro central, muro, grade, canal aberto, fileira e espécie das árvores.
 - [ ] **Precisa de uma pessoa:** conferir as anotações e enviar ao OpenStreetMap pela própria conta.
@@ -302,6 +302,7 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 - [ ] **Decidir primeiro:** a fonte de altitude, conferindo licença, precisão e tamanho.
 - [ ] Incluir a altitude em `mapa.json` pelo gerador.
 - [ ] Ajustar chão, ruas, prédios, água, trânsito, câmera e sombras. Hoje tudo supõe altura zero, e o chão é pintado em camadas sem disputar profundidade: **esta é a sessão mais arriscada**. Se ficar grande, divida em "terreno e ruas" e "o resto".
+- [ ] Levantar as pontes e os viadutos que o OpenStreetMap marca (`bridge`, `layer`), a começar pelo Viaduto Elpídio de Almeida, com trânsito em cima e embaixo. Hoje são ruas no chão.
 - [ ] Fazer a subida pesar um pouco nos veículos, sem nunca parar o jogador.
 - [ ] **Pronto quando:** as ladeiras aparecem, nada flutua nem afunda, o Açude Velho continua plano e o desempenho segue na meta.
 
@@ -310,6 +311,7 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 **Objetivo:** reconhecer o Parque do Povo e a Catedral, que já estão na área do jogo, mas sem marco.
 
 - [x] **Decidir primeiro:** uma área maior ou áreas separadas. Ficou a área maior, montada em quadras (sessão M1).
+- [ ] Pôr a torre e os cabos do Viaduto Elpídio de Almeida, que é estaiado, depois da pista elevada da sessão 9.
 - [ ] Fazer os marcos novos a partir de fotos de referência.
 - [ ] **Pronto quando:** cada marco, comparado lado a lado com a foto, é reconhecido por alguém de Campina Grande.
 
