@@ -54,6 +54,12 @@ export class Terreno {
   }
 }
 
+// Cabe um círculo aqui, sem tocar em prédio nem em água?
+export function livre(terreno, x, z, raio) {
+  for (let i = 0; i < 8; i++) if (terreno.barrado(x + Math.cos(i * 0.785) * raio, z + Math.sin(i * 0.785) * raio)) return false;
+  return true;
+}
+
 export function criarTerreno(mapa, raio) {
   const t = new Terreno(raio);
   t.chao = chaoAberto(mapa, raio);
@@ -105,7 +111,7 @@ export function preencherLotes(mapa, terreno, sorte) {
           if (s + frente > comp) break;
           const recuo = rua.l / 2 + PASSEIO + 0.3 + (comercio ? 0 : sorte() * 1.2);
           const canto = (a, d) => [ax + ux * a + nx * (recuo + d), az + uz * a + nz * (recuo + d)];
-          if (!livre(terreno, canto, s, frente, fundo) && !livre(terreno, canto, s, frente, fundo = 6)) { s += 2; continue; }
+          if (!vago(terreno, canto, s, frente, fundo) && !vago(terreno, canto, s, frente, fundo = 6)) { s += 2; continue; }
           const p = [canto(s, 0), canto(s + frente - 0.1, 0), canto(s + frente - 0.1, fundo), canto(s, fundo)].flat();
           terreno.poligono(p, SOLIDO);
           const andares = sorte() < (comercio ? 0.55 : 0.3) ? 2 : sorte() < 0.06 ? 3 : 1;
@@ -133,7 +139,7 @@ export function casasDoMapa(mapa, terreno) {
   });
 }
 
-function livre(terreno, canto, s, frente, fundo) {
+function vago(terreno, canto, s, frente, fundo) {
   const na = Math.ceil(frente / 0.4), nd = Math.ceil(fundo / 0.4); // passo menor que a célula, incluindo as bordas
   for (let i = 0; i <= na; i++) for (let j = 0; j <= nd; j++) if (terreno.em(...canto(s + frente * i / na, fundo * j / nd))) return false;
   return true;

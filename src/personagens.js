@@ -128,7 +128,7 @@ export function criarPessoa(sorte, acenando = false, longe = 28, jeito) {
       ossos[COTOVELO + d].rotation.x = -0.14 - 0.25 * forca - 0.12 * s * l * forca;
     }
     if (pacote?.visible) for (const d of [0, 1]) { ossos[OMBRO + d].rotation.set(-0.35, 0, (d ? 1 : -1) * -0.06); ossos[COTOVELO + d].rotation.set(-1.1, 0, 0); }
-    if (acenando) { ossos[OMBRO + 1].rotation.set(0, 0, 2.35); ossos[COTOVELO + 1].rotation.set(0, 0, 0.35 + Math.sin(tempo * 7) * 0.4); }
+    if (acenando && v < 0.3) { ossos[OMBRO + 1].rotation.set(0, 0, 2.35); ossos[COTOVELO + 1].rotation.set(0, 0, 0.35 + Math.sin(tempo * 7) * 0.4); }
   };
   g.userData.animar(0, 0);
   return g;
@@ -244,6 +244,14 @@ function lataria(cor, alto, perto) {
   if (perto) p.push(caixote([0.72, 0.09, 0.05], [0, 0.6 + dy, 2.035], PRETO, 0.02), caixote([0.66, 0.014, 0.05], [0, 0.6 + dy, 2.045], CROMO, 0.005), caixote([0.9, 0.12, 0.06], [0, 0.4, 2.02], PRETO, 0.025), caixote([1.1, 0.12, 0.06], [0, 0.42, -2.03], PRETO, 0.025), barra([0.25, y0 + H - 0.01, z1 + 0.25], [0.25, y0 + H + 0.2, z1 + 0.02], 0.007, PRETO, 0.004));
   p.push(caixote([0.42, 0.12, 0.02], [0, 0.48, 2.06], ['#e9ebec', 0.5, 0], 0.006), caixote([0.42, 0.12, 0.02], [0, 0.62 + dy, -2.055], ['#e9ebec', 0.5, 0], 0.006));
   return p;
+}
+
+// O carro do jogador: vermelho com teto amarelo, para achar do alto no meio dos outros
+export function criarCarroDoJogador() {
+  const g = new T.Group(), casco = new T.Group(), rodas = EIXOS.map(z => { const e = malha(rodasDoEixo(0, true)); e.position.set(0, 0.34, z); return e; });
+  casco.add(malha([...lataria('#d8322a', false, true), caixote([1.12, 0.05, 1.3], [0, 1.475, -0.5], ['#ffc42e', 0.45, 0], 0.02)]), ...rodas);
+  g.add(casco);
+  return { objeto: g, casco, rodas };
 }
 
 export function criarCarro(sorte, longe = 45) {

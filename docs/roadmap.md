@@ -32,7 +32,8 @@ A ordem é a da tabela. As sessões V são de visual, as M, de mapa, e as J, do 
 | M2 | Campina Grande mais fiel, com trânsito real | M1 | ☐ |
 | J1 | Andar a pé | M1 | ☑ |
 | J2 | Celular: Entregas e Corridas | J1 | ☐ |
-| J3 | Escolha do trabalho e corridas de carro | J2 | ☐ |
+| J3 | Escolha do trabalho e corridas de carro | J2 | ☑ |
+| M3 | Campina Grande pelas fotos de rua | M2 | ☐ |
 | 2 | Dinheiro e progresso salvo | J3 | ☐ |
 | 4 | Garagem | 2 | ☐ |
 | 6 | Espaço para dois | 4 | ☐ |
@@ -184,19 +185,32 @@ O que o OpenStreetMap tinha nessa área em 25/12/2026, para planejar:
 
 **Objetivo:** o jogador escolhe, na tela de início, entre Entregas de moto e Corridas de carro, e as duas funcionam. Spec 3.1, 3.2, 3.7 (sem as curiosidades) e 3.11.
 
-- [ ] Criar `src/veiculos.js` com os dados da moto e do carro: velocidade, aceleração, tamanho para colisão, câmera e trabalho.
-- [ ] Fazer `pilotar` e `filmar`, em `src/main.js`, lerem esses dados em vez de números fixos.
-- [ ] Preparar um carro dirigível a partir de `criarCarro`, com rodas que giram. Descer e subir funcionam também nele.
-- [ ] Trocar a lista de trabalhos da tela de início por dois botões, Entregas e Corridas, antes da cidade. Tirar o "Em breve!".
-- [ ] Criar o botão que volta à tela de início. O Trabalho em andamento é cancelado sem custo.
-- [ ] Mostrar no Celular só o aplicativo do Trabalho escolhido, no lugar da aba apagada.
-- [ ] Sortear a Oferta de Corrida em `src/ofertas.js`.
-- [ ] Generalizar `novaEtapa` e `chegar`, em `src/main.js`, para atender Entrega e Corrida.
-- [ ] Passageiro acena na calçada, embarca, e desce no destino. O jogador não precisa sair do carro.
-- [ ] Escrever os textos próprios da Corrida no cartão do trabalho.
-- [ ] **Testes:** cada veículo tem todos os dados; a colisão considera o comprimento do carro, não só o centro; o Trabalho escolhido define o Veículo e as Ofertas; a parada da Corrida conta 8 s nas Estrelas.
-- [ ] **Pronto quando:** uma entrega e uma corrida completas funcionam, com troca pela tela de início, nas três câmeras, só com teclado e só com toque.
-- [ ] **Pronto quando:** o carro segue na meta de desempenho no A54.
+- [x] Criar `src/veiculos.js` com os dados da moto e do carro: velocidade, aceleração, tamanho para colisão, câmera e trabalho.
+- [x] Fazer `pilotar` e `filmar`, em `src/main.js`, lerem esses dados em vez de números fixos.
+- [x] Preparar um carro dirigível a partir de `criarCarro`, com rodas que giram. Descer e subir funcionam também nele.
+- [x] Trocar a lista de trabalhos da tela de início por dois botões, Entregas e Corridas, antes da cidade. Tirar o "Em breve!".
+- [x] Criar o botão que volta à tela de início, dentro do Celular, para ninguém tocar sem querer. O Trabalho em andamento é cancelado sem custo.
+- [x] Mostrar no Celular só o aplicativo do Trabalho escolhido, no lugar da aba apagada.
+- [x] Sortear a Oferta de Corrida em `src/ofertas.js`.
+- [x] Generalizar `novaEtapa` e `chegar`, em `src/main.js`, para atender Entrega e Corrida.
+- [x] Passageiro acena na calçada, embarca, e desce no destino. O jogador não precisa sair do carro.
+- [x] Escrever os textos próprios da Corrida no cartão do trabalho.
+- [x] **Testes:** cada veículo tem todos os dados; a colisão considera o comprimento do carro, não só o centro; o Trabalho escolhido define o Veículo e as Ofertas; a parada da Corrida conta 8 s nas Estrelas.
+- [x] **Pronto quando:** uma entrega e uma corrida completas funcionam, com troca pela tela de início, nas três câmeras, só com teclado e só com toque. Um piloto automático fez uma de cada em cada câmera, com 3 Estrelas, e trocou de trabalho no fim; botões por teclado em duas câmeras e por toque emulado na de cima, com a direção simulada por código.
+- [x] **Pronto quando:** o carro segue na meta de desempenho no A54: 60 quadros por segundo nas três câmeras, com 1 quadro acima de 24 ms em 1.443 e pior de 32 ms. Abre em 4,1 s. Uma corrida inteira e a troca de trabalho funcionam com toque nele, com o carro posto perto do passageiro e do destino por código.
+
+### Sessão M3: Campina Grande pelas fotos de rua
+
+**Objetivo:** as avenidas e a volta do Açude Velho ficam mais parecidas com as reais, a partir de fotos de rua com licença aberta. Spec 4.
+
+As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Street View não: as regras dele proíbem criar dados a partir das imagens. As fotos servem só para olhar e anotar, e **não entram no jogo**: têm placa de carro, marca real e licença própria.
+
+- [ ] **Decidir primeiro:** por onde os dados entram. O Mapillary dá permissão expressa para levá-los ao OpenStreetMap, que o jogo já lê. Usar direto no jogo exige conferir antes a licença.
+- [ ] Olhar as fotos da volta do Açude Velho e das avenidas, e anotar palmeiras, árvores, canteiros, muros, andares e cores das construções, com o link de cada foto.
+- [ ] Nas ruas sem foto, ajustar as casas inventadas ao que se vê nas ruas vizinhas.
+- [ ] Gerar o mapa de novo e mostrar no jogo o que ele ainda ignora, como canteiro central e muro.
+- [ ] **Precisa de uma pessoa:** conferir as anotações e enviar ao OpenStreetMap pela própria conta.
+- [ ] **Pronto quando:** cinco pontos da cidade, comparados lado a lado com a foto, são reconhecidos por alguém de Campina Grande.
 
 ### Sessão 2: Dinheiro e progresso salvo
 
@@ -318,6 +332,7 @@ Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e 
 - **Sessão V2, 2026-12-25:** feita antes da sessão 2, a pedido. Medida num Mac M1 e num Galaxy A54, com 60 quadros por segundo nos dois. Visual aprovado. Para as próximas: `src/fachadas.js` decide as aberturas de cada fachada, sem 3D; o que é miúdo some ao longe pela lista `somem`, em `src/mundo.js`; carro estacionado é obstáculo no terreno, e a bicicleta e o carro da sessão 3 precisam passar por ele.
 - **Sessão M1, 2026-12-25:** nasceu de um teste e adiantou parte da sessão 10. O mapa de 1,2 km deu lugar ao de 3 km, com o mesmo `<id>`. Para as próximas: `src/mundo.js` monta as quadras em fatias, dentro do quadro, e uma forma nova precisa entrar por esse caminho; `mapa.casas` guarda as construções reais, e sem ele valem os Lotes inventados; a grade de colisão cobre o mapa todo e precisaria ser dividida para 10 km. Medida num Galaxy A54 por 12 s em cada câmera, perto do Açude Velho, com toques simulados.
 - **Mudança de plano, 2026-12-25:** andar a pé saiu de "Fora do escopo", e o Trabalho deixou de aparecer sozinho. As sessões J1 e J2 entraram antes da 2, porque Dinheiro, Garagem e Corrida dependem desse ciclo.
+- **Sessão J3, 2026-12-25:** pronta e medida no A54. Os números da moto e do carro estão em `src/veiculos.js`, com a colisão por círculos ao longo do veículo: `ajeitar` afasta o carro da parede quando ele vira, e `raspar` o faz deslizar ao encostar de lado, também a pé. Em 11 corridas seguidas com o tempo acelerado, o piloto automático parou uma vez, de bico num carro estacionado: indo só reto ele não sai, virando sai para os dois lados. `TRABALHOS`, em `src/ofertas.js`, liga cada trabalho ao veículo e à parada. O Passageiro embarca com o carro parado a até 9 m. Voltar ao início recarrega a página. Para a sessão 2: o placar salvo ainda usa a chave `entregas` para os dois trabalhos. O teste do jogo expõe `trampos.app` e `trampos.terreno`.
 - **Mudança de plano, 2026-12-25:** o jogo ficou mais simples. A bicicleta e a compra de veículos saíram: o jogador escolhe Entregas ou Corridas no início, e a escolha define a moto ou o carro, os dois já dele. As sessões 3 e 5 viraram a J3, que vem antes da 2. Onde este registro cita a sessão 3 ou a 5, leia J3. O dinheiro fica só para as Melhorias.
 - **Sessão J2, em andamento, 2026-12-25:** o código está pronto e testado com toque no A54; falta uma criança. `src/ofertas.js` guarda a regra: `criarCelular` tem a Oferta e o Trabalho, e `sortearEntrega` já escolhe a Lanchonete, o Cliente e os metros da viagem, então o pagamento da sessão 2 pode sair de `metros`. O veículo em uso está fixo em `EM_USO`, em `src/main.js`, até a sessão J3, que também precisa criar o sorteio de Corrida.
 - **Sessão J1, 2026-12-25:** pronta e medida no A54. `eu` é quem o jogador controla, a pé ou de moto (`eu.pe`), e `veiculo` é onde a moto ficou. As regras estão em `src/pessoa.js`: `encostar` acha a beira livre da rua (faltou em 24 de 12.640 pontos, e ali o botão não aparece), e `voltaAoVeiculo` decide se o próximo passo é a moto ou o lugar. Lanchonete e Cliente ficam em frente a uma porta da própria rua (`lugaresDe`), ou numa barraca na calçada quando não há porta perto. A velocidade a pé e os 20 s de parada ainda não foram testados com crianças. Para a sessão 3: o piloto da moto é uma peça à parte (`moto.piloto`), que some quando ele desce.

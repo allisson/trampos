@@ -48,7 +48,7 @@ O glossário completo, com os termos a evitar, fica em [GLOSSARY.md](../GLOSSARY
 1. O jogador escolhe o tipo de Trabalho, Entregas ou Corridas, e a cidade.
 2. O Celular toca com uma Oferta desse tipo, e ele aceita ou vê outra (3.11).
 3. Setas no chão e o minimapa mostram o caminho até a retirada.
-4. **Na Entrega,** ele para, desce, vai a pé até a Lanchonete, pega o Pedido e volta ao Veículo. **Na Corrida,** ele para perto, e o Passageiro embarca sozinho.
+4. **Na Entrega,** ele para, desce, vai a pé até a Lanchonete, pega o Pedido e volta ao Veículo. **Na Corrida,** ele para a até 9 m do Passageiro 🎚️, que embarca sozinho.
 5. As setas levam ao destino.
 6. **Na Entrega,** ele desce de novo e leva o Pedido a pé até o Cliente. **Na Corrida,** o Passageiro desce sozinho.
 7. Ele recebe o pagamento e a Gorjeta, e o Celular toca com a próxima Oferta.
@@ -66,7 +66,7 @@ O destino sorteado fica a uma distância de 180 a 520 m pelas ruas 🎚️, resp
 
 - O Trabalho escolhido na tela de início define o Veículo. Não há outra combinação.
 - A moto e o carro são do jogador desde o início. Nenhum Veículo é comprado.
-- Para trocar, um botão volta à tela de início. Isso cancela, sem custo, o Trabalho em andamento, e o progresso salvo continua.
+- Para trocar, um botão no Celular volta à tela de início. Isso cancela, sem custo, o Trabalho em andamento, e o progresso salvo continua.
 - Fora da rua todos andam mais devagar. Prédio e água barram a passagem, ponte não.
 - Acelerando contra uma parede ainda dá para virar e sair.
 - Bater em carro só freia, com buzina e aviso. Pedestres dão um passo para o lado e nunca se machucam.
@@ -122,7 +122,8 @@ Velocidade e Espaço têm um nível só, por Veículo. Cor pode ser comprada qua
 
 ### 3.7 Passageiro e curiosidades
 
-- O Passageiro espera acenando na calçada, embarca e desce no destino.
+- O Passageiro espera acenando na calçada, embarca e desce no destino. O carro só espera o embarque.
+- O jogador pode descer do carro para passear, mas a Corrida só continua com ele ao volante.
 - Durante a Corrida, ele conta curiosidades sobre a cidade em balões curtos, um de cada vez.
 - Uma curiosidade ligada a um lugar aparece quando o carro passa perto dele.
 - Toda curiosidade tem uma fonte que pode ser conferida.
@@ -187,7 +188,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 
 | Arquivo | Conteúdo | Origem |
 |---|---|---|
-| `cidade.json` | nome, UF, centro, raio, comidas, lanchonetes, falas, curiosidades | escrito à mão |
+| `cidade.json` | nome, UF, centro, raio, comidas, lanchonetes, falas de clientes e de passageiros, curiosidades | escrito à mão |
 | `mapa.json` | ruas (com limite, faixas e piso, quando informados), prédios, água, verde, árvores, faixas de pedestre, lugares de comida, sinais, conversões proibidas, pontos de ônibus, pátios e, se a cidade quiser, o chão visto por satélite | gerado do OpenStreetMap |
 | `marcos.json` | marcos montados com caixa, cilindro, cone, esfera e anel | escrito à mão |
 
@@ -235,12 +236,12 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 | Campina Grande, 3 km, com quatro marcos | pronta |
 | Três câmeras | prontas |
 | Mão das ruas | pronta, falta alguém da cidade conferir os sentidos |
-| Semáforos, movimento por rua e mapa mais fiel | a fazer: sessão M2 |
+| Semáforos, movimento por rua e mapa mais fiel | pronto, falta conferir com alguém da cidade; fotos de rua na sessão M3 |
 | Gerador de cidade e testes das cidades | prontos |
 | Entrega de moto, estrelas, setas, minimapa, som e toque | prontos |
 | Andar a pé, descer para pegar e entregar | pronto |
 | Celular, com os aplicativos Entregas e Corridas, e tela de início com os dois trabalhos | pronto, falta testar com criança |
-| Escolha entre Entregas e Corridas, carro dirigível, Corrida e Passageiro | a fazer: sessão J3 |
+| Escolha entre Entregas e Corridas, carro dirigível, Corrida e Passageiro | pronto, falta testar com criança |
 | Dinheiro, Garagem, Melhorias e curiosidades | a fazer |
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |

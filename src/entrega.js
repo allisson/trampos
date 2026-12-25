@@ -1,13 +1,13 @@
 import { caminhosDe, noMaisPerto } from './rotas.js';
-import { caminhoLivre, livre } from './pessoa.js';
-import { RUA } from './terreno.js';
+import { caminhoLivre } from './pessoa.js';
+import { RUA, livre } from './terreno.js';
 
-// Regras da entrega. Não existe derrota: a nota vai de 1 a 3 estrelas.
+// Regras dos trabalhos. Não existe derrota: a nota vai de 1 a 3 estrelas.
 const RITMO = 6.5; // metros por segundo de um passeio tranquilo, com curvas
-const PARADA = 20; // segundos para subir no veículo, descer e andar até o cliente
 
-export function estrelas(segundos, metros) {
-  const ideal = PARADA + metros / RITMO;
+// `parada`: segundos parado que o trabalho pede, como descer e andar até o cliente
+export function estrelas(segundos, metros, parada) {
+  const ideal = parada + metros / RITMO;
   return segundos <= ideal * 1.3 ? 3 : segundos <= ideal * 2.2 ? 2 : 1;
 }
 
@@ -19,7 +19,7 @@ export function escolherLugar(lugares, dist, aleatorio, min = 180, max = 520) {
   return lugares.reduce((a, b) => falta(b) < falta(a) ? b : a);
 }
 
-// Lanchonetes e clientes, cada um em frente a uma porta ou numa barraca na calçada: { no, x, z, h }. Só onde se chega e de onde se sai sem contramão,
+// Lanchonetes, clientes e pontos de passageiro (`embarcar`), cada um em frente a uma porta ou numa barraca na calçada: { no, x, z, h }. Só onde se chega e de onde se sai sem contramão,
 // longe da borda do mapa, e com passagem a pé da rua até a porta.
 export function lugaresDe({ mapa, cidade, malha, circula, casas, terreno, sorte }) {
   const nosDaRua = new Map();
@@ -31,7 +31,9 @@ export function lugaresDe({ mapa, cidade, malha, circula, casas, terreno, sorte 
     let meio = n; // ponto da rua em frente à porta
     for (const v of n.viz) if (v.rua === rua) { const b = malha[v.no], t = Math.max(0, Math.min(1, ((x - n.x) * (b.x - n.x) + (z - n.z) * (b.z - n.z)) / v.d ** 2)), p = { x: n.x + (b.x - n.x) * t, z: n.z + (b.z - n.z) * t }; if (Math.hypot(p.x - x, p.z - z) < Math.hypot(meio.x - x, meio.z - z)) meio = p; }
     if (longe(no) > 25 || Math.hypot(meio.x - x, meio.z - z) > rua.l / 2 + 10 || terreno.em(x, z) & RUA || !livre(terreno, x, z, 0.35) || !caminhoLivre(terreno, meio, { x, z })) return null;
-    return { no, x, z, h: Math.atan2(...fora) };
+    // O Passageiro espera na calçada, entre a rua e a porta
+    const D = Math.hypot(x - meio.x, z - meio.z) || 1, o = Math.min(1, (rua.l / 2 + 1.2) / D), c = { x: meio.x + (x - meio.x) * o, z: meio.z + (z - meio.z) * o };
+    return { no, x, z, h: Math.atan2(...fora), calcada: !(terreno.em(c.x, c.z) & RUA) && livre(terreno, c.x, c.z, 0.35) ? c : { x, z } };
   };
   // Sem porta por perto, como na beira do açude, a barraca fica na calçada
   const naCalcada = no => {
@@ -58,7 +60,8 @@ export function lugaresDe({ mapa, cidade, malha, circula, casas, terreno, sorte 
   const temCliente = l => { const { custo } = caminhosDe(malha, l.no, 520); return entregar.some(e => custo[e.no] >= 180 && custo[e.no] <= 520); };
   const buscar = achados.filter(temCliente);
   buscar.forEach((l, i) => { l.nome = cidade.lanchonetes[i % cidade.lanchonetes.length]; });
-  return { buscar, entregar };
+  const comNome = entregar.filter(e => e.rua); // a Oferta da Corrida diz a rua de onde sai e aonde vai
+  return { buscar, entregar, embarcar: (comNome.length ? comNome : entregar).map(({ calcada, ...e }) => ({ ...e, ...calcada })) };
 }
 
 // Números aleatórios repetíveis: a mesma cidade sai igual em todo aparelho.

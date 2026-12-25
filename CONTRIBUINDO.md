@@ -10,7 +10,7 @@ Uma cidade são três arquivos JSON em `cidades/<id>/`. Nenhum código. O `<id>`
    - `foto` (opcional): o código de uma imagem CBERS-4A/WPM do INPE, como `"CBERS_4A_WPM_20250418_193_122_L2"`, para tirar dela o tipo de cada telhado, o chão dos terrenos, os lugares com planta e as construções grandes que faltam nos mapas. Os limites de cor e a direção da sombra foram medidos nessa imagem: com outra, confira-os em `ferramentas/cbers.mjs`. Procure no [catálogo do INPE](https://data.inpe.br/bdc/stac/v1/collections/CB4A-WPM-L2-DN-1) uma data sem nuvem sobre a cidade. O servidor é lento: a primeira vez baixa perto de 100 MB, e a cópia fica na pasta temporária do computador.
    - `fotoErros` (opcional): latitude e longitude de achados da foto que não são construção. Compare cada item de `foto.achados`, no `mapa.json`, com a foto. Ponha aqui um ponto de dentro dos errados e dos duvidosos, e gere o mapa de novo.
    - `inicio` (opcional): onde o veículo começa.
-   - `comidas`, `lanchonetes`, `falas`: pelo menos 3 de cada, com o jeito da sua cidade.
+   - `comidas`, `lanchonetes`, `falas` (de quem recebe comida), `falasDePassageiro` (de quem termina uma corrida): pelo menos 3 de cada, com o jeito da sua cidade.
 2. Gere o mapa: `npm run cidade -- <id>`. O servidor do OpenStreetMap às vezes demora, e o comando tenta de novo sozinho.
 3. Crie `cidades/<id>/marcos.json`. Pode começar com `[]`.
 4. Acrescente o `<id>` em `cidades/indice.json`.
@@ -38,7 +38,7 @@ Uma cidade são três arquivos JSON em `cidades/<id>/`. Nenhum código. O `<id>`
 
 ## O que não entra
 
-- Marca, logotipo ou nome de empresa real em `comidas`, `lanchonetes` e `falas`.
+- Marca, logotipo ou nome de empresa real em `comidas`, `lanchonetes` e nas falas.
 - Palavrão, violência, bebida alcoólica, cigarro, aposta, política ou piada com pessoas.
 - Nome de pessoa particular. Homenagem em marco público pode.
 

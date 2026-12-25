@@ -16,12 +16,12 @@
 <main id="inicio">
   <h1>Trampos</h1>
   <p>Atenda o celular e trabalhe pela cidade com o seu veículo.</p>
-  <ul id="trabalhos">
-    <li><span class="app entregas" aria-hidden="true">🥡</span><div><strong>Entregas</strong><span>Leve comida de moto</span></div></li>
-    <li class="depois"><span class="app corridas" aria-hidden="true">🚗</span><div><strong>Corridas</strong><span>Leve passageiros de carro. Em breve!</span></div></li>
-  </ul>
-  <h2>Escolha a cidade</h2>
-  <div id="cidades"></div>
+  <h2>Escolha o trabalho</h2>
+  <div id="trabalhos">
+    <button data-app="entregas" aria-pressed="false"><span class="app entregas" aria-hidden="true">🥡</span><strong>Entregas</strong><span>Leve comida de moto 🛵</span></button>
+    <button data-app="corridas" aria-pressed="false"><span class="app corridas" aria-hidden="true">🙋</span><strong>Corridas</strong><span>Leve passageiros de carro 🚗</span></button>
+  </div>
+  <section id="lugares" hidden><h2>Escolha a cidade</h2><div id="cidades"></div></section>
   <p id="espera" class="teclas">Carregando… Se a cidade não aparecer, recarregue a página.</p>
   <p class="teclas">Setas do teclado para pilotar e andar, E para descer e subir, T para o celular. No celular, use os botões da tela.</p>
   <footer>Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a></footer>
@@ -33,7 +33,7 @@
     <div><strong id="titulo"></strong><span id="onde"></span></div>
     <b id="falta" aria-live="off"></b>
   </section>
-  <section id="placar"><span title="Entregas">📦 <b id="entregas">0</b></span><span title="Estrelas">⭐ <b id="estrelas">0</b></span><button id="telefone" aria-label="Abrir o celular">📱</button><button id="camera" aria-label="Trocar câmera">🎥</button><button id="som" aria-label="Som" aria-pressed="true">🔊</button></section>
+  <section id="placar"><span title="Trabalhos feitos">✅ <b id="entregas">0</b></span><span title="Estrelas">⭐ <b id="estrelas">0</b></span><button id="telefone" aria-label="Abrir o celular">📱</button><button id="camera" aria-label="Trocar câmera">🎥</button><button id="som" aria-label="Som" aria-pressed="true">🔊</button></section>
   <div id="canto"><canvas id="mini" width="320" height="320" role="img" aria-label="Mapa"></canvas><span id="rua"></span></div>
   <div id="aviso" role="status"><strong id="grande"></strong><span id="pequeno"></span></div>
   <div id="mao" role="status" hidden><span id="sentido" aria-hidden="true">⬆</span><strong>Contramão! Vire para cá</strong></div>
@@ -48,18 +48,18 @@
 
 <dialog id="celular" aria-label="Celular">
   <header>
-    <div class="aba" data-app="entregas"><span class="app entregas" aria-hidden="true">🥡</span><strong>Entregas</strong><small></small></div>
-    <div class="aba" data-app="corridas"><span class="app corridas" aria-hidden="true">🚗</span><strong>Corridas</strong><small></small></div>
+    <span id="app" class="app" aria-hidden="true"></span><strong id="nomeDoApp"></strong>
     <button id="guardar" aria-label="Guardar o celular">✕</button>
   </header>
   <section id="oferta" aria-live="polite">
     <h2 id="chamada"></h2>
-    <p><span id="oIcone" aria-hidden="true"></span><span><strong id="oComida"></strong><span id="oOrigem"></span></span></p>
-    <p><span aria-hidden="true">🏠</span><span><strong id="oCliente"></strong><span id="oRua"></span></span></p>
+    <p><span id="deIcone" aria-hidden="true"></span><span><strong id="deNome"></strong><span id="deLugar"></span></span></p>
+    <p><span id="ateIcone" aria-hidden="true"></span><span><strong id="ateNome"></strong><span id="ateLugar"></span></span></p>
     <p><span aria-hidden="true">📏</span><strong id="oMetros"></strong></p>
   </section>
   <button id="aceitar" autofocus>✅ Aceitar</button>
   <button id="outra">🔄 Ver outra</button>
+  <button id="trocar">🚪 Trocar de trabalho</button>
 </dialog>
 </body>
 </html>

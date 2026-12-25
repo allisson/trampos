@@ -8,7 +8,7 @@ A primeira cidade é **Campina Grande (PB)**: 3 km × 3 km, com o Açude Velho e
 
 ## Situação
 
-Em construção. Já dá para fazer entregas de moto pelo Açude Velho e pelo Centro e ganhar estrelas. A escolha do trabalho, as corridas de carro, o dinheiro e a garagem ainda vão chegar, na ordem do [roteiro](docs/roadmap.md).
+Em construção. Já dá para fazer entregas de moto e corridas de carro pelo Açude Velho e pelo Centro e ganhar estrelas. O dinheiro, a garagem e as melhorias ainda vão chegar, na ordem do [roteiro](docs/roadmap.md).
 
 ## Como jogar
 
@@ -18,15 +18,20 @@ npm start
 
 Abra <http://localhost:8000>. Não há nada para instalar além do Node.js 22 ou mais novo, do Python 3 e de um navegador com WebGL 2.
 
-Escolha a cidade, atenda o celular e aceite um trabalho. Siga as setas no chão: elas levam até a comida e depois até o cliente. Perto dali, pare, desça da moto e vá a pé pegar ou entregar.
+Escolha o trabalho e a cidade, atenda o celular e aceite uma oferta. Siga as setas no chão.
+
+- **Entregas, de moto:** as setas levam até a comida e depois até o cliente. Perto dali, pare, desça da moto e vá a pé pegar ou entregar.
+- **Corridas, de carro:** as setas levam até o passageiro e depois até o destino dele. Pare perto, e ele entra e sai sozinho.
+
+Para mudar de trabalho, abra o celular do jogo e toque em "Trocar de trabalho".
 
 | | Teclado | Toque |
 |---|---|---|
 | Acelerar | ↑ ou W | ▲ |
 | Virar | ← → ou A D | ◀ ▶ |
 | Frear e dar ré | ↓, S ou espaço | ✋ |
-| Descer e subir, com a moto parada | E | Botão Descer ou Subir |
-| Abrir o celular, com a moto parada ou a pé | T | Botão Atender ou 📱 |
+| Descer e subir, com o veículo parado | E | Botão Descer ou Subir |
+| Abrir o celular, com o veículo parado ou a pé | T | Botão Atender ou 📱 |
 | Trocar a câmera | C | 🎥 |
 | Girar ou travar a vista do alto | G | |
 

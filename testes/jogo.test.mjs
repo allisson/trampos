@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, rumoCerto, trajeto, caminhosAPe, ateAPorta } from '../src/rotas.js';
-import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, livre } from '../src/pessoa.js';
+import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, parouPerto } from '../src/pessoa.js';
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
-import { appDe, criarCelular, podeAbrir, sortearEntrega } from '../src/ofertas.js';
+import { TRABALHOS, criarCelular, podeAbrir, sortearCorrida, sortearEntrega } from '../src/ofertas.js';
+import { VEICULOS, ajeitar, batida, cabe, raspar } from '../src/veiculos.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { utm, telhadoDe, chaoDe, acharConstrucoes } from '../ferramentas/cbers.mjs';
 import { casca, tubo, contorno } from '../src/formas.js';
-import { Terreno, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, TELHADOS, SOLIDO, RUA, AGUA, PATIO } from '../src/terreno.js';
+import { Terreno, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, TELHADOS, SOLIDO, RUA, AGUA, PATIO } from '../src/terreno.js';
 
 const rua = (p, extra) => ({ c: 'residential', l: 7, m: 0, p, ...extra });
 
@@ -113,9 +114,10 @@ test('via só de pedestre não entra na malha', () => {
 });
 
 test('nota nunca é menor que 1 estrela', () => {
-  assert.equal(estrelas(20, 300), 3);
-  assert.equal(estrelas(100, 300), 2);
-  assert.equal(estrelas(99999, 300), 1);
+  assert.equal(estrelas(20, 300, 20), 3);
+  assert.equal(estrelas(100, 300, 20), 2);
+  assert.equal(estrelas(99999, 300, 20), 1);
+  assert.deepEqual([20, 8].map(parada => estrelas(80, 300, parada)), [3, 2], 'a corrida tem menos tempo parado');
 });
 
 test('lugar sorteado respeita a distância, com saída quando não há nenhum', () => {
@@ -265,7 +267,6 @@ test('carros param para o jogador a pé na rua, e não por causa de quem está n
 });
 
 test('celular: uma oferta por vez, diferente da anterior, e nenhuma com trabalho em andamento', () => {
-  assert.deepEqual(['moto', 'carro'].map(appDe), ['entregas', 'corridas']);
   const malha = criarMalha([rua([0, 0, 900, 0])]), em = x => ({ no: noMaisPerto(malha, x, 0), x, z: 6 }), lugares = { buscar: [em(200), em(700)], entregar: [0, 100, 300, 450, 600, 800].map(em) };
   const comidas = ['a', 'b', 'c'], clientes = ['Ana', 'Biu'], eu = { x: 0, z: 0 }, sorte = sorteio(5);
   const fone = criarCelular(anterior => sortearEntrega({ malha, lugares, comidas, clientes, eu, anterior, aleatorio: sorte }));
@@ -283,4 +284,49 @@ test('celular: uma oferta por vez, diferente da anterior, e nenhuma com trabalho
   fone.concluir();
   assert.ok(fone.tocar());
   assert.deepEqual([{ v: 0 }, { v: 8 }, { v: 3, pe: true }].map(podeAbrir), [true, false, true]);
+});
+
+test('o trabalho escolhido define o veículo, e cada veículo tem todos os dados', () => {
+  assert.deepEqual(Object.values(TRABALHOS).map(t => t.veiculo), ['moto', 'carro']);
+  assert.ok(Object.values(TRABALHOS).every(t => VEICULOS[t.veiculo] && t.parada > 0));
+  assert.deepEqual(Object.keys(VEICULOS.moto), Object.keys(VEICULOS.carro));
+  for (const V of Object.values(VEICULOS)) for (const [k, v] of Object.entries(V)) assert.ok(typeof v === 'string' ? v : [v].flat().every(q => typeof q === 'object' || Number.isFinite(q)), k);
+});
+
+test('a colisão conta o comprimento do carro, e encostado na parede ele ainda vira', () => {
+  const t = new Terreno(30), { moto, carro } = VEICULOS;
+  t.poligono([-20, 2, 20, 2, 20, 6, -20, 6], SOLIDO);
+  assert.ok(cabe(t, moto, { x: 0, z: 0.8, h: 0 }) && !cabe(t, carro, { x: 0, z: 0.8, h: 0 }), 'de frente para a parede o bico do carro entraria nela');
+  assert.ok(cabe(t, carro, { x: 0, z: 0.8, h: Math.PI / 2 }), 'ao lado da parede ele cabe');
+  let eu = { x: 0, z: 1, h: Math.PI / 2 }, girou = 0;
+  for (let i = 0; i < 60; i++) { const l = ajeitar(t, carro, { ...eu, h: eu.h + 0.05 }); if (l) { eu = l; girou += 0.05; } assert.ok(cabe(t, carro, eu)); }
+  assert.ok(girou > 2.9, `só virou ${girou}`);
+  let r = { x: -8, z: 1, h: Math.PI / 2 - 0.12 }; // raspa na parede, meio virado para ela, e continua andando
+  for (let i = 0; i < 40; i++) { r = raspar(t, carro, r, 0.2) ?? r; assert.ok(cabe(t, carro, r)); }
+  assert.ok(r.x > -1 && !raspar(t, carro, { x: 0, z: -0.15, h: 0 }, 0.2), 'de frente para a parede ele para');
+  const lado = { x: 1.75, z: 0, h: Math.PI }, atras = { x: 0, z: 3.8, h: 0 }, eixo = { x: 0, z: 0, h: 0 };
+  assert.ok(!batida(carro, eixo, lado) && !batida(carro, eixo, { ...atras, z: 4.3 }) && batida(carro, eixo, atras).z < 0 && batida(carro, eixo, { x: 1.2, z: 1, pe: true }));
+  assert.ok(!batida(moto, eixo, { x: 0, z: 2 }) && batida(moto, eixo, { x: 1.5, z: 0 }));
+});
+
+test('corrida: o passageiro muda a cada oferta, e embarca com o carro parado perto, sem parede no meio', () => {
+  const malha = criarMalha([rua([0, 0, 900, 0])]), embarcar = [0, 100, 200, 300, 450, 600, 700, 800].map(x => ({ no: noMaisPerto(malha, x, 0), x, z: 5 })), sorte = sorteio(5);
+  const fone = criarCelular(anterior => sortearCorrida({ malha, lugares: { embarcar }, clientes: ['Ana', 'Biu'], eu: { x: 0, z: 0 }, anterior, aleatorio: sorte }));
+  let antes = fone.tocar();
+  for (let i = 0; i < 50; i++) {
+    const o = fone.outra();
+    assert.ok(o.app === 'corridas' && o.origem !== antes.origem && o.destino !== antes.destino && o.cliente !== antes.cliente && o.metros >= 180 && o.metros <= 520);
+    antes = o;
+  }
+  const t = new Terreno(30), l = { x: 0, z: 7 };
+  assert.ok(parouPerto(t, { x: 0, z: 0, v: 0 }, l) && !parouPerto(t, { x: 0, z: 0, v: 3 }, l) && !parouPerto(t, { x: 0, z: 0, v: 0, pe: true }, l) && !parouPerto(t, { x: 0, z: -3, v: 0 }, l));
+  t.poligono([-20, 3, 20, 3, 20, 4, -20, 4], SOLIDO);
+  assert.ok(!parouPerto(t, { x: 0, z: 0, v: 0 }, l), 'há um prédio entre os dois');
+});
+
+test('o carro encosta fora do caminho, e o motorista desce ao lado dele', () => {
+  const ruas = [rua([-100, 0, 100, 0])], t = criarTerreno({ ruas, predios: [], verde: [], agua: [] }, 120), V = VEICULOS.carro, vaga = encostar(criarMalha(ruas), t, { x: 3, z: 1.6, h: -Math.PI / 2, v: 0 }, [{ x: 3, z: 5 }], V);
+  assert.ok(cabe(t, V, vaga) && [-2, 0, 2].every(d => Math.hypot(vaga.x + Math.sin(vaga.h) * d - 3, vaga.z + Math.cos(vaga.h) * d - 5) > 1.4), 'não encosta em cima de quem espera');
+  const p = { ...desembarque(t, vaga, [], V), pe: true };
+  assert.ok(Math.hypot(p.x - vaga.x, p.z - vaga.z) > 0.87 + 0.35 && !(t.em(p.x, p.z) & RUA) && podeSubir(p, vaga, V));
 });
