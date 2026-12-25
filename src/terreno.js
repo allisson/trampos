@@ -67,9 +67,11 @@ export function criarTerreno(mapa, raio) {
 }
 
 // O que há no chão aberto, em quadrados de `lado` metros: '0' quintal, '1' mato, '2' mata, '3' cimento, '4' terra.
+// A foto do INPE é mais fina e mais nova que a cobertura da ESA; só não distingue mata de mato.
 // O satélite manda onde vê mato; onde ele vê construção, vale o uso que o OpenStreetMap dá ao lugar.
-export function chaoAberto({ chao, patios = [] }, raio) {
-  const lado = chao?.lado ?? 10, n = Math.round(raio * 2 / lado), l = chao ? chao.linhas.map(q => [...q]) : Array.from({ length: n }, () => Array(n).fill('0'));
+export function chaoAberto({ chao, foto, patios = [] }, raio) {
+  const lado = chao?.lado ?? foto?.lado ?? 10, n = Math.round(raio * 2 / lado), l = chao ? chao.linhas.map(q => [...q]) : Array.from({ length: n }, () => Array(n).fill('0'));
+  foto?.chao.forEach((q, j) => [...q].forEach((c, i) => { if (c !== '0' && !(c === '1' && l[j][i] === '2')) l[j][i] = c; }));
   for (const { t, p } of patios) {
     if (t === 'vagas') continue;
     const xs = p.filter((_, i) => i % 2 === 0), zs = p.filter((_, i) => i % 2), de = v => Math.max(0, Math.floor((Math.min(...v) + raio) / lado)), ate = v => Math.min(n - 1, Math.floor((Math.max(...v) + raio) / lado));
@@ -77,7 +79,7 @@ export function chaoAberto({ chao, patios = [] }, raio) {
   }
   return { lado, linhas: l };
 }
-function dentro(p, x, z) {
+export function dentro(p, x, z) {
   let sim = false;
   for (let i = 0, k = p.length - 2; i < p.length; k = i, i += 2) if ((p[i + 1] > z) !== (p[k + 1] > z) && x < p[i] + (z - p[i + 1]) / (p[k + 1] - p[i + 1]) * (p[k] - p[i])) sim = !sim;
   return sim;
@@ -113,12 +115,15 @@ export function preencherLotes(mapa, terreno, sorte) {
   return casas;
 }
 
+// Cor do telhado visto na foto: cerâmica, cinza, claro ou escuro. Sem ela, o jogo inventa.
+export const TELHADOS = { 1: '#a5512f', 2: '#a3a39d', 3: '#dedcd4', 4: '#74716b' };
+
 // Casas reais gravadas no mapa: os dois primeiros cantos são a frente.
 export function casasDoMapa(mapa, terreno) {
-  return mapa.casas.map(({ p, h, r, j }) => {
+  return mapa.casas.map(({ p, h, r, j }, i) => {
     const porta = [(p[0] + p[2]) / 2, (p[1] + p[3]) / 2], x = porta[0] - (p[4] + p[6]) / 2, z = porta[1] - (p[5] + p[7]) / 2, l = Math.hypot(x, z) || 1;
     terreno.poligono(p, SOLIDO);
-    return { p, h, loja: !!j, porta, fora: [x / l, z / l], rua: mapa.ruas[r] };
+    return { p, h, loja: !!j, porta, fora: [x / l, z / l], rua: mapa.ruas[r], topo: TELHADOS[mapa.foto?.casas[i]] };
   });
 }
 

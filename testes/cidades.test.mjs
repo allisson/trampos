@@ -45,6 +45,13 @@ for (const id of indice) test(`cidade ${id}`, async () => {
     const n = c.raio * 2 / mapa.chao.lado;
     assert.ok(mapa.chao.linhas.length === n && mapa.chao.linhas.every(l => l.length === n && /^[0-4]+$/.test(l)), 'chão');
   }
+  if (mapa.foto) {
+    assert.match(mapa.fonte, /INPE, CC BY 4\.0/);
+    const { lado, chao, predios, casas = '' } = mapa.foto, n = c.raio * 2 / lado;
+    assert.ok(chao.length === n && chao.every(l => l.length === n && /^[0134]+$/.test(l)), 'chão da foto');
+    assert.deepEqual([predios.length, casas.length], [mapa.predios.length, mapa.casas?.length ?? 0], 'um telhado por construção');
+    assert.match(predios + casas, /^[0-4]*$/);
+  }
   for (const s of mapa.sinais) assert.ok(['semaforo', 'pare', 'preferencia'].includes(s.t) && s.p.length === 2 && naCidade(s.p));
   for (const q of mapa.proibidas) assert.ok(q.p.length === 6 && q.p.every(Number.isFinite) && naCidade(q.p.slice(2, 4)));
   assert.ok(mapa.onibus.length % 2 === 0 && naCidade(mapa.onibus));

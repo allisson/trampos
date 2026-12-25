@@ -60,7 +60,7 @@ async function jogar(id, cidade) {
   addEventListener('resize', medir); medir();
 
   const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio), casas = mapa.casas ? casasDoMapa(mapa, terreno) : preencherLotes(mapa, terreno, sorte);
-  $('credito').textContent = `© OpenStreetMap${mapa.casas ? ', Overture Maps, Google, Microsoft' : ''}${mapa.chao ? ', ESA WorldCover' : ''}`;
+  $('credito').textContent = `© OpenStreetMap${mapa.casas ? ', Overture Maps, Google, Microsoft' : ''}${mapa.chao ? ', ESA WorldCover' : ''}${mapa.foto ? ', INPE' : ''}`;
   // Carros estacionados: parados, sem conta a refazer por quadro
   const vazio = new T.Object3D();
   const estacionar = v => {

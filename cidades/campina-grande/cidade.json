@@ -6,6 +6,7 @@
   "raio": 1500,
   "construcoes": "overture",
   "cobertura": "worldcover",
+  "foto": "CBERS_4A_WPM_20250418_193_122_L2",
   "comidas": [
     { "nome": "Cuscuz com queijo coalho", "emoji": "🧀" },
     { "nome": "Tapioca de coco", "emoji": "🥥" },

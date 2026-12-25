@@ -7,6 +7,7 @@ Uma cidade são três arquivos JSON em `cidades/<id>/`. Nenhum código. O `<id>`
    - `raio`: metros do centro até a borda, de 300 a 1500. Comece com 600.
    - `construcoes` (opcional): `"overture"` acrescenta as construções reais da Overture Maps. Sem isso, o jogo inventa casas onde faltam. Vale a pena quando a cidade tem poucos prédios no OpenStreetMap.
    - `cobertura` (opcional): `"worldcover"` acrescenta o chão visto por satélite da ESA WorldCover: mato, mata e terra nos terrenos vazios.
+   - `foto` (opcional): o código de uma imagem CBERS-4A/WPM do INPE, como `"CBERS_4A_WPM_20250418_193_122_L2"`, para tirar dela o tipo de cada telhado e o chão dos terrenos. Procure no [catálogo do INPE](https://data.inpe.br/bdc/stac/v1/collections/CB4A-WPM-L2-DN-1) uma data sem nuvem sobre a cidade. O servidor é lento: a primeira vez baixa perto de 100 MB, e a cópia fica na pasta temporária do computador.
    - `inicio` (opcional): onde o veículo começa.
    - `comidas`, `lanchonetes`, `falas`: pelo menos 3 de cada, com o jeito da sua cidade.
 2. Gere o mapa: `npm run cidade -- <id>`. O servidor do OpenStreetMap às vezes demora, e o comando tenta de novo sozinho.

@@ -4,6 +4,7 @@ import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, ru
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
+import { utm, telhadoDe, chaoDe } from '../ferramentas/cbers.mjs';
 import { casca, tubo, contorno } from '../src/formas.js';
 import { Terreno, criarTerreno, preencherLotes, chaoAberto, criarVagas, SOLIDO, RUA, AGUA, PATIO } from '../src/terreno.js';
 
@@ -139,6 +140,15 @@ test('chão aberto: o mato do satélite fica, o uso do lugar cobre o resto, e a 
   assert.deepEqual(chaoAberto({}, 20).linhas.flat().join(''), '0'.repeat(16));
   const t = criarTerreno({ ruas: [], predios: [], agua: [], verde: [], chao }, 20);
   assert.deepEqual([t.chaoEm(-5, -15), t.chaoEm(15, 15), t.chaoEm(99, 0)], ['1', '2', '0']);
+});
+
+test('foto do satélite: cai no lugar certo, separa telhados e chão, e não apaga a mata', () => {
+  const [e, n] = utm(-7.22536, -35.88059, 25); // conferido com a biblioteca PROJ
+  assert.ok(Math.abs(e - 181860.279) < 0.01 && Math.abs(n - 9200331.761) < 0.01);
+  // [cinza, azul, verde, vermelho, infravermelho]
+  assert.deepEqual([[250, 100, 130, 250, 270], [220, 100, 110, 140, 150], [400, 200, 220, 260, 260], [120, 80, 90, 110, 120], [60, 80, 90, 200, 210], [200, 100, 130, 140, 400]].map(telhadoDe), ['1', '2', '3', '4', '0', '0']);
+  assert.deepEqual([[200, 100, 130, 140, 400], [220, 100, 110, 140, 150], [230, 100, 130, 190, 220], [60, 100, 110, 140, 150], [250, 100, 130, 250, 270]].map(chaoDe), ['1', '3', '4', '0', '0']);
+  assert.deepEqual(chaoAberto({ chao: { lado: 10, linhas: ['21', '02'] }, foto: { lado: 10, chao: ['14', '30'] } }, 10).linhas.map(l => l.join('')), ['24', '32']);
 });
 
 test('vagas do estacionamento ficam dentro dele, viradas para dentro, sem se sobrepor nem tapar a rua', () => {
