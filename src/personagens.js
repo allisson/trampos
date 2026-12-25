@@ -59,6 +59,7 @@ function cabeca(j, L, perto) {
     p.push(tubo([[0, 1.64, 0.094, 0.007], [0, 1.612, 0.106, 0.012], [0, 1.6, 0.1, 0.013, 0.008]], pele, 6), tubo([[-0.03, 1.579, 0.089, 0.002], [-0.015, 1.569, 0.095, 0.005], [0, 1.566, 0.097, 0.006], [0.015, 1.569, 0.095, 0.005], [0.03, 1.579, 0.089, 0.002]], '#a24a40', 5));
   }
   const topo = r => bola([0.095 * r, 0.082 * r, 0.107 * r], [0, 1.682, -0.016], cabelo, L + 2);
+  if (j.penteado === 'capacete') return [...p, ...capacete(pintura('#d8322a')).map(g => g.translate(0, -0.03, 0.06))];
   if (j.penteado === 'curto') p.push(topo(1), bola([0.09, 0.075, 0.06], [0, 1.625, -0.053], cabelo, L));
   if (j.penteado === 'crespo') { p.push(bola([0.13, 0.115, 0.12], [0, 1.7, -0.035], cabelo, L + 2)); if (perto) for (let i = 0; i < 12; i++) p.push(bola([0.045, 0.045, 0.045], [Math.cos(i * 2.4) * 0.1, 1.7 + Math.sin(i * 1.7) * 0.075, -0.045 + Math.sin(i * 2.4) * 0.08], cabelo, 6)); }
   if (j.penteado === 'longo') p.push(topo(1.03), tubo([[0, 1.72, -0.045, 0.06, 0.05], [0, 1.66, -0.045, 0.098, 0.07], [0, 1.55, -0.05, 0.1, 0.06], [0, 1.44, -0.075, 0.09, 0.04], [0, 1.37, -0.09, 0.05, 0.02]], cabelo, L));
@@ -93,9 +94,9 @@ function corpoDePessoa(j, perto) {
 }
 
 const MODELOS = [], ESFERA = new T.Sphere(new T.Vector3(0, 1, 0), 1.4);
-export function criarPessoa(sorte, acenando = false, longe = 28) {
-  if (MODELOS.length < 20) { const j = sortearJeito(sorte, MODELOS.length); MODELOS.push([corpoDePessoa(j, true), corpoDePessoa(j, false)]); } // geometria repartida entre as pessoas, para caber no celular
-  const [perto, simples] = MODELOS.length < 20 ? MODELOS.at(-1) : MODELOS[Math.floor(sorte() * MODELOS.length)], g = new T.Group(), niveis = new T.LOD();
+export function criarPessoa(sorte, acenando = false, longe = 28, jeito) {
+  if (!jeito && MODELOS.length < 20) { const j = sortearJeito(sorte, MODELOS.length); MODELOS.push([corpoDePessoa(j, true), corpoDePessoa(j, false)]); } // geometria repartida entre as pessoas, para caber no celular
+  const [perto, simples] = jeito ? [corpoDePessoa(jeito, true), corpoDePessoa(jeito, false)] : MODELOS.length < 20 ? MODELOS.at(-1) : MODELOS[Math.floor(sorte() * MODELOS.length)], g = new T.Group(), niveis = new T.LOD();
   const ossos = ARTICULACOES.map(() => new T.Bone());
   ARTICULACOES.forEach(([x, y, z, pai], i) => { const a = ARTICULACOES[pai] ?? [0, 0, 0]; ossos[i].position.set(x - a[0], y - a[1], z - a[2]); if (i) ossos[pai].add(ossos[i]); });
   ossos[0].updateMatrixWorld(true);
@@ -108,7 +109,11 @@ export function criarPessoa(sorte, acenando = false, longe = 28) {
   }
   g.add(ossos[0], niveis);
   g.scale.setScalar(0.94 + sorte() * 0.12);
-  let antes, fase = sorte() * 6, forca = 0;
+  let antes, fase = sorte() * 6, forca = 0, pacote;
+  g.userData.segurar = sim => {
+    if (sim && !pacote) { pacote = malha([caixote([0.34, 0.3, 0.26], [0, 0.1, 0.36], '#c99a62', 0.02), caixote([0.35, 0.07, 0.27], [0, 0.14, 0.36], '#ffc42e', 0.02)], fosco); ossos[TRONCO].add(pacote); }
+    if (pacote) pacote.visible = sim;
+  };
   g.userData.animar = (tempo, v) => {
     const dt = Math.min(0.1, tempo - (antes ?? tempo)); antes = tempo;
     fase += dt * v * 4.4; // passo do tamanho da velocidade, para o pé não escorregar
@@ -122,13 +127,23 @@ export function criarPessoa(sorte, acenando = false, longe = 28) {
       ossos[OMBRO + d].rotation.set(0.4 * s * l * forca - respira, 0, (d ? 1 : -1) * 0.05);
       ossos[COTOVELO + d].rotation.x = -0.14 - 0.25 * forca - 0.12 * s * l * forca;
     }
+    if (pacote?.visible) for (const d of [0, 1]) { ossos[OMBRO + d].rotation.set(-0.35, 0, (d ? 1 : -1) * -0.06); ossos[COTOVELO + d].rotation.set(-1.1, 0, 0); }
     if (acenando) { ossos[OMBRO + 1].rotation.set(0, 0, 2.35); ossos[COTOVELO + 1].rotation.set(0, 0, 0.35 + Math.sin(tempo * 7) * 0.4); }
   };
   g.userData.animar(0, 0);
   return g;
 }
 
+// O jogador a pé, com a mesma roupa e o capacete de quem pilota
+export const criarJogador = () => criarPessoa(() => 0.5, false, 28, { pele: '#a9714b', cabelo: '#1d1512', blusa: '#18a999', calca: '#2f466b', sapato: '#f4f0e6', penteado: 'capacete', baixo: 'calca', cintura: 0.14 });
+
 // ---- Moto ----
+// Capacete fechado, com viseira, na posição da cabeça do piloto
+const capacete = V => [
+  tubo([[0, 1.525, -0.05, 0.075, 0.09], [0, 1.555, -0.05, 0.115, 0.135], [0, 1.62, -0.06, 0.138, 0.165], [0, 1.7, -0.065, 0.143, 0.17], [0, 1.77, -0.07, 0.125, 0.15], [0, 1.825, -0.075, 0.08, 0.098], [0, 1.845, -0.078, 0.02, 0.025]], pintura('#fff4d6'), 22),
+  bola([0.146, 0.062, 0.17], [0, 1.69, -0.045], VIDRO, 20), tubo([[0, 1.785, 0.066, 0.022, 0.008], [0, 1.805, 0.048, 0.024, 0.01], [0, 1.84, -0.03, 0.026, 0.01], [0, 1.846, -0.1, 0.026, 0.01], [0, 1.81, -0.18, 0.026, 0.01], [0, 1.72, -0.232, 0.025, 0.01], [0, 1.6, -0.222, 0.018, 0.008]], V, 8),
+];
+
 export function criarMoto() {
   const g = new T.Group(), casco = new T.Group(), V = pintura('#d8322a'), JEANS = '#2f466b', BLUSA = '#18a999', PELE = '#a9714b';
   const roda = (z, larga) => {
@@ -159,27 +174,27 @@ export function criarMoto() {
     // baú
     caixote([0.58, 0.44, 0.5], [0, 1.19, -0.72], ['#ffc42e', 0.45, 0], 0.045), caixote([0.62, 0.1, 0.54], [0, 1.45, -0.72], ['#f2a51f', 0.4, 0], 0.035), caixote([0.592, 0.03, 0.512], [0, 1.03, -0.72], ['#fff6df', 0.3, 0], 0.01), caixote([0.1, 0.08, 0.02], [0, 1.385, -0.985], ACO, 0.008), caixote([0.44, 0.03, 0.42], [0, 0.955, -0.72], PRETO, 0.01),
     peca('cilindro', [0.145, 0.145, 0.012], [0, 1.2, -0.973], '#fffaf0', [90, 0, 0]), ...[-1, 1].map(s => bola([0.02, 0.029, 0.008], [s * 0.05, 1.235, -0.98], '#33251a', 8)), tubo([-3, -2, -1, 0, 1, 2, 3].map(i => [i * 0.025, 1.145 + i * i * 0.0055, -0.981, 0.009]), '#33251a', 6),
-    // piloto
+  ];
+  const piloto = [
     tubo([[0, 0.88, -0.27, 0.14, 0.12], [0, 0.95, -0.27, 0.165, 0.125], [0, 1.03, -0.255, 0.15, 0.11]], JEANS, 14),
-    tubo([[0, 0.98, -0.265, 0.168, 0.128], [0, 1.08, -0.25, 0.15, 0.112], [0, 1.22, -0.21, 0.17, 0.12], [0, 1.34, -0.17, 0.19, 0.12], [0, 1.41, -0.145, 0.185, 0.1], [0, 1.46, -0.13, 0.12, 0.08], [0, 1.49, -0.12, 0.066, 0.064]], BLUSA, 14), tubo([[0, 1.46, -0.125, 0.056], [0, 1.58, -0.09, 0.052]], PELE),
-    // capacete fechado, com viseira
-    tubo([[0, 1.525, -0.05, 0.075, 0.09], [0, 1.555, -0.05, 0.115, 0.135], [0, 1.62, -0.06, 0.138, 0.165], [0, 1.7, -0.065, 0.143, 0.17], [0, 1.77, -0.07, 0.125, 0.15], [0, 1.825, -0.075, 0.08, 0.098], [0, 1.845, -0.078, 0.02, 0.025]], pintura('#fff4d6'), 22),
-    bola([0.146, 0.062, 0.17], [0, 1.69, -0.045], VIDRO, 20), tubo([[0, 1.785, 0.066, 0.022, 0.008], [0, 1.805, 0.048, 0.024, 0.01], [0, 1.84, -0.03, 0.026, 0.01], [0, 1.846, -0.1, 0.026, 0.01], [0, 1.81, -0.18, 0.026, 0.01], [0, 1.72, -0.232, 0.025, 0.01], [0, 1.6, -0.222, 0.018, 0.008]], V, 8),
+    tubo([[0, 0.98, -0.265, 0.168, 0.128], [0, 1.08, -0.25, 0.15, 0.112], [0, 1.22, -0.21, 0.17, 0.12], [0, 1.34, -0.17, 0.19, 0.12], [0, 1.41, -0.145, 0.185, 0.1], [0, 1.46, -0.13, 0.12, 0.08], [0, 1.49, -0.12, 0.066, 0.064]], BLUSA, 14), tubo([[0, 1.46, -0.125, 0.056], [0, 1.58, -0.09, 0.052]], PELE), ...capacete(V),
   ];
   for (const s of [-1, 1]) pecas.push(
     tubo([[s * 0.09, 0.33, 0.68, 0.03], [s * 0.09, 0.6, 0.575, 0.03]], ACO), tubo([[s * 0.09, 0.58, 0.58, 0.036], [s * 0.09, 0.68, 0.545, 0.03], [s * 0.09, 0.78, 0.505, 0.034]], PRETO), tubo([[s * 0.09, 0.76, 0.51, 0.019], [s * 0.09, 1.05, 0.39, 0.019]], CROMO), bola([0.03, 0.03, 0.03], [s * 0.1, 0.34, 0.68], ACO, 8),
     tubo([[s * 0.08, 0.34, -0.62, 0.02, 0.026], [s * 0.08, 0.36, -0.14, 0.02, 0.026]], PRETO, 8), barra([s * 0.13, 0.42, -0.56], [s * 0.13, 0.58, -0.51], 0.017, PRETO), mola(s * 0.13, [0.44, -0.555], [0.74, -0.46]),
     tubo([[s * 0.37, 1.09, 0.2, 0.019], [s * 0.26, 1.118, 0.265, 0.019]], BORRACHA, 8), tubo([[s * 0.25, 1.115, 0.3, 0.006], [s * 0.31, 1.095, 0.295, 0.006], [s * 0.37, 1.075, 0.27, 0.005]], CROMO, 5),
     tubo([[s * 0.22, 1.12, 0.29, 0.006], [s * 0.27, 1.23, 0.3, 0.006]], PRETO, 6), bola([0.065, 0.042, 0.022], [s * 0.29, 1.25, 0.3], PRETO), bola([0.054, 0.033, 0.008], [s * 0.29, 1.25, 0.28], CROMO), bola([0.024, 0.024, 0.03], [s * 0.16, 0.92, 0.49], ['#ff9d2e', 0.2, 0], 8), bola([0.022, 0.022, 0.028], [s * 0.13, 0.8, -0.88], ['#ff9d2e', 0.2, 0], 8),
-    caixote([0.02, 0.13, 0.22], [s * 0.125, 0.67, -0.2], PRETO, 0.008), barra([s * 0.08, 0.35, -0.02], [s * 0.24, 0.35, -0.02], 0.014, PRETO),
+    caixote([0.02, 0.13, 0.22], [s * 0.125, 0.67, -0.2], PRETO, 0.008), barra([s * 0.08, 0.35, -0.02], [s * 0.24, 0.35, -0.02], 0.014, PRETO));
+  for (const s of [-1, 1]) piloto.push(
     tubo([[s * 0.09, 0.92, -0.27, 0.09], [s * 0.15, 0.9, -0.08, 0.085], [s * 0.205, 0.87, 0.12, 0.068], [s * 0.21, 0.82, 0.17, 0.063], [s * 0.2, 0.7, 0.13, 0.06], [s * 0.195, 0.45, 0.0, 0.048]], JEANS, 12),
     tubo([[s * 0.195, 0.41, -0.09, 0.03, 0.036], [s * 0.195, 0.425, -0.04, 0.044, 0.055], [s * 0.195, 0.41, 0.03, 0.046, 0.05], [s * 0.195, 0.395, 0.12, 0.05, 0.036], [s * 0.195, 0.39, 0.175, 0.03, 0.022]], '#f4f0e6'), tubo([[s * 0.195, 0.368, -0.09, 0.034, 0.012], [s * 0.195, 0.366, 0.17, 0.04, 0.012]], '#c9402f', 8),
     tubo([[s * 0.12, 1.41, -0.145, 0.05], [s * 0.18, 1.39, -0.13, 0.06], [s * 0.265, 1.3, -0.05, 0.058], [s * 0.29, 1.255, -0.01, 0.06]], BLUSA), tubo([[s * 0.26, 1.31, -0.055, 0.044], [s * 0.325, 1.195, 0.035, 0.037], [s * 0.335, 1.165, 0.09, 0.034], [s * 0.325, 1.125, 0.18, 0.027]], PELE),
     bola([0.045, 0.034, 0.04], [s * 0.322, 1.115, 0.222], PRETO), tubo([[s * 0.28, 1.105, 0.262, 0.016], [s * 0.36, 1.085, 0.232, 0.016]], PRETO, 6));
   const rodas = [roda(0.68, 0.05), roda(-0.62, 0.057)];
-  casco.add(malha(pecas), ...rodas);
+  const pessoa = malha(piloto);
+  casco.add(malha(pecas), pessoa, ...rodas);
   g.add(casco);
-  return { objeto: g, casco, rodas };
+  return { objeto: g, casco, rodas, piloto: pessoa };
 }
 
 // ---- Carros ----
