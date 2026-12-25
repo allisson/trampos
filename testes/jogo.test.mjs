@@ -265,7 +265,7 @@ test('carros param para o jogador a pé na rua, e não por causa de quem está n
 });
 
 test('celular: uma oferta por vez, diferente da anterior, e nenhuma com trabalho em andamento', () => {
-  assert.deepEqual(['bicicleta', 'moto', 'carro'].map(appDe), ['entregas', 'entregas', 'corridas']);
+  assert.deepEqual(['moto', 'carro'].map(appDe), ['entregas', 'corridas']);
   const malha = criarMalha([rua([0, 0, 900, 0])]), em = x => ({ no: noMaisPerto(malha, x, 0), x, z: 6 }), lugares = { buscar: [em(200), em(700)], entregar: [0, 100, 300, 450, 600, 800].map(em) };
   const comidas = ['a', 'b', 'c'], clientes = ['Ana', 'Biu'], eu = { x: 0, z: 0 }, sorte = sorteio(5);
   const fone = criarCelular(anterior => sortearEntrega({ malha, lugares, comidas, clientes, eu, anterior, aleatorio: sorte }));

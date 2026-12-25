@@ -4,7 +4,7 @@ import { caminhosDe, noMaisPerto } from './rotas.js';
 
 // O veículo em uso define o aplicativo.
 export const APPS = {
-  entregas: { nome: 'Entregas', icone: '🥡', veiculos: ['bicicleta', 'moto'], falta: 'Precisa de uma bicicleta ou moto' },
+  entregas: { nome: 'Entregas', icone: '🥡', veiculos: ['moto'], falta: 'Precisa de uma moto' },
   corridas: { nome: 'Corridas', icone: '🚗', veiculos: ['carro'], falta: 'Precisa de um carro' },
 };
 export const appDe = veiculo => Object.keys(APPS).find(k => APPS[k].veiculos.includes(veiculo));

@@ -151,7 +151,7 @@ async function jogar(id, cidade) {
   setas.frustumCulled = false; setas.renderOrder = -30; cena.add(setas);
   const placar = guardado();
   const pedido = {}; // sem Trabalho aceito, `etapa` fica vazia
-  const EM_USO = 'moto'; // a sessão 3 troca pelo veículo em uso
+  const EM_USO = 'moto'; // a sessão J3 troca pelo veículo do trabalho escolhido
   const fone = criarCelular(anterior => sortearEntrega({ malha, lugares, comidas: cidade.comidas, clientes: NOMES, eu, anterior }));
   let guia = {}, rota = [], inicio = 0, metros = 0;
 

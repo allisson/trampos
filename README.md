@@ -1,6 +1,6 @@
 # Trampos 🛵
 
-Jogo 3D de navegador, para crianças, sobre trabalhar com o próprio veículo em cidades reais do Brasil. Você começa com uma bicicleta, entrega comida, junta dinheiro e compra uma moto e depois um carro, que libera as corridas com passageiros.
+Jogo 3D de navegador, para crianças, sobre trabalhar com o próprio veículo em cidades reais do Brasil. Você escolhe entre entregar comida de moto e levar passageiros de carro, junta dinheiro e melhora o seu veículo.
 
 Sem violência, sem palavrão, sem anúncio, sem cadastro e sem coleta de dados. Ninguém perde.
 
@@ -8,7 +8,7 @@ A primeira cidade é **Campina Grande (PB)**: 3 km × 3 km, com o Açude Velho e
 
 ## Situação
 
-Em construção. Já dá para fazer entregas de moto pelo Açude Velho e pelo Centro e ganhar estrelas. Dinheiro, bicicleta, garagem e corridas de carro ainda vão chegar, na ordem do [roteiro](docs/roadmap.md).
+Em construção. Já dá para fazer entregas de moto pelo Açude Velho e pelo Centro e ganhar estrelas. A escolha do trabalho, as corridas de carro, o dinheiro e a garagem ainda vão chegar, na ordem do [roteiro](docs/roadmap.md).
 
 ## Como jogar
 

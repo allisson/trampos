@@ -19,11 +19,11 @@ _Avoid_: Prédio falso, preenchimento
 ## Trabalho
 
 **Trabalho**:
-Um serviço que o jogador faz com um **Veículo** dele. Pode ser **Entrega** ou **Corrida**.
+Um serviço que o jogador faz com um **Veículo** dele. Pode ser **Entrega** ou **Corrida**, conforme a escolha dele no início.
 _Avoid_: Missão, emprego
 
 **Entrega**:
-O **Trabalho** de levar um **Pedido**, de bicicleta ou de moto. O jogador desce para pegar e para entregar.
+O **Trabalho** de levar um **Pedido**, de moto. O jogador desce para pegar e para entregar.
 _Avoid_: Delivery, frete
 
 **Corrida**:
@@ -57,7 +57,7 @@ _Avoid_: Cliente, usuário
 ## Ganhos
 
 **Dinheiro**:
-O que o jogador ganha trabalhando e gasta em **Veículos** e **Melhorias**. Nunca diminui por erro e nunca se compra com dinheiro real.
+O que o jogador ganha trabalhando e gasta em **Melhorias**. Nunca diminui por erro e nunca se compra com dinheiro real.
 _Avoid_: Moeda, crédito, saldo
 
 **Estrela**:
@@ -69,7 +69,7 @@ O **Dinheiro** a mais que vem das **Estrelas**, além do pagamento pela distânc
 _Avoid_: Bônus, prêmio
 
 **Veículo**:
-A bicicleta, a moto ou o carro que pertence ao jogador. O primeiro é dele desde o início, e os outros são comprados.
+A moto ou o carro do jogador, os dois dele desde o início. O **Trabalho** escolhido define qual ele usa.
 _Avoid_: Montaria, transporte
 
 **Melhoria**:
@@ -77,5 +77,5 @@ Uma mudança comprada para um **Veículo**: velocidade, espaço ou cor.
 _Avoid_: Upgrade, item, poder
 
 **Garagem**:
-Onde o jogador troca, compra e melhora os **Veículos** dele.
+Onde o jogador melhora o **Veículo** que está usando.
 _Avoid_: Loja, oficina, menu
