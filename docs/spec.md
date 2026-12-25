@@ -189,7 +189,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 | Arquivo | Conteúdo | Origem |
 |---|---|---|
 | `cidade.json` | nome, UF, centro, raio, comidas, lanchonetes, falas de clientes e de passageiros, curiosidades | escrito à mão |
-| `mapa.json` | ruas (com limite, faixas e piso, quando informados), prédios, água, verde, árvores, faixas de pedestre, lugares de comida, sinais, conversões proibidas, pontos de ônibus, pátios e, se a cidade quiser, o chão visto por satélite | gerado do OpenStreetMap |
+| `mapa.json` | ruas (com limite, faixas e piso, quando informados), prédios, água, canais, verde, árvores (com a espécie, quando informada), muros e grades, faixas de pedestre, lugares de comida, sinais, conversões proibidas, pontos de ônibus, pátios e, se a cidade quiser, o chão visto por satélite | gerado do OpenStreetMap |
 | `marcos.json` | marcos montados com caixa, cilindro, cone, esfera e anel | escrito à mão |
 
 - A área é um quadrado com `raio` de 300 a 1500 m do centro até a borda. O jogo monta em detalhe só as quadras em volta do jogador.
@@ -198,6 +198,8 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 - Com `"foto"`, o gerador lê uma imagem do CBERS-4A, do INPE (CC BY 4.0), com 2 m por ponto em cinza e 8 m em cor. Dela saem o tipo de cada telhado (cerâmica, cinza, claro ou escuro) e o chão dos terrenos (mato, cimento ou terra), noutra camada separada. Saem também as construções que faltam nos mapas (mancha clara ou de cerâmica, em forma de retângulo e com sombra), conferidas uma a uma por uma pessoa ou agente, e os lugares com planta, onde nascem as árvores que o jogo inventa nos quintais. A foto não separa copa de grama, então essas árvores não são uma a uma as reais. A foto não entra no jogo. Onde ela deixa dúvida, valem as outras fontes ou o sorteio; o que o OpenStreetMap informa sobre um telhado vale mais que ela.
 - Os mapas são gerados antes e publicados prontos. O jogo não consulta o OpenStreetMap, a Overture, a ESA nem o INPE.
 - Sem construções da Overture, o jogo cria Lotes inventados onde faltam prédios, iguais em todos os aparelhos.
+- A espécie que o OpenStreetMap informa define a árvore: palmeira-imperial alta, outra palmeira, copa verde ou a cor da flor. Muros e grades impedem a passagem e abrem nos portões e onde uma rua os atravessa. Entre duas pistas de avenida em sentidos opostos há um canteiro gramado; onde o mapa não marca árvore nele, o jogo inventa algumas.
+- Fotos de rua do Mapillary só servem para melhorar o OpenStreetMap, nunca direto no jogo. As anotações de Campina Grande estão em [fotos-campina-grande.md](fotos-campina-grande.md).
 - As regras e os controles são os mesmos em todas as cidades.
 - O crédito ao OpenStreetMap, e à Overture, ao Google, à Microsoft, à ESA WorldCover e ao INPE quando usados, aparece na tela. Os mapas seguem a licença ODbL 1.0, menos as camadas de satélite.
 

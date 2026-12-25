@@ -526,7 +526,7 @@ function criarMiniMapa(mapa, casas, raio, lugares, icone) {
   const cheio = (p, c) => { caminho(p); f.fillStyle = c; f.fill(); };
   for (const v of mapa.verde) cheio(v.p, v.t === 'quadra' ? '#dba06d' : '#a9cf83');
   for (const p of mapa.patios ?? []) if (p.t === 'vagas') cheio(p.p, '#d6d0c5');
-  for (const a of mapa.agua) cheio(a, '#5fb7dc');
+  for (const a of [...mapa.agua, ...mapa.canais ?? []]) cheio(a, '#5fb7dc');
   for (const c of [...casas, ...prediosDe(mapa)]) cheio(c.p, '#cfc0a6');
   for (const [cor, mais] of [['#b8a88c', 2], ['#ffffff', 0]]) for (const r of mapa.ruas) if (deCarro(r)) { caminho(r.p); f.strokeStyle = cor; f.lineWidth = r.l + mais; f.stroke(); }
   f.font = '22px sans-serif'; f.textAlign = 'center';

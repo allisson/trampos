@@ -66,13 +66,41 @@ export function criarTerreno(mapa, raio) {
   t.verde = mapa.foto?.verde;
   for (const p of mapa.patios ?? []) if (p.t === 'vagas') t.poligono(p.p, PATIO);
   for (const v of mapa.verde) t.poligono(v.p, VERDE);
-  for (const a of mapa.agua) t.poligono(a, AGUA);
+  for (const a of [...mapa.agua, ...mapa.canais ?? []]) t.poligono(a, AGUA);
   for (const r of mapa.ruas) {
     if (deCarro(r) && !r.e) t.linha(r.p, r.l / 2 + PASSEIO, CALCADA);
     t.linha(r.p, r.l / 2, RUA);
   }
   for (const p of prediosDe(mapa)) if (!(p.b > 2) && p.t !== 'roof') t.poligono(p.p, SOLIDO);
+  for (const m of mapa.muros ?? []) t.linha(m.p, 0.4, SOLIDO);
   return t;
+}
+
+// Canteiro central: a faixa entre duas pistas de mão única em sentidos opostos. Cada pista faz a metade do seu lado, em pedaços de 4 m.
+export function canteiros(mapa, terreno, max = 12) {
+  const vias = mapa.ruas.filter(r => r.m && !r.r && ['primary', 'secondary', 'tertiary', 'trunk'].includes(r.c)), l = [];
+  const trechos = vias.flatMap(r => Array.from({ length: r.p.length / 2 - 1 }, (_, i) => { const [ax, az, bx, bz] = r.p.slice(i * 2, i * 2 + 4), d = Math.hypot(bx - ax, bz - az) || 1; return { ax, az, d, ux: (bx - ax) / d, uz: (bz - az) / d, meia: r.l / 2 }; }));
+  for (const t of trechos) {
+    const opostos = trechos.filter(o => t.ux * o.ux + t.uz * o.uz < -0.9 && Math.hypot(o.ax + o.ux * o.d / 2 - t.ax - t.ux * t.d / 2, o.az + o.uz * o.d / 2 - t.az - t.uz * t.d / 2) < (t.d + o.d) / 2 + max + 16);
+    if (!opostos.length) continue;
+    // Vão à esquerda de quem dirige, da borda desta pista até a borda da outra
+    const vao = s => {
+      const x = t.ax + t.ux * s, z = t.az + t.uz * s;
+      return Math.min(...opostos.map(o => { // onde a reta que sai para a esquerda, [uz, -ux], encontra o eixo da outra pista
+        const n = t.uz * o.uz + t.ux * o.ux, ex = o.ax - x, ez = o.az - z, k = (ex * o.uz - ez * o.ux) / n, q = (ex * -t.ux - ez * t.uz) / n;
+        return q >= -0.5 && q <= o.d + 0.5 && k > 0 ? k - t.meia - o.meia : Infinity;
+      }));
+    };
+    const partes = Math.ceil(t.d / 4);
+    for (let i = 0; i < partes; i++) {
+      const [a, b] = [i, i + 1].map(k => t.d * k / partes), [ga, gb] = [vao(a), vao(b)];
+      if (![ga, gb].every(g => g > 0.8 && g < max)) continue;
+      const em = (s, f) => [t.ax + t.ux * s + t.uz * f, t.az + t.uz * s - t.ux * f], c = [em(a, t.meia), em(b, t.meia), em(b, t.meia + gb / 2 + 0.05), em(a, t.meia + ga / 2 + 0.05)], meio = em((a + b) / 2, t.meia + (ga + gb) / 4);
+      if ([...c, meio].some(p => terreno.em(...p) & AGUA) || terreno.em(...meio) & (RUA | SOLIDO)) continue;
+      l.push(c);
+    }
+  }
+  return l;
 }
 
 // O que há no chão aberto, em quadrados de `lado` metros: '0' quintal, '1' mato, '2' mata, '3' cimento, '4' terra.
