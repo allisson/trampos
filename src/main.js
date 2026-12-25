@@ -7,12 +7,12 @@ import { ANDAR, caminhoLivre, encostar, podeDescer, podeSubir, desembarque, cheg
 import { PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, raspar } from './veiculos.js';
 import { criarTerreno, preencherLotes, casasDoMapa, prediosDe, RUA, VERDE, AGUA } from './terreno.js';
 import { criarMundo, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
-import { criarMoto, criarCarro, criarCarroDoJogador, criarPessoa, criarJogador, criarBarraca, criarContatos, refletir } from './personagens.js';
+import { criarMoto, criarCarro, criarCarroDoJogador, criarPessoa, criarJogador, CLIENTES, criarBarraca, criarContatos, refletir } from './personagens.js';
 import { texturaTexto } from './texturas.js';
 
 const $ = id => document.getElementById(id);
 const ler = async f => { const r = await fetch(f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json(); };
-const NOMES = ['Dona Lúcia', 'Seu Biu', 'Marina', 'Tio Zé', 'Vovó Zefa', 'João', 'Professora Ana', 'Pedrinho', 'Dona Socorro', 'Rafa'];
+const NOMES = Object.keys(CLIENTES);
 const toque = matchMedia('(pointer: coarse)').matches;
 // O jogador escolhe, e a escolha fica salva. `gira`: a vista acompanha a moto; sem isso, o norte fica sempre em cima, como no GTA 1.
 // `emPe`: distância com a tela em pé; de cima chega mais perto, para a moto não sumir no celular.
@@ -154,7 +154,7 @@ async function jogar(id, cidade, app) {
   ]);
 
   // ---- Trabalhos ----
-  const barraca = criarBarraca(), fila = NOMES.map(() => criarPessoa(sorte, true)), feixe = criarFeixe();
+  const barraca = criarBarraca(), fila = NOMES.map(n => criarPessoa(sorte, true, 28, CLIENTES[n])), feixe = criarFeixe();
   for (const o of [barraca, ...fila, feixe]) { o.visible = false; cena.add(o); }
   const setas = new T.InstancedMesh(formaSeta(), new T.MeshBasicMaterial({ color: '#19c3ae', transparent: true, opacity: 0.9, depthWrite: false }), 40);
   setas.frustumCulled = false; setas.renderOrder = -30; cena.add(setas);

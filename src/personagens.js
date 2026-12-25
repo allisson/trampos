@@ -137,6 +137,20 @@ export function criarPessoa(sorte, acenando = false, longe = 28, jeito) {
 // O jogador a pé, com a mesma roupa e o capacete de quem pilota
 export const criarJogador = () => criarPessoa(() => 0.5, false, 28, { pele: '#a9714b', cabelo: '#1d1512', blusa: '#18a999', calca: '#2f466b', sapato: '#f4f0e6', penteado: 'capacete', baixo: 'calca', cintura: 0.14 });
 
+// Quem pede comida ou corrida. A aparência é fixa, para combinar com o nome.
+export const CLIENTES = {
+  'Dona Lúcia': { pele: '#c68a62', cabelo: '#3a2417', blusa: '#8e5ea2', calca: '#2b3a55', sapato: '#7a4b2f', penteado: 'coque', baixo: 'saia', cintura: 0.15 },
+  'Seu Biu': { pele: '#8d5a3b', cabelo: '#b9b5ae', blusa: '#f6f1e6', calca: '#8a6b4a', sapato: '#7a4b2f', penteado: 'chapeu', baixo: 'calca', barba: true, cintura: 0.16 },
+  'Marina': { pele: '#e0ac85', cabelo: '#5b3a22', blusa: '#17bebb', calca: '#2b3a55', sapato: '#f3efe6', penteado: 'longo', baixo: 'calca', cintura: 0.125 },
+  'Tio Zé': { pele: '#a9714b', cabelo: '#1d1512', blusa: '#e4572e', calca: '#5a6b7b', sapato: '#2a2a2e', penteado: 'curto', baixo: 'calca', barba: true, cintura: 0.16 },
+  'Vovó Zefa': { pele: '#8d5a3b', cabelo: '#d8d5cf', blusa: '#f28aa5', calca: '#5a6b7b', sapato: '#2a2a2e', penteado: 'coque', baixo: 'saia', manga: true, cintura: 0.155 },
+  'João': { pele: '#5f3a26', cabelo: '#0f0d0d', blusa: '#ffc914', calca: '#2b3a55', sapato: '#f3efe6', penteado: 'curto', baixo: 'bermuda', cintura: 0.13 },
+  'Professora Ana': { pele: '#5f3a26', cabelo: '#0f0d0d', blusa: '#2f6fb5', calca: '#30363d', sapato: '#2a2a2e', penteado: 'longo', baixo: 'saia', manga: true, cintura: 0.135 },
+  'Pedrinho': { pele: '#c68a62', cabelo: '#3a2417', blusa: '#76b041', calca: '#2f466b', sapato: '#3d5a80', penteado: 'bone', corDoBone: '#e4572e', baixo: 'bermuda', cintura: 0.125 },
+  'Dona Socorro': { pele: '#a9714b', cabelo: '#1d1512', blusa: '#ffc914', calca: '#8e5ea2', sapato: '#7a4b2f', penteado: 'longo', baixo: 'saia', cintura: 0.16 },
+  'Rafa': { pele: '#e0ac85', cabelo: '#3a2417', blusa: '#e4572e', calca: '#30363d', sapato: '#f3efe6', penteado: 'crespo', baixo: 'calca', cintura: 0.13 },
+};
+
 // ---- Moto ----
 // Capacete fechado, com viseira, na posição da cabeça do piloto
 const capacete = V => [
