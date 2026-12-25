@@ -5,7 +5,7 @@ Uma cidade são três arquivos JSON em `cidades/<id>/`. Nenhum código. O `<id>`
 1. Crie `cidades/<id>/cidade.json`. Copie o de `campina-grande` e troque tudo:
    - `centro`: latitude e longitude do meio da área (no OpenStreetMap, botão direito → "Mostrar endereço").
    - `raio`: metros do centro até a borda, de 300 a 800. Comece com 600.
-   - `inicio` (opcional): onde a motoca começa.
+   - `inicio` (opcional): onde o veículo começa.
    - `comidas`, `lanchonetes`, `falas`: pelo menos 3 de cada, com o jeito da sua cidade.
 2. Gere o mapa: `npm run cidade -- <id>`. O servidor do OpenStreetMap às vezes demora, e o comando tenta de novo sozinho.
 3. Crie `cidades/<id>/marcos.json`. Pode começar com `[]`.
@@ -29,7 +29,7 @@ Uma cidade são três arquivos JSON em `cidades/<id>/`. Nenhum código. O `<id>`
 
 - Medidas em metros. `pos` é o centro da peça: x para o lado, y para cima, z para a frente. `giro` em graus.
 - `tam` por forma: `caixa` [largura, altura, fundo] · `cilindro` [raio do topo, raio da base, altura] · `cone` [raio, altura] · `esfera` [raio x, raio y, raio z] · `anel` [raio, espessura].
-- `solido`: raio em metros em que a motoca não entra.
+- `solido`: raio em metros em que o veículo não entra.
 - `substitui`: ids de prédios de `mapa.json` que o marco substitui.
 
 ## O que não entra

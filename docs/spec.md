@@ -37,7 +37,7 @@ Trampos é um jogo 3D de navegador em que um adulto trabalha com o próprio veí
 | **Marco** | Lugar conhecido da Cidade, representado para ser reconhecido |
 | **Lote inventado** | Casa ou loja fictícia onde o mapa real não tem prédio |
 
-O glossário completo, com os termos a evitar, fica em `GLOSSARY.md`, trazido do protótipo na sessão 1.
+O glossário completo, com os termos a evitar, fica em [GLOSSARY.md](../GLOSSARY.md).
 
 ## 3. Regras do jogo
 
@@ -189,9 +189,9 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 
 | Parte | Situação |
 |---|---|
-| Campina Grande com quatro marcos | pronta no protótipo |
-| Gerador de cidade e testes das cidades | prontos no protótipo |
-| Entrega de moto, estrelas, setas, minimapa, som e toque | prontos no protótipo |
+| Campina Grande com quatro marcos | pronta |
+| Gerador de cidade e testes das cidades | prontos |
+| Entrega de moto, estrelas, setas, minimapa, som e toque | prontos |
 | Dinheiro, bicicleta, carro dirigível, Garagem, Melhorias | a fazer |
 | Corrida, Passageiro e curiosidades | a fazer |
 | Ladeiras | a fazer: hoje a cidade é plana |

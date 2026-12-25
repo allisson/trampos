@@ -9,8 +9,6 @@ Jogo 3D de navegador, para crianças de 6 a 10 anos, sobre trabalhar com o próp
 - `GLOSSARY.md` define os termos. Use-os no código, na tela e nos textos.
 - `docs/adr/` guarda o porquê das decisões difíceis de reverter.
 
-Até a sessão 1 do roteiro ser feita, este repositório só tem documentação: o código, o glossário e os ADRs chegam com ela.
-
 ## Comandos
 
 ```sh

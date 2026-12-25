@@ -273,10 +273,10 @@ function avisar(grande, pequeno, ms = 2600) {
   clearTimeout(sumir); sumir = setTimeout(() => $('aviso').classList.remove('ver'), ms);
 }
 function guardado() {
-  try { const p = JSON.parse(localStorage.getItem('motoca')); if (Number.isFinite(p?.entregas) && Number.isFinite(p?.estrelas)) return p; } catch { /* sem armazenamento: joga sem salvar */ }
+  try { const p = JSON.parse(localStorage.getItem('trampos')); if (Number.isFinite(p?.entregas) && Number.isFinite(p?.estrelas)) return p; } catch { /* sem armazenamento: joga sem salvar */ }
   return { entregas: 0, estrelas: 0 };
 }
-function salvar(p) { try { localStorage.setItem('motoca', JSON.stringify(p)); } catch { /* idem */ } }
+function salvar(p) { try { localStorage.setItem('trampos', JSON.stringify(p)); } catch { /* idem */ } }
 
 function formaSeta() {
   const s = new T.Shape([[0, 1.1], [0.62, 0.1], [0.62, -0.65], [0, 0.35], [-0.62, -0.65], [-0.62, 0.1]].map(p => new T.Vector2(...p)));

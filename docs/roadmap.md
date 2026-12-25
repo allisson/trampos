@@ -22,7 +22,7 @@ Abra uma sessão nova neste repositório e peça:
 
 | # | Sessão | Depende de | Feita |
 |---|---|---|---|
-| 1 | Trazer o protótipo | | ☐ |
+| 1 | Trazer o protótipo | | ☑ |
 | 2 | Dinheiro e progresso salvo | 1 | ☐ |
 | 3 | Bicicleta e vários veículos | 2 | ☐ |
 | 4 | Garagem | 3 | ☐ |
@@ -189,3 +189,5 @@ Ideias sem compromisso. Só entram numa sessão depois de conversadas.
 ## Registro
 
 Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e o que a próxima precisa saber.
+
+- **Sessão 1, 2026-12-25:** protótipo copiado e funcionando. Além do plano, o glossário mudou: Trabalho é cada serviço feito, não o tipo, e entrou o termo Garagem. O placar salvo na chave antiga não migra. O nome `criarMotoca` e "motoca" em comentários ficaram de propósito: a sessão 3 troca quando reescrever esses trechos. Ainda sem teste num celular real.

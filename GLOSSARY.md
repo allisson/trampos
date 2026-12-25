@@ -19,7 +19,7 @@ _Avoid_: Prédio falso, preenchimento
 ## Trabalho
 
 **Trabalho**:
-Um tipo de serviço que o jogador faz com um **Veículo** dele: **Entrega** ou **Corrida**.
+Um serviço que o jogador faz com um **Veículo** dele. Pode ser **Entrega** ou **Corrida**.
 _Avoid_: Missão, emprego
 
 **Entrega**:
@@ -67,3 +67,7 @@ _Avoid_: Montaria, transporte
 **Melhoria**:
 Uma mudança comprada para um **Veículo**: velocidade, espaço ou cor.
 _Avoid_: Upgrade, item, poder
+
+**Garagem**:
+Onde o jogador troca, compra e melhora os **Veículos** dele.
+_Avoid_: Loja, oficina, menu
