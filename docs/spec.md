@@ -211,8 +211,8 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 | Entrega de moto, estrelas, setas, minimapa, som e toque | prontos |
 | Dinheiro, bicicleta, carro dirigível, Garagem, Melhorias | a fazer |
 | Corrida, Passageiro e curiosidades | a fazer |
-| Visual de veículos, pessoas e luz | feito, esperando aprovação |
-| Visual de ruas, casas e árvores | feito, esperando aprovação |
+| Visual de veículos, pessoas e luz | pronto |
+| Visual de ruas, casas e árvores | pronto |
 | Visual dos marcos | a fazer: sessão V3 |
 | Ladeiras | a fazer: hoje a cidade é plana |
 | Publicação | a fazer |
