@@ -18,7 +18,7 @@ async function baixar() {
   const a = R / M_LAT, b = R / M_LON;
   const caixa = `(${LAT - a},${LON - b},${LAT + a},${LON + b})`;
   const chaves = ['highway', 'building', 'natural', 'leisure', 'landuse', 'amenity', 'shop', 'waterway'];
-  const consulta = `[out:json][timeout:60];(${chaves.map(k => `nwr[${k}]${caixa};`).join('')});out geom;`;
+  const consulta = `[out:json][timeout:60];(${chaves.map(k => `nwr[${k}]${caixa};`).join('')}relation[type=restriction]${caixa};);out geom;`;
   const servidores = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
   for (let i = 0; i < 6; i++) {
     try {
@@ -112,10 +112,23 @@ const LARGURA = {
 };
 const COMIDA = new Set(['restaurant', 'cafe', 'fast_food', 'ice_cream', 'food_court']);
 const VERDE = new Set(['park', 'garden', 'grass', 'grassland', 'wood', 'forest', 'recreation_ground', 'village_green', 'meadow', 'scrub', 'dog_park', 'cemetery']);
+const SINAL = { traffic_signals: 'semaforo', stop: 'pare', give_way: 'preferencia' };
+// O que não é asfalto nem concreto. Piso fora desta lista, ou não informado, fica sem o campo.
+const PISO = { sett: 'pedra', cobblestone: 'pedra', unhewn_cobblestone: 'pedra', paving_stones: 'bloco', unpaved: 'terra', dirt: 'terra', earth: 'terra', ground: 'terra', gravel: 'terra', compacted: 'terra', sand: 'terra' };
 const numero = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return n > 0 ? n : 0; };
 
 const mapa = { fonte: '© OpenStreetMap contributors, ODbL 1.0', data: respostas[0].osm3s?.timestamp_osm_base?.slice(0, 10),
-  ruas: [], predios: [], agua: [], verde: [], arvores: [], faixas: [], comidas: [] };
+  ruas: [], predios: [], agua: [], verde: [], arvores: [], faixas: [], comidas: [], sinais: [], proibidas: [], onibus: [] };
+
+// Conversão proibida: o ponto de onde se vem, o cruzamento e o ponto para onde não se vai (`so`: o único para onde se vai).
+// shortcut: só as que passam por um ponto; tratar as que passam por uma via quando uma cidade precisar.
+function proibir(e, t) {
+  const um = papel => (e.members ?? []).find(m => m.role === papel), [de, via, para] = ['from', 'via', 'to'].map(um);
+  if (!t.restriction || via?.type !== 'node' || !de?.geometry || !para?.geometry || !dentro(metros(via))) return;
+  const vizinho = g => { const i = g.findIndex(q => q && q.lat === via.lat && q.lon === via.lon); return i < 0 ? null : g[i + 1] ?? g[i - 1]; };
+  const pontos = [vizinho(de.geometry), via, vizinho(para.geometry)];
+  if (pontos.every(Boolean)) mapa.proibidas.push({ so: t.restriction.startsWith('only') ? 1 : undefined, p: plano(pontos.map(metros)) });
+}
 
 for (const e of elementos.values()) {
   const t = e.tags ?? {};
@@ -123,10 +136,13 @@ for (const e of elementos.values()) {
     const p = metros(e);
     if (!dentro(p)) continue;
     if (t.natural === 'tree') mapa.arvores.push(...plano([p]));
+    else if (SINAL[t.highway]) mapa.sinais.push({ t: SINAL[t.highway], p: plano([p]) });
+    else if (t.highway === 'bus_stop') mapa.onibus.push(...plano([p]));
     else if (t.highway === 'crossing') mapa.faixas.push(...plano([p]));
     else if (COMIDA.has(t.amenity) || t.shop === 'bakery') mapa.comidas.push(...plano([p]));
     continue;
   }
+  if (t.type === 'restriction') { proibir(e, t); continue; }
   if (t.highway && e.type === 'way') {
     const c = t.highway.replace(/_link$/, '');
     if (!LARGURA[c] || t.tunnel === 'yes' || t.area === 'yes') continue;
@@ -135,7 +151,7 @@ for (const e of elementos.values()) {
     const pts = e.geometry.map(metros);
     if (t.oneway === '-1') pts.reverse();
     const m = t.oneway === 'yes' || t.oneway === '-1' || t.junction === 'roundabout' ? 1 : 0;
-    for (const p of cortarLinha(pts)) mapa.ruas.push({ c, n: t.name, l, m, p: plano(p) });
+    for (const p of cortarLinha(pts)) mapa.ruas.push({ c, n: t.name, l, m, v: numero(t.maxspeed) || undefined, f: faixas || undefined, s: PISO[t.surface], r: t.junction === 'roundabout' ? 1 : undefined, p: plano(p) });
     continue;
   }
   const verde = [t.leisure, t.landuse, t.natural].find(v => VERDE.has(v));
@@ -165,4 +181,4 @@ if (construcoes === 'overture') {
 const listas = Object.entries(mapa).map(([k, v]) => `${JSON.stringify(k)}:${Array.isArray(v) && typeof v[0] === 'object'
   ? `[\n${v.map(i => JSON.stringify(i)).join(',\n')}\n]` : JSON.stringify(v)}`);
 await writeFile(new URL('mapa.json', pasta), `{${listas.join(',\n')}}\n`);
-console.log(`${id}: ${mapa.ruas.length} vias, ${mapa.predios.length} prédios, ${mapa.casas?.length ?? 0} casas, ${mapa.arvores.length / 2} árvores, ${mapa.faixas.length / 2} faixas de pedestre, ${mapa.comidas.length / 2} lugares de comida, ${mapa.agua.length} águas`);
+console.log(`${id}: ${mapa.ruas.length} vias, ${mapa.predios.length} prédios, ${mapa.casas?.length ?? 0} casas, ${mapa.arvores.length / 2} árvores, ${mapa.faixas.length / 2} faixas de pedestre, ${mapa.comidas.length / 2} lugares de comida, ${mapa.agua.length} águas, ${mapa.sinais.length} sinais, ${mapa.proibidas.length} conversões proibidas, ${mapa.onibus.length / 2} pontos de ônibus`);

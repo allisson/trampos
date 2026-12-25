@@ -152,7 +152,10 @@ Fica só no aparelho, em `localStorage`, na chave `trampos`, e vale para todas a
 - Retiradas e destinos ficam só onde dá para chegar e sair na mão certa.
 - Andar na contramão ou passar no vermelho é permitido e não tira Dinheiro nem Estrela. Na contramão, depois de cerca de um segundo, uma placa na tela aponta o sentido certo.
 - Rua de mão única tem setas no asfalto e placas. Linha amarela separa mãos opostas, e branca, faixas do mesmo sentido.
-- Os carros do trânsito seguem a mão e a faixa. O movimento é típico, não ao vivo.
+- Os carros do trânsito seguem a mão, a faixa e as conversões proibidas. O movimento é típico, não ao vivo: avenida cheia, rua de bairro calma.
+- Cada carro anda a 70% do limite da via 🎚️, sempre abaixo da velocidade da moto. Rua sem limite no mapa usa o padrão do seu tipo.
+- Semáforos, placas de pare e de preferência ficam onde o OpenStreetMap informa, e os tempos do semáforo são inventados 🎚️: 9 s de verde e 3 s de amarelo. A linha no asfalto tem a cor do sinal, para ele ser visto também do alto.
+- Sem sinal, passa primeiro quem está na rotatória, depois quem vem na rua maior e, entre iguais, quem vem da direita. O jogador não é obrigado a esperar.
 
 ## 4. Cidades
 
@@ -161,7 +164,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 | Arquivo | Conteúdo | Origem |
 |---|---|---|
 | `cidade.json` | nome, UF, centro, raio, comidas, lanchonetes, falas, curiosidades | escrito à mão |
-| `mapa.json` | ruas, prédios, água, verde, árvores, faixas, lugares de comida | gerado do OpenStreetMap |
+| `mapa.json` | ruas (com limite, faixas e piso, quando informados), prédios, água, verde, árvores, faixas de pedestre, lugares de comida, sinais, conversões proibidas, pontos de ônibus | gerado do OpenStreetMap |
 | `marcos.json` | marcos montados com caixa, cilindro, cone, esfera e anel | escrito à mão |
 
 - A área é um quadrado com `raio` de 300 a 1500 m do centro até a borda. O jogo monta em detalhe só as quadras em volta do jogador.

@@ -113,10 +113,10 @@ A referência de nível é a cena inicial do Gêteá São Paulo (`getea.co/sp`):
 
 **Movimento das ruas**
 
-- [ ] Guardar em `mapa.json`, pelo gerador: semáforos, placas de pare e de preferência, velocidade, número de faixas, tipo de piso, conversões proibidas e pontos de ônibus.
-- [ ] Pôr mais carros nas avenidas e poucos nas ruas de bairro, cada um na velocidade da via. Onde o mapa não informar, usar um padrão por tipo de rua.
-- [ ] Fazer os semáforos funcionarem, com os carros parando no vermelho sem travar o cruzamento.
-- [ ] Fazer os carros darem a volta nas rotatórias e a preferência em cruzamento.
+- [x] Guardar em `mapa.json`, pelo gerador: semáforos, placas de pare e de preferência, velocidade, número de faixas, tipo de piso, conversões proibidas e pontos de ônibus.
+- [x] Pôr mais carros nas avenidas e poucos nas ruas de bairro, cada um na velocidade da via. Onde o mapa não informar, usar um padrão por tipo de rua.
+- [x] Fazer os semáforos funcionarem, com os carros parando no vermelho sem travar o cruzamento.
+- [x] Fazer os carros darem a volta nas rotatórias e a preferência em cruzamento.
 
 **Fidelidade do mapa**
 
@@ -283,4 +283,4 @@ Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e 
 - **Sessão V1, 2026-12-25:** pronta no código, medida num Mac e num Galaxy A54 (60 quadros por segundo nos dois, antes e depois). Visual aprovado. Para as próximas: `tubo`, `casca` e `contorno`, em `src/formas.js`, fazem formas lisas; uma tinta pode ser `[cor, aspereza, metal]`; `animar(tempo, velocidade)` move pessoas e rodas; o carro já tem eixos separados, que a sessão 3 pode reaproveitar. Também foi corrigido um defeito do protótipo: pedestres sem lugar para nascer andavam no meio do açude.
 - **Sessão V2, 2026-12-25:** feita antes da sessão 2, a pedido. Medida num Mac M1 e num Galaxy A54, com 60 quadros por segundo nos dois. Visual aprovado. Para as próximas: `src/fachadas.js` decide as aberturas de cada fachada, sem 3D; o que é miúdo some ao longe pela lista `somem`, em `src/mundo.js`; carro estacionado é obstáculo no terreno, e a bicicleta e o carro da sessão 3 precisam passar por ele.
 - **Sessão M1, 2026-12-25:** nasceu de um teste e adiantou parte da sessão 10. O mapa de 1,2 km deu lugar ao de 3 km, com o mesmo `<id>`. Para as próximas: `src/mundo.js` monta as quadras em fatias, dentro do quadro, e uma forma nova precisa entrar por esse caminho; `mapa.casas` guarda as construções reais, e sem ele valem os Lotes inventados; a grade de colisão cobre o mapa todo e precisaria ser dividida para 10 km. Medida num Galaxy A54 por 12 s em cada câmera, perto do Açude Velho, com toques simulados.
-- **Sessão M2, em andamento, 2026-12-25:** a mão das ruas está pronta; faltam o movimento e a fidelidade. Em `src/rotas.js`, `idaEVolta` dá os nós de onde se vai e volta sem contramão, `custo` decide o caminho e `dist` são os metros, e `pistas` diz as faixas de cada rua, para a pintura e para os carros. Ainda sem medida no celular.
+- **Sessão M2, em andamento, 2026-12-25:** a mão e o movimento das ruas estão prontos; falta a fidelidade. Em `src/rotas.js`, `idaEVolta` dá os nós de onde se vai e volta sem contramão, `custo` decide o caminho e `dist` são os metros, e `pistas` diz as faixas de cada rua, para a pintura e para os carros. Em `src/transito.js`, sem 3D, `criarParadas` acha onde se espera em cada cruzamento e por quê, e `andar` move um carro; dá para simular minutos de trânsito num teste. As conversões proibidas valem para os carros, mas as setas do jogador ainda não as evitam. Piso, faixas e pontos de ônibus estão no mapa, mas ainda não aparecem no jogo. Ainda sem medida no celular.

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { criarMalha, deCarro, idaEVolta, caminhosDe, caminhosAte } from '../src/rotas.js';
+import { criarTransito } from '../src/transito.js';
 import { criarTerreno, casasDoMapa, SOLIDO } from '../src/terreno.js';
 import { FORMAS } from '../src/formas.js';
 
@@ -34,6 +35,14 @@ for (const id of indice) test(`cidade ${id}`, async () => {
     assert.ok(Math.abs(ida.dist[b] - ate.dist[a]) < 1e-6);
     for (let n = a; n !== b; n = ate.prox[n]) assert.ok(malha[n].viz.some(v => v.no === ate.prox[n] && v.livre));
   }
+  const naCidade = p => p.every(v => Math.abs(v) <= c.raio + 60); // a conversão proibida guarda pontos vizinhos, que podem passar da borda
+  for (const r of mapa.ruas) assert.ok((r.v === undefined || r.v >= 5 && r.v <= 120) && (r.f === undefined || r.f >= 1 && r.f <= 10) && [undefined, 'pedra', 'bloco', 'terra'].includes(r.s), JSON.stringify(r).slice(0, 120));
+  for (const s of mapa.sinais) assert.ok(['semaforo', 'pare', 'preferencia'].includes(s.t) && s.p.length === 2 && naCidade(s.p));
+  for (const q of mapa.proibidas) assert.ok(q.p.length === 6 && q.p.every(Number.isFinite) && naCidade(q.p.slice(2, 4)));
+  assert.ok(mapa.onibus.length % 2 === 0 && naCidade(mapa.onibus));
+  const { paradas } = criarTransito(malha, mapa);
+  assert.ok(paradas.every(p => Number.isFinite(p.x + p.z + p.s) && deCarro(p.rua)));
+  if (mapa.sinais.some(s => s.t === 'semaforo')) assert.ok(paradas.some(p => p.tipo === 'semaforo'), 'semáforo do mapa não entrou no jogo');
   if (mapa.casas) { // construções reais: ligadas a uma rua que existe e sem tapar nenhuma
     assert.match(mapa.fonte, /Overture/);
     const terreno = criarTerreno(mapa, c.raio), eixo = [], tapados = () => eixo.filter(q => terreno.em(...q) & SOLIDO).length;

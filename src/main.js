@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { criarMalha, caminhosAte, caminhosDe, trajeto, noMaisPerto, deCarro, idaEVolta, rumoCerto, pistas } from './rotas.js';
+import { criarMalha, caminhosAte, caminhosDe, trajeto, noMaisPerto, deCarro, idaEVolta, rumoCerto } from './rotas.js';
+import { criarTransito, corDoSinal } from './transito.js';
 import { estrelas, escolherLugar, sorteio } from './entrega.js';
 import { criarTerreno, preencherLotes, casasDoMapa, RUA, VERDE, AGUA } from './terreno.js';
 import { criarMundo, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
@@ -69,7 +70,8 @@ async function jogar(id, cidade) {
     c.updateMatrixWorld(true); c.traverse(o => { o.matrixAutoUpdate = false; });
     return c;
   };
-  const mundo = criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar });
+  const transito = criarTransito(malha, mapa);
+  const mundo = criarMundo(cena, { paradas: transito.paradas, corDoSinal, render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar });
   refletir(mundo.ceu);
 
   // Ponto na calçada ao lado de um nó da rua
@@ -96,50 +98,53 @@ async function jogar(id, cidade) {
   const eu = { x: malha[partida].x, z: malha[partida].z, h: Math.atan2(malha[viz.no].x - malha[partida].x, malha[viz.no].z - malha[partida].z), v: 0, giro: 0 };
 
   // ---- Trânsito e pedestres ----
-  const andantes = [];
+  const pessoas = [], carros = [];
+  const beirada = a => { const A = malha[a.de], B = malha[a.para], o = (a.via.rua.l / 2 + 1.2) * a.lado; return [-(B.z - A.z) / a.via.d * o, (B.x - A.x) / a.via.d * o]; };
+  // Quem não achar lugar fica longe e tenta de novo a cada quadro, em vez de surgir no centro da cidade
   const nascer = a => {
     for (let i = 0; i < 40; i++) {
-      const no = Math.floor(Math.random() * malha.length), n = malha[no], v = n.viz.find(w => w.livre || a.pe), d = Math.hypot(n.x - eu.x, n.z - eu.z);
-      if (!v || d < (a.pe ? 15 : 60) || d > (a.pe ? 170 : 330)) continue;
-      Object.assign(a, { de: no, para: v.no, via: v, x: n.x, z: n.z, h: Math.atan2(malha[v.no].x - n.x, malha[v.no].z - n.z), v: 0, espera: 0 });
-      const alvo = desvio(a); a.x += alvo[0]; a.z += alvo[1];
+      const no = Math.floor(Math.random() * malha.length), n = malha[no], v = n.viz[0], d = Math.hypot(n.x - eu.x, n.z - eu.z);
+      if (d < 15 || d > 170) continue;
+      Object.assign(a, { de: no, para: v.no, via: v, x: n.x, z: n.z, h: Math.atan2(malha[v.no].x - n.x, malha[v.no].z - n.z), v: 0 });
+      const o = beirada(a); a.x += o[0]; a.z += o[1];
       return;
     }
   };
-  const desvio = a => {
-    const A = malha[a.de], B = malha[a.para];
-    if (a.ruaDaMao !== a.via.rua) { a.ruaDaMao = a.via.rua; a.mao = pistas(a.via.rua).mao; }
-    const o = a.pe ? (a.via.rua.l / 2 + 1.2) * a.lado : a.mao[Math.floor(a.faixa * a.mao.length)];
-    return [-(B.z - A.z) / a.via.d * o, (B.x - A.x) / a.via.d * o];
-  };
-  // Começa longe: quem não achar lugar tenta de novo a cada quadro, em vez de surgir no centro da cidade
-  const novo = (objeto, pe, ritmo) => { cena.add(objeto); const a = { objeto, pe, ritmo, faixa: Math.random(), lado: Math.random() < 0.5 ? 1 : -1, de: 0, para: malha[0].viz[0].no, via: malha[0].viz[0], x: 1e6, z: 0, h: 0, v: 0, espera: 0 }; nascer(a); andantes.push(a); };
-  for (let i = 0; i < (toque ? 14 : 26); i++) novo(criarCarro(sorte, toque ? 22 : 45), false, 6 + sorte() * 3);
-  for (let i = 0; i < (toque ? 18 : 34); i++) novo(criarPessoa(sorte, false, toque ? 14 : 28), true, 1 + sorte() * 0.6);
+  for (let i = 0; i < (toque ? 18 : 36); i++) carros.push({ objeto: criarCarro(sorte, toque ? 22 : 45), ritmo: 0.9 + sorte() * 0.2, faixa: Math.random(), fora: true, x: 1e6, z: 0, h: 0, v: 0 });
+  for (let i = 0; i < (toque ? 18 : 34); i++) pessoas.push({ objeto: criarPessoa(sorte, false, toque ? 14 : 28), pe: true, ritmo: 1 + sorte() * 0.6, lado: Math.random() < 0.5 ? 1 : -1, de: 0, para: malha[0].viz[0].no, via: malha[0].viz[0], x: 1e6, z: 0, h: 0, v: 0 });
+  const andantes = [...carros, ...pessoas];
+  for (const a of andantes) cena.add(a.objeto);
+  for (const a of pessoas) nascer(a);
 
-  function mover(a, dt, t) {
-    if (Math.hypot(a.x - eu.x, a.z - eu.z) > (a.pe ? 200 : 380)) nascer(a);
-    const [ox, oz] = desvio(a), B = malha[a.para], dx = B.x + ox - a.x, dz = B.z + oz - a.z, d = Math.hypot(dx, dz);
-    if (d < (a.pe ? 0.6 : 2.2)) {
-      const saidas = B.viz.filter(v => v.no !== a.de && (a.pe || v.livre));
-      const via = saidas[Math.floor(Math.random() * saidas.length)] ?? B.viz.find(v => a.pe || v.livre);
-      if (!via) return nascer(a);
+  function mostrar(a, t) { a.objeto.position.set(a.x, 0, a.z); a.objeto.rotation.y = a.h; a.objeto.userData.animar(t, a.v); }
+  let cabem = transito.lotacao(eu);
+  function dirigir(dt, t) {
+    if (quadros % 60 === 0) cabem = transito.lotacao(eu); // avenida enche, rua de bairro fica calma
+    let n = 0;
+    for (const a of carros) {
+      if (!a.fora && Math.hypot(a.x - eu.x, a.z - eu.z) > 380) { a.fora = true; a.x = 1e6; }
+      if (!a.fora) { n++; transito.andar(a, dt, t, andantes, eu); }
+      else if (n < cabem) { transito.nascer(a, andantes, eu); if (!a.fora) n++; }
+      a.objeto.visible = !a.fora;
+      if (!a.fora) mostrar(a, t);
+    }
+  }
+  function caminhar(a, dt, t) {
+    if (Math.hypot(a.x - eu.x, a.z - eu.z) > 200) nascer(a);
+    const [ox, oz] = beirada(a), B = malha[a.para], dx = B.x + ox - a.x, dz = B.z + oz - a.z;
+    if (Math.hypot(dx, dz) < 0.6) {
+      const saidas = B.viz.filter(v => v.no !== a.de), via = saidas[Math.floor(Math.random() * saidas.length)] ?? B.viz[0];
       a.de = a.para; a.para = via.no; a.via = via;
       return;
     }
     const alvo = Math.atan2(dx, dz), dif = Math.atan2(Math.sin(alvo - a.h), Math.cos(alvo - a.h));
-    a.h += dif * Math.min(1, dt * (a.pe ? 8 : 4));
-    // Freia para a moto e para o carro da frente; depois de um tempo segue, para não travar cruzamento
-    const sx = Math.sin(a.h), sz = Math.cos(a.h), alcance = a.pe ? 1.6 : 8;
-    const frente = o => { const x = o.x - a.x, z = o.z - a.z, f = x * sx + z * sz; return f > 0 && f < alcance && Math.abs(x * sz - z * sx) < (a.pe ? 0.9 : 1.7); };
-    const parado = frente(eu) || !a.pe && a.espera < 4 && andantes.some(o => o !== a && frente(o) && (o.pe || Math.cos(o.h - a.h) > 0));
-    a.espera = parado ? a.espera + dt : Math.max(0, a.espera - dt * 0.7);
+    a.h += dif * Math.min(1, dt * 8);
+    const sx = Math.sin(a.h), sz = Math.cos(a.h), x = eu.x - a.x, z = eu.z - a.z, f = x * sx + z * sz, parado = f > 0 && f < 1.6 && Math.abs(x * sz - z * sx) < 0.9; // espera a moto sair da frente
     a.v += ((parado ? 0 : a.ritmo * (Math.abs(dif) > 0.6 ? 0.5 : 1)) - a.v) * Math.min(1, dt * (parado ? 6 : 1.5));
     // Anda direto para o alvo quando já está quase alinhado, para não orbitar o nó
     const h = Math.abs(dif) < 0.9 ? alvo : a.h;
     a.x += Math.sin(h) * a.v * dt; a.z += Math.cos(h) * a.v * dt;
-    a.objeto.position.set(a.x, 0, a.z); a.objeto.rotation.y = a.h;
-    a.objeto.userData.animar(t, a.v);
+    mostrar(a, t);
   }
 
   const MAX_VAGAS = 150, vagasPerto = () => [...mundo.quadras.values()].filter(q => q.grupo && Math.hypot(q.x - eu.x, q.z - eu.z) < 260).flatMap(q => q.vagas).slice(0, MAX_VAGAS);
@@ -317,7 +322,8 @@ async function jogar(id, cidade) {
     const dt = Math.min(0.05, (agora - antes) / 1000);
     antes = agora; relogio += dt;
     pilotar(dt);
-    for (const a of andantes) mover(a, dt, relogio);
+    dirigir(dt, relogio);
+    for (const a of pessoas) caminhar(a, dt, relogio);
     filmar(dt); guiar(relogio); conferirMao(dt);
     pedido.pessoa?.userData.animar(relogio, 0);
     pousar();
@@ -331,7 +337,7 @@ async function jogar(id, cidade) {
   mostrarPlacar(); novaEtapa('buscar'); filmar(0);
   mundo.construir(eu, 700); // a rua em volta já aparece pronta; o resto chega durante o jogo
   render.setAnimationLoop(quadro);
-  globalThis.trampos = { eu, cena, pedido, malha, render, camera, tecla, verDe, girar, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
+  globalThis.trampos = { eu, cena, pedido, malha, render, camera, tecla, verDe, girar, carros, transito, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
 }
 
 const um = l => l[Math.floor(Math.random() * l.length)];

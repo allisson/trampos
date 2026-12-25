@@ -1,7 +1,7 @@
 // Monta a cidade em 3D a partir de mapa.json, marcos.json e dos lotes inventados.
 import * as T from 'three';
 import { criarTexturas, texturaAberturas, texturaMarcas, texturaPlacas, texturaPlantas, texturaTexto } from './texturas.js';
-import { peca, barra, juntar, pintar } from './formas.js';
+import { peca, barra, juntar, pintar, tubo } from './formas.js';
 import { sortearEstilo, planejarAndar } from './fachadas.js';
 import { deCarro, pistas } from './rotas.js';
 import { sorteio } from './entrega.js';
@@ -55,7 +55,7 @@ function gastar(mat, forca) {
   return mat;
 }
 
-export function criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar }) {
+export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar }) {
   const tex = criarTexturas(), mats = {}, perto = toque ? 95 : 150;
   for (const [k, map] of Object.entries(tex)) mats[k] = new T.MeshLambertMaterial({ map, vertexColors: true });
   for (const [k, b] of [['telha', 4], ['casaAndar', 2], ['apto', 2]]) { mats[k].bumpMap = tex[k]; mats[k].bumpScale = b; }
@@ -187,7 +187,7 @@ export function criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, p
   const escondidos = new Set(marcos.flatMap(m => m.substitui ?? [])), cruzes = malha.filter(n => n.viz.length > 2), quadras = new Map();
   const quadra = (x, z) => {
     const i = Math.floor(x / QUADRA), j = Math.floor(z / QUADRA), k = `${i},${j}`;
-    if (!quadras.has(k)) quadras.set(k, { i, j, x: (i + 0.5) * QUADRA, z: (j + 0.5) * QUADRA, ruas: [], predios: [], casas: [], arvores: [], faixas: [], vagas: [] });
+    if (!quadras.has(k)) quadras.set(k, { i, j, x: (i + 0.5) * QUADRA, z: (j + 0.5) * QUADRA, ruas: [], predios: [], casas: [], arvores: [], faixas: [], vagas: [], paradas: [] });
     return quadras.get(k);
   };
   const trechos = mapa.ruas.flatMap((r, i) => repartir({ ...r, lado: i % 2 ? 1 : -1 }));
@@ -200,6 +200,9 @@ export function criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, p
   }
   for (const p of mapa.predios) if (!escondidos.has(p.id)) quadra(p.p[0], p.p[1]).predios.push(p);
   for (const c of casas) quadra(...c.porta).casas.push(c);
+  const pintadas = paradas.filter(p => PINTADAS.has(p.tipo));
+  for (const p of pintadas) quadra(p.x, p.z).paradas.push(p);
+  const acender = criarLuzes(cena, pintadas, corDoSinal, terreno);
   for (const [x, z] of pares(mapa.arvores)) quadra(x, z).arvores.push(x, z);
   const matLonge = new T.MeshLambertMaterial({ vertexColors: true }), matRuaLonge = matLonge.clone();
   matRuaLonge.depthWrite = false;
@@ -254,7 +257,7 @@ export function criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, p
   horizonte(cena, raio, mats, sorte);
   cena.add(criarCeu());
   return { lugares, ceu: new T.PMREMGenerator(render).fromCubemap(reflexo).texture, quadras, construir, animar: (t, eu) => {
-    tempo.value = t;
+    tempo.value = t; acender(t);
     for (const q of quadras.values()) if (q.grupo) for (const { o, x, z, ate } of q.somem) o.visible = Math.hypot(x - eu.x, z - eu.z) < ate;
   } };
 }
@@ -360,11 +363,50 @@ function pintarFaixas(branca, amarela, mapa, malha) {
       branca.quad(q(-1.9, -0.11), q(0.4, -0.11), q(0.4, 0.11), q(-1.9, 0.11)); branca.tri(q(0.3, -0.42), q(1.9, 0), q(0.3, 0.42));
     }
   }
+  for (const p of mapa.paradas) if (p.tipo !== 'semaforo') { const { x, z, larg } = linhaDe(p); risco(branca, x, z, p.cz, -p.cx, larg, 0.4); }
   for (const [x, z] of pares(mapa.faixas)) {
     let m = null, d = 6;
     for (const s of segmentos) { const t = Math.max(0, Math.min(s.l, (x - s.ax) * s.ux + (z - s.az) * s.uz)), k = Math.hypot(s.ax + s.ux * t - x, s.az + s.uz * t - z); if (k < d) { d = k; m = { ...s, x: s.ax + s.ux * t, z: s.az + s.uz * t }; } }
     if (m) for (let o = -m.r.l / 2 + 0.6; o < m.r.l / 2 - 0.2; o += 0.95) risco(branca, m.x - m.uz * o, m.z + m.ux * o, m.ux, m.uz, 3, 0.48);
   }
+}
+
+const PINTADAS = new Set(['semaforo', 'pare', 'preferencia']);
+// Meio e largura da linha de retenção: a rua toda na mão única, a metade da direita na mão dupla
+function linhaDe({ x, z, cx, cz, rua: { l, m } }) {
+  const o = m ? 0 : l / 4;
+  return { x: x - cz * o, z: z + cx * o, larg: (m ? l : l / 2) - 0.8 };
+}
+// Poste na calçada da direita, ou na da esquerda quando ela não existe. `g` vira a frente para quem chega.
+function posteDe({ x, z, cx, cz, rua }, terreno) {
+  for (const s of [1, -1]) for (const mais of [0.6, 1.1]) {
+    const o = (rua.l / 2 + mais) * s, px = x - cz * o, pz = z + cx * o;
+    if (!(terreno.em(px, pz) & (RUA | SOLIDO | AGUA))) return { x: px, z: pz, g: Math.atan2(-cx, -cz), lado: s };
+  }
+  return null;
+}
+const LUZES = { vermelho: ['#ff2a1c', 0], amarelo: ['#ffc21a', 1], verde: ['#22e06a', 2] };
+const FOCO = 0.34; // distância entre as luzes do semáforo
+// Luz acesa de cada semáforo e linha de retenção da mesma cor, que é o que se vê do alto. "PARE" vai escrito no chão e na placa.
+function criarLuzes(cena, paradas, corDoSinal, terreno) {
+  const sinais = paradas.filter(p => p.tipo === 'semaforo'), pares = paradas.filter(p => p.tipo === 'pare'), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Vector3(), v = new T.Vector3();
+  const varios = (geo, mat, n, ordem) => { const o = new T.InstancedMesh(geo, mat, n); o.frustumCulled = false; o.renderOrder = ordem; if (n) cena.add(o); return o; };
+  const lampada = juntar([[-2.7, 5.45], [0, 3.35]].map(([x, y]) => peca('esfera', [0.13, 0.13, 0.07], [x, y, 0.16], '#ffffff')));
+  const luz = varios(lampada, new T.MeshBasicMaterial(), sinais.length, 0), linha = varios(new T.PlaneGeometry(1, 0.7).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false }), sinais.length, -37);
+  const branco = new T.MeshLambertMaterial({ map: texturaTexto('PARE', 256, 128, '#e9e7dc'), transparent: true, depthWrite: false });
+  const texto = varios(new T.PlaneGeometry(2.6, 2).rotateX(-Math.PI / 2), branco, pares.length, -37), naPlaca = varios(new T.PlaneGeometry(0.58, 0.3).translate(0, 2.45, 0.05), branco, pares.length, 0);
+  const por = (o, i, x, y, z, g, larg = 1) => o.setMatrixAt(i, m.compose(v.set(x, y, z), q.setFromAxisAngle(T.Object3D.DEFAULT_UP, g), e.set(larg, 1, 1)));
+  pares.forEach((p, i) => { const l = linhaDe(p), b = posteDe(p, terreno); if (b) por(naPlaca, i, b.x, 0, b.z, b.g); else naPlaca.setMatrixAt(i, m.makeScale(0, 0, 0)); por(texto, i, l.x - p.cx * 2.2, 0, l.z - p.cz * 2.2, Math.atan2(-p.cx, -p.cz)); });
+  const postes = sinais.map(p => posteDe(p, terreno)), antes = sinais.map((p, i) => { const l = linhaDe(p); por(linha, i, l.x, 0, l.z, Math.atan2(-p.cx, -p.cz), l.larg); });
+  return t => sinais.forEach((p, i) => {
+    const cor = corDoSinal(p, t);
+    if (cor === antes[i]) return;
+    antes[i] = cor;
+    const [hex, k] = LUZES[cor], b = postes[i];
+    luz.setColorAt(i, _c.set(hex)); linha.setColorAt(i, _c);
+    if (b) por(luz, i, b.x, -k * FOCO, b.z, b.g, b.lado); else luz.setMatrixAt(i, m.makeScale(0, 0, 0));
+    luz.instanceMatrix.needsUpdate = luz.instanceColor.needsUpdate = linha.instanceColor.needsUpdate = true;
+  });
 }
 
 // Direção para o lado da rua no ponto i, esticada na quina para as tiras não quebrarem na curva.
@@ -690,6 +732,10 @@ function plantar(cena, mapa, { modelos, folhas, agua }, terreno, sorte, lugares)
 function modelosDeMoveis() {
   const CONCRETO = '#a5a39c', FERRO = '#4a5054', MADEIRA = '#8a5f3c';
   const fustes = [barra([0, 0, 0], [0, 8.4, 0], 0.16, CONCRETO, 0.1), peca('caixa', [1.9, 0.12, 0.1], [0, 7.9, 0.1], '#7d6a55'), ...[-0.85, 0.35, 0.85].map(x => peca('cilindro', [0.04, 0.05, 0.16], [x, 8.03, 0.1], '#c9c4b8')), peca('caixa', [0.2, 0.3, 0.12], [0, 3.1, 0.18], '#8f9499')].map((g, i) => i && i < 5 ? g.rotateY(Math.PI / 2) : g);
+  // Chapa de placa com `n` lados: 8 no "pare", 3 (de ponta para baixo) na preferência
+  const chapa = (n, r, z, hex) => tubo([[0, 0, 0, r], [0, 0, z, r]], hex, n).rotateZ(n === 8 ? Math.PI / 8 : -Math.PI / 2).translate(0, 2.45, 0);
+  const cabeca = (x, y) => [peca('caixa', [0.4, 1.16, 0.22], [x, y - FOCO, 0.03], '#1f2224'), ...[0, 1, 2].map(k => peca('esfera', [0.12, 0.12, 0.05], [x, y - k * FOCO, 0.14], '#3a3f42'))];
+  const semaforo = s => juntar([barra([0, 0, 0], [0, 5.7, 0], 0.09, '#6e7578', 0.07), barra([0, 5.6, 0], [-2.7 * s, 5.75, 0], 0.05, '#6e7578'), ...cabeca(-2.7 * s, 5.45), ...cabeca(0, 3.35)]);
   const luminaria = [barra([0, 6.6, 0], [0, 7.2, 1.7], 0.04, '#8b8f92'), peca('caixa', [0.24, 0.09, 0.6], [0, 7.22, 1.9], '#dfe2e2')];
   const transformador = [peca('cilindro', [0.28, 0.28, 0.8], [0, 6.9, 0.45], '#8d9598'), ...[-0.12, 0.12].map(x => peca('cilindro', [0.03, 0.04, 0.2], [x, 7.4, 0.45], '#6b4a35'))];
   return { mat: new T.MeshLambertMaterial({ vertexColors: true }), matFio: new T.LineBasicMaterial({ color: '#24262a', transparent: true, opacity: 0.75 }), modelos: {
@@ -701,6 +747,9 @@ function modelosDeMoveis() {
     placa: juntar([barra([0, 0, 0], [0, 2.5, 0], 0.03, '#9aa0a3'), peca('caixa', [0.62, 0.62, 0.025], [0, 2.45, 0.03], '#26282a', [0, 0, 45]), peca('caixa', [0.57, 0.57, 0.03], [0, 2.45, 0.035], '#f0b92c', [0, 0, 45]), peca('esfera', [0.05, 0.05, 0.01], [0, 2.62, 0.052], '#1d1e20'), barra([0, 2.56, 0.052], [0, 2.42, 0.052], 0.03, '#1d1e20'), barra([0, 2.43, 0.052], [-0.1, 2.28, 0.052], 0.02, '#1d1e20'), barra([0, 2.43, 0.052], [0.1, 2.28, 0.052], 0.02, '#1d1e20')]),
     // Sentido da rua: círculo branco de borda vermelha com seta preta
     maoUnica: juntar([barra([0, 0, 0], [0, 2.7, 0], 0.03, '#9aa0a3'), peca('cilindro', [0.36, 0.36, 0.025], [0, 2.45, 0.03], '#c22a24', [90, 0, 0]), peca('cilindro', [0.29, 0.29, 0.03], [0, 2.45, 0.035], '#f6f5f0', [90, 0, 0]), peca('caixa', [0.26, 0.07, 0.012], [0.06, 2.45, 0.055], '#1d1e20'), peca('cone', [0.11, 0.17], [-0.13, 2.45, 0.05], '#1d1e20', [0, 0, 90])]),
+    semaforo: semaforo(1), semaforoEsquerdo: semaforo(-1),
+    pare: juntar([barra([0, 0, 0], [0, 2.7, 0], 0.03, '#9aa0a3'), chapa(8, 0.4, 0.03, '#f6f5f0'), chapa(8, 0.35, 0.04, '#c22a24')]),
+    preferencia: juntar([barra([0, 0, 0], [0, 2.7, 0], 0.03, '#9aa0a3'), chapa(3, 0.46, 0.03, '#c22a24'), chapa(3, 0.29, 0.04, '#f6f5f0')]),
     caixaDagua: juntar([peca('cilindro', [0.62, 0.52, 0.85], [0, 0.62, 0], '#3f78a8'), peca('cilindro', [0.2, 0.66, 0.16], [0, 1.12, 0], '#356a96'), peca('caixa', [1.2, 0.2, 1.2], [0, 0.1, 0], '#a9a298'), barra([1.1, 0, 0.3], [1.1, 2.2, 0.3], 0.02, '#9aa0a3'), ...[0, 1, 2, 3].map(i => barra([0.75 + i * 0.05, 1.9 + i * 0.08, 0.3], [1.45 - i * 0.05, 1.9 + i * 0.08, 0.3], 0.012, '#9aa0a3'))]),
   } };
 }
@@ -739,12 +788,13 @@ function mobiliar({ cena, mapa, moveis: { mat, matFio, modelos }, terreno, malha
       por[tipo].push({ x: px, z: pz, g: Math.atan2(-uz * -k, ux * -k) + (tipo === 'orelhao' || tipo === 'banco' ? Math.PI : 0) });
     }
   }
+  for (const p of mapa.paradas) { const b = posteDe(p, terreno); if (b) por[p.tipo === 'semaforo' && b.lado < 0 ? 'semaforoEsquerdo' : p.tipo].push(b); }
   // Placa de pedestre em cada faixa, na calçada mais próxima
   for (const [x, z] of faixas) for (let d = 3; d < 9; d += 0.5) {
     const i = [0, 1, 2, 3, 4, 5, 6, 7].find(i => terreno.em(x + Math.cos(i * 0.785) * d, z + Math.sin(i * 0.785) * d) === CALCADA);
     if (i !== undefined) { por.placa.push({ x: x + Math.cos(i * 0.785) * d, z: z + Math.sin(i * 0.785) * d, g: Math.round(sorte() * 4) * Math.PI / 2 }); break; }
   }
-  for (const [k, l] of Object.entries(por)) if (l.length) espalhar(cena, modelos[k], l, mat, k.startsWith('poste') ? null : somem, perto);
+  for (const [k, l] of Object.entries(por)) if (l.length) espalhar(cena, modelos[k], l, mat, /^(poste|semaforo)/.test(k) ? null : somem, perto);
   if (fios.length) cena.add(new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(fios, 3)), matFio));
 }
 
