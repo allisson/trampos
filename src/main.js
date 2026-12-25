@@ -60,7 +60,7 @@ async function jogar(id, cidade) {
   addEventListener('resize', medir); medir();
 
   const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio), casas = mapa.casas ? casasDoMapa(mapa, terreno) : preencherLotes(mapa, terreno, sorte);
-  $('credito').textContent = mapa.casas ? '© OpenStreetMap, Overture Maps, Google, Microsoft' : '© OpenStreetMap';
+  $('credito').textContent = `© OpenStreetMap${mapa.casas ? ', Overture Maps, Google, Microsoft' : ''}${mapa.chao ? ', ESA WorldCover' : ''}`;
   // Carros estacionados: parados, sem conta a refazer por quadro
   const vazio = new T.Object3D();
   const estacionar = v => {
@@ -384,6 +384,7 @@ function criarMiniMapa(mapa, casas, raio, lugares) {
   const caminho = p => { f.beginPath(); for (let i = 0; i < p.length; i += 2) f.lineTo(p[i], p[i + 1]); };
   const cheio = (p, c) => { caminho(p); f.fillStyle = c; f.fill(); };
   for (const v of mapa.verde) cheio(v.p, v.t === 'quadra' ? '#dba06d' : '#a9cf83');
+  for (const p of mapa.patios ?? []) if (p.t === 'vagas') cheio(p.p, '#d6d0c5');
   for (const a of mapa.agua) cheio(a, '#5fb7dc');
   for (const c of [...casas, ...mapa.predios]) cheio(c.p, '#cfc0a6');
   for (const [cor, mais] of [['#b8a88c', 2], ['#ffffff', 0]]) for (const r of mapa.ruas) if (deCarro(r)) { caminho(r.p); f.strokeStyle = cor; f.lineWidth = r.l + mais; f.stroke(); }

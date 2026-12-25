@@ -2,6 +2,7 @@
 // Uso: npm run cidade -- <id> [respostas-overpass.json ...]
 import { readFile, writeFile } from 'node:fs/promises';
 import { acrescentar } from './overture.mjs';
+import { cobertura } from './worldcover.mjs';
 
 const [id, ...arquivos] = process.argv.slice(2);
 if (!/^[a-z0-9-]+$/.test(id ?? '')) {
@@ -9,7 +10,7 @@ if (!/^[a-z0-9-]+$/.test(id ?? '')) {
   process.exit(1);
 }
 const pasta = new URL(`../cidades/${id}/`, import.meta.url);
-const { centro: [LAT, LON], raio: R, construcoes } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
+const { centro: [LAT, LON], raio: R, construcoes, cobertura: solo } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
 const M_LAT = 110574, M_LON = 111320 * Math.cos(LAT * Math.PI / 180);
 const arred = v => Math.round(v * 10) / 10;
 const metros = g => [(g.lon - LON) * M_LON, -(g.lat - LAT) * M_LAT];
@@ -115,10 +116,16 @@ const VERDE = new Set(['park', 'garden', 'grass', 'grassland', 'wood', 'forest',
 const SINAL = { traffic_signals: 'semaforo', stop: 'pare', give_way: 'preferencia' };
 // O que não é asfalto nem concreto. Piso fora desta lista, ou não informado, fica sem o campo.
 const PISO = { sett: 'pedra', cobblestone: 'pedra', unhewn_cobblestone: 'pedra', paving_stones: 'bloco', unpaved: 'terra', dirt: 'terra', earth: 'terra', ground: 'terra', gravel: 'terra', compacted: 'terra', sand: 'terra' };
+// Áreas abertas com uso conhecido. Estacionamento é asfalto com vagas; as outras têm piso de cimento, menos a obra.
+const PATIO_DE = { parking: 'vagas', construction: 'terra', ...Object.fromEntries(['school', 'college', 'university', 'hospital', 'bus_station', 'fuel', 'marketplace', 'place_of_worship', 'courthouse', 'police', 'prison', 'fire_station', 'sports_centre', 'stadium', 'industrial', 'commercial', 'retail', 'hotel'].map(k => [k, 'cimento'])) };
+// Nome de cor vira tinta de parede de verdade: o vermelho puro do computador não existe em prédio
+const TINTA = { white: '#f2f0ea', black: '#3b3c40', grey: '#9a9c9d', gray: '#9a9c9d', red: '#b0453a', brown: '#94694a', blue: '#3f6fa3', yellow: '#e3bf4d', orange: '#d08542', green: '#6f9a68', beige: '#e4d6b8', pink: '#e0a9ad' };
+const COBERTURA = { roof_tiles: '#a5512f', eternit: '#a3a39d', metal_sheet: '#aab1b5', metal: '#aab1b5' };
+const cor = v => TINTA[v] ?? (/^#[0-9a-f]{6}$/i.test(v ?? '') ? v.toLowerCase() : undefined);
 const numero = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return n > 0 ? n : 0; };
 
 const mapa = { fonte: '© OpenStreetMap contributors, ODbL 1.0', data: respostas[0].osm3s?.timestamp_osm_base?.slice(0, 10),
-  ruas: [], predios: [], agua: [], verde: [], arvores: [], faixas: [], comidas: [], sinais: [], proibidas: [], onibus: [] };
+  ruas: [], predios: [], agua: [], verde: [], patios: [], arvores: [], faixas: [], comidas: [], sinais: [], proibidas: [], onibus: [] };
 
 // Conversão proibida: o ponto de onde se vem, o cruzamento e o ponto para onde não se vai (`so`: o único para onde se vai).
 // shortcut: só as que passam por um ponto; tratar as que passam por uma via quando uma cidade precisar.
@@ -151,24 +158,25 @@ for (const e of elementos.values()) {
     const pts = e.geometry.map(metros);
     if (t.oneway === '-1') pts.reverse();
     const m = t.oneway === 'yes' || t.oneway === '-1' || t.junction === 'roundabout' ? 1 : 0;
-    for (const p of cortarLinha(pts)) mapa.ruas.push({ c, n: t.name, l, m, v: numero(t.maxspeed) || undefined, f: faixas || undefined, s: PISO[t.surface], r: t.junction === 'roundabout' ? 1 : undefined, p: plano(p) });
+    for (const p of cortarLinha(pts)) mapa.ruas.push({ c, n: t.name, l, m, v: numero(t.maxspeed) || undefined, f: faixas || undefined, s: PISO[t.surface], r: t.junction === 'roundabout' ? 1 : undefined, e: t.service === 'parking_aisle' ? 1 : undefined, p: plano(p) });
     continue;
   }
   const verde = [t.leisure, t.landuse, t.natural].find(v => VERDE.has(v));
   const agua = t.natural === 'water' || t.landuse === 'reservoir' || t.waterway === 'riverbank';
   const comida = COMIDA.has(t.amenity) || t.shop === 'bakery';
-  if (!t.building && !verde && !agua && !comida && t.leisure !== 'pitch') continue;
+  const patio = ['multi-storey', 'underground', 'street_side', 'lane'].includes(t.parking) ? undefined : [t.amenity, t.landuse, t.leisure, t.tourism].map(v => PATIO_DE[v]).find(Boolean);
+  if (!t.building && !verde && !agua && !comida && !patio && t.leisure !== 'pitch') continue;
   for (const anel of contornos(e)) {
     const meio = [0, 1].map(k => anel.reduce((s, p) => s + p[k], 0) / anel.length);
     if (comida && dentro(meio)) mapa.comidas.push(...plano([meio]));
     if (t.building && t.building !== 'no') {
       if (!anel.every(dentro)) continue;
       mapa.predios.push({ id: e.id, t: t.building, p: plano(anel),
-        h: numero(t.height) || numero(t['building:levels']) * 3.1 || undefined, b: numero(t.min_height) || undefined });
-    } else if (agua || verde || t.leisure === 'pitch') {
+        h: numero(t.height) || numero(t['building:levels']) * 3.1 || undefined, b: numero(t.min_height) || undefined, cor: cor(t['building:colour']), topo: cor(t['roof:colour']) ?? COBERTURA[t['roof:material']] });
+    } else if (agua || verde || patio || t.leisure === 'pitch') {
       const p = plano(cortarPoligono(anel));
       if (p.length < 6) continue;
-      if (agua) mapa.agua.push(p); else mapa.verde.push({ t: verde ? 'grama' : 'quadra', p });
+      if (agua) mapa.agua.push(p); else if (patio) mapa.patios.push({ t: patio, p }); else mapa.verde.push({ t: verde ? 'grama' : 'quadra', p });
     }
   }
 }
@@ -177,8 +185,13 @@ if (construcoes === 'overture') {
   await acrescentar(mapa, [LAT, LON], R, ([lat, lon]) => metros({ lat, lon }));
   mapa.fonte = '© OpenStreetMap contributors, Overture Maps Foundation (Google, Microsoft), ODbL 1.0';
 }
+// O satélite fica puro, numa camada só dele: a licença (CC BY) é outra. O jogo o mistura com os pátios ao abrir.
+if (solo === 'worldcover') {
+  mapa.chao = { lado: 10, linhas: await cobertura(R, 10, (x, z) => [LAT - z / M_LAT, LON + x / M_LON]) };
+  mapa.fonte += '; chao: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0';
+}
 
 const listas = Object.entries(mapa).map(([k, v]) => `${JSON.stringify(k)}:${Array.isArray(v) && typeof v[0] === 'object'
   ? `[\n${v.map(i => JSON.stringify(i)).join(',\n')}\n]` : JSON.stringify(v)}`);
 await writeFile(new URL('mapa.json', pasta), `{${listas.join(',\n')}}\n`);
-console.log(`${id}: ${mapa.ruas.length} vias, ${mapa.predios.length} prédios, ${mapa.casas?.length ?? 0} casas, ${mapa.arvores.length / 2} árvores, ${mapa.faixas.length / 2} faixas de pedestre, ${mapa.comidas.length / 2} lugares de comida, ${mapa.agua.length} águas, ${mapa.sinais.length} sinais, ${mapa.proibidas.length} conversões proibidas, ${mapa.onibus.length / 2} pontos de ônibus`);
+console.log(`${id}: ${mapa.ruas.length} vias, ${mapa.predios.length} prédios, ${mapa.casas?.length ?? 0} casas, ${mapa.arvores.length / 2} árvores, ${mapa.faixas.length / 2} faixas de pedestre, ${mapa.comidas.length / 2} lugares de comida, ${mapa.agua.length} águas, ${mapa.sinais.length} sinais, ${mapa.proibidas.length} conversões proibidas, ${mapa.onibus.length / 2} pontos de ônibus, ${mapa.patios.length} pátios, ${mapa.predios.filter(p => p.cor).length} prédios com cor`);

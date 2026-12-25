@@ -14,7 +14,7 @@ Jogo 3D de navegador, para crianças de 6 a 10 anos, sobre trabalhar com o próp
 ```sh
 npm start                # abre o jogo em http://localhost:8000
 npm test                 # regras do jogo e validação de todas as cidades
-npm run cidade -- <id>   # gera cidades/<id>/mapa.json a partir do OpenStreetMap e da Overture
+npm run cidade -- <id>   # gera cidades/<id>/mapa.json a partir do OpenStreetMap, da Overture e da ESA WorldCover
 ```
 
 Não há `npm install`, build ou linter.
@@ -40,7 +40,7 @@ Não há `npm install`, build ou linter.
 - **Não edite `mapa.json` à mão.** Corrija o gerador ou o OpenStreetMap e gere de novo.
 - **Não copie nada do Gêteá:** código, arte, vozes ou nome. Ele é só referência de clima.
 - **Não invente fatos sobre uma cidade.** Curiosidade precisa de fonte conferida, e marco precisa de foto de referência.
-- **Mantenha o crédito ao OpenStreetMap** visível no jogo, e à Overture, ao Google e à Microsoft quando o mapa usa construções da Overture.
+- **Mantenha o crédito ao OpenStreetMap** visível no jogo, e à Overture, ao Google e à Microsoft quando o mapa usa construções da Overture. Vale o mesmo para a ESA WorldCover, quando o mapa usa o chão visto por satélite.
 - **Não copie mapa ou foto do Google Maps nem da Esri.** As licenças não permitem. Dado novo de mapa só entra com a licença conferida.
 
 ## Código

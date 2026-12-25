@@ -5,6 +5,7 @@
   "centro": [-7.22536, -35.88059],
   "raio": 1500,
   "construcoes": "overture",
+  "cobertura": "worldcover",
   "comidas": [
     { "nome": "Cuscuz com queijo coalho", "emoji": "🧀" },
     { "nome": "Tapioca de coco", "emoji": "🥥" },

@@ -37,6 +37,13 @@ for (const id of indice) test(`cidade ${id}`, async () => {
   }
   const naCidade = p => p.every(v => Math.abs(v) <= c.raio + 60); // a conversão proibida guarda pontos vizinhos, que podem passar da borda
   for (const r of mapa.ruas) assert.ok((r.v === undefined || r.v >= 5 && r.v <= 120) && (r.f === undefined || r.f >= 1 && r.f <= 10) && [undefined, 'pedra', 'bloco', 'terra'].includes(r.s), JSON.stringify(r).slice(0, 120));
+  for (const p of mapa.predios) for (const v of [p.cor, p.topo]) assert.ok(v === undefined || /^#[0-9a-f]{6}$/.test(v), 'cor de prédio');
+  for (const { t, p } of mapa.patios ?? []) assert.ok(['vagas', 'cimento', 'terra'].includes(t) && p.length >= 6 && naCidade(p), 'pátio');
+  if (mapa.chao) {
+    assert.match(mapa.fonte, /ESA WorldCover/);
+    const n = c.raio * 2 / mapa.chao.lado;
+    assert.ok(mapa.chao.linhas.length === n && mapa.chao.linhas.every(l => l.length === n && /^[0-4]+$/.test(l)), 'chão');
+  }
   for (const s of mapa.sinais) assert.ok(['semaforo', 'pare', 'preferencia'].includes(s.t) && s.p.length === 2 && naCidade(s.p));
   for (const q of mapa.proibidas) assert.ok(q.p.length === 6 && q.p.every(Number.isFinite) && naCidade(q.p.slice(2, 4)));
   assert.ok(mapa.onibus.length % 2 === 0 && naCidade(mapa.onibus));

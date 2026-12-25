@@ -164,15 +164,16 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 | Arquivo | Conteúdo | Origem |
 |---|---|---|
 | `cidade.json` | nome, UF, centro, raio, comidas, lanchonetes, falas, curiosidades | escrito à mão |
-| `mapa.json` | ruas (com limite, faixas e piso, quando informados), prédios, água, verde, árvores, faixas de pedestre, lugares de comida, sinais, conversões proibidas, pontos de ônibus | gerado do OpenStreetMap |
+| `mapa.json` | ruas (com limite, faixas e piso, quando informados), prédios, água, verde, árvores, faixas de pedestre, lugares de comida, sinais, conversões proibidas, pontos de ônibus, pátios e, se a cidade quiser, o chão visto por satélite | gerado do OpenStreetMap |
 | `marcos.json` | marcos montados com caixa, cilindro, cone, esfera e anel | escrito à mão |
 
 - A área é um quadrado com `raio` de 300 a 1500 m do centro até a borda. O jogo monta em detalhe só as quadras em volta do jogador.
 - Com `"construcoes": "overture"` em `cidade.json`, o gerador acrescenta as construções da Overture Maps, que reúne contornos do OpenStreetMap, do Google e da Microsoft. Posição e contorno são reais; fachada, telhado e quase todas as alturas são inventados.
-- Os mapas são gerados antes e publicados prontos. O jogo não consulta o OpenStreetMap nem a Overture.
+- Com `"cobertura": "worldcover"`, o gerador acrescenta o chão visto por satélite pela ESA WorldCover, em quadrados de 10 m: mato, mata e terra. É de 2021, e fica numa camada separada, porque a licença é outra (CC BY 4.0).
+- Os mapas são gerados antes e publicados prontos. O jogo não consulta o OpenStreetMap, a Overture nem a ESA.
 - Sem construções da Overture, o jogo cria Lotes inventados onde faltam prédios, iguais em todos os aparelhos.
 - As regras e os controles são os mesmos em todas as cidades.
-- O crédito ao OpenStreetMap, e à Overture, ao Google e à Microsoft quando usados, aparece na tela, e os mapas seguem a licença ODbL 1.0.
+- O crédito ao OpenStreetMap, e à Overture, ao Google, à Microsoft e à ESA WorldCover quando usados, aparece na tela. Os mapas seguem a licença ODbL 1.0, menos a camada de satélite.
 
 Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 

@@ -5,7 +5,7 @@ import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { casca, tubo, contorno } from '../src/formas.js';
-import { Terreno, criarTerreno, preencherLotes, SOLIDO, RUA, AGUA } from '../src/terreno.js';
+import { Terreno, criarTerreno, preencherLotes, chaoAberto, criarVagas, SOLIDO, RUA, AGUA, PATIO } from '../src/terreno.js';
 
 const rua = (p, extra) => ({ c: 'residential', l: 7, m: 0, p, ...extra });
 
@@ -130,6 +130,28 @@ test('lotes inventados não invadem rua, água nem prédio real', () => {
   const so = new Terreno(100);
   for (const c of casas) so.poligono(c.p, SOLIDO);
   so.cel.forEach((v, i) => { if (v) assert.equal(antes.cel[i] & (RUA | AGUA | SOLIDO), 0); });
+});
+
+test('chão aberto: o mato do satélite fica, o uso do lugar cobre o resto, e a obra vale mais que os dois', () => {
+  const quadrado = (x, z, l) => [x, z, x + l, z, x + l, z + l, x, z + l], chao = { lado: 10, linhas: ['0100', '0000', '0000', '0002'] };
+  const patios = [{ t: 'cimento', p: quadrado(-20, -20, 20) }, { t: 'terra', p: quadrado(10, 10, 10) }, { t: 'vagas', p: quadrado(0, 0, 10) }];
+  assert.deepEqual(chaoAberto({ chao, patios }, 20).linhas.map(l => l.join('')), ['3100', '3300', '0000', '0004']);
+  assert.deepEqual(chaoAberto({}, 20).linhas.flat().join(''), '0'.repeat(16));
+  const t = criarTerreno({ ruas: [], predios: [], agua: [], verde: [], chao }, 20);
+  assert.deepEqual([t.chaoEm(-5, -15), t.chaoEm(15, 15), t.chaoEm(99, 0)], ['1', '2', '0']);
+});
+
+test('vagas do estacionamento ficam dentro dele, viradas para dentro, sem se sobrepor nem tapar a rua', () => {
+  for (const p of [[-20, 10, 20, 10, 20, 40, -20, 40], [-20, 40, 20, 40, 20, 10, -20, 10]]) { // nos dois sentidos do contorno
+    const mapa = { ruas: [rua([0, -50, 0, 50]), rua([10, 0, 10, 40], { c: 'service', l: 4.5, e: 1 })], predios: [], agua: [], verde: [], patios: [{ t: 'vagas', p }] }, t = criarTerreno(mapa, 60), vagas = criarVagas(mapa, t);
+    assert.ok(vagas.length > 15, `só ${vagas.length}`);
+    assert.ok(vagas.some(v => Math.abs(v.x - 10) < 6 && Math.abs(Math.sin(v.h)) > 0.9), 'nenhuma no corredor');
+    for (const v of vagas) {
+      assert.equal(t.em(v.x, v.z), PATIO);
+      assert.equal(t.em(v.x + Math.sin(v.h) * 4.8, v.z + Math.cos(v.h) * 4.8) & ~RUA, PATIO);
+      assert.ok(vagas.every(o => o === v || Math.hypot(o.x - v.x, o.z - v.z) > 2.5));
+    }
+  }
 });
 
 test('peças lisas têm a face virada para fora', () => {
