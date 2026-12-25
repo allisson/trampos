@@ -5,7 +5,7 @@ import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, c
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
 import { TRABALHOS, criarCelular, podeAbrir, sortearCorrida, sortearEntrega } from '../src/ofertas.js';
-import { gorjeta, lerProgresso, pagamento, progressoInicial } from '../src/ganhos.js';
+import { CORES, comprar, gorjeta, lerProgresso, pagamento, progressoInicial, velocidadeMaxima } from '../src/ganhos.js';
 import { VEICULOS, ajeitar, batida, cabe, raspar } from '../src/veiculos.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { utm, telhadoDe, chaoDe, acharConstrucoes } from '../ferramentas/cbers.mjs';
@@ -371,4 +371,21 @@ test('o progresso salvo volta igual, e dado inválido volta ao início', () => {
     com({ veiculos: null }), com({ veiculos: { moto } }), com({ veiculos: { moto, carro, patins: moto } }), com({ veiculos: { moto, carro: null } }), com({ veiculos: { moto, carro: { ...carro, cor: 'red' } } })])
     assert.deepEqual(lerProgresso(ruim), progressoInicial(), String(ruim));
   assert.deepEqual(lerProgresso('{"entregas":3,"estrelas":8,"camera":0}'), { ...progressoInicial(), camera: 0 }, 'do formato antigo fica a câmera');
+});
+
+test('Garagem: sem dinheiro nada muda, velocidade não cobra duas vezes, e cada veículo tem as próprias melhorias', () => {
+  const p = { ...progressoInicial(), dinheiro: 59 }, antes = structuredClone(p);
+  assert.equal(comprar(p, 'moto', 'velocidade'), false);
+  assert.deepEqual(p, antes);
+  p.dinheiro = 75;
+  assert.ok(comprar(p, 'moto', 'velocidade') && !comprar(p, 'moto', 'velocidade'));
+  assert.equal(p.dinheiro, 15);
+  assert.ok(comprar(p, 'moto', 'cor', '#2a62d8') && !comprar(p, 'moto', 'cor', '#2a62d8'), 'a mesma cor não cobra');
+  assert.equal(comprar(p, 'moto', 'cor', '#2f9e44'), false);
+  assert.equal(p.dinheiro, 5);
+  assert.deepEqual(p.veiculos, { moto: { velocidade: true, espaco: false, cor: '#2a62d8' }, carro: antes.veiculos.carro });
+  assert.deepEqual(lerProgresso(JSON.stringify(p)), p, 'o que foi comprado volta ao abrir de novo');
+  assert.equal(velocidadeMaxima('moto', p.veiculos.moto), 18);
+  assert.equal(velocidadeMaxima('carro', p.veiculos.carro), 17);
+  for (const cor of Object.keys(CORES)) assert.equal(lerProgresso(JSON.stringify({ ...p, veiculos: { ...p.veiculos, carro: { ...antes.veiculos.carro, cor } } })).veiculos.carro.cor, cor);
 });

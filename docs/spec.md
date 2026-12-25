@@ -100,7 +100,7 @@ O tempo não aparece na tela, para não pressionar. Ele para enquanto o jogo est
 
 ### 3.5 Garagem
 
-- Abre por um botão enquanto não há Pedido ou Passageiro a bordo. Com algo a bordo, o botão fica desligado e explica: "Termine o trabalho primeiro".
+- Abre pelo botão 🔧 ou pela tecla M enquanto não há Pedido ou Passageiro a bordo. Com algo a bordo, o botão fica desligado e explica: "Termine o trabalho primeiro".
 - Com a Garagem aberta, o jogo pausa.
 - Melhora só o Veículo em uso. Cada um guarda as próprias Melhorias.
 - Se o dinheiro não dá, o item mostra quanto falta.
@@ -111,7 +111,9 @@ O tempo não aparece na tela, para não pressionar. Ele para enquanto o jogo est
 | Espaço | R$ 60 | R$ 120 | Dois Pedidos ou dois Passageiros |
 | Cor | R$ 10 | R$ 10 | Uma cor da paleta |
 
-Velocidade e Espaço têm um nível só, por Veículo. Cor pode ser comprada quantas vezes quiser.
+Velocidade e Espaço têm um nível só, por Veículo. Espaço ainda não está à venda: chega na sessão 6.
+
+Cor pode ser comprada quantas vezes quiser. São oito: vermelho, laranja, verde, azul, roxo, rosa, branco e preto. Tocar numa cor só escolhe; quem cobra é o botão Pintar, para ninguém gastar sem querer. A cor que o Veículo já tem não é cobrada.
 
 ### 3.6 Espaço para dois
 
@@ -245,7 +247,8 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 | Celular, com os aplicativos Entregas e Corridas, e tela de início com os dois trabalhos | pronto, falta testar com criança |
 | Escolha entre Entregas e Corridas, carro dirigível, Corrida e Passageiro | pronto, falta testar com criança |
 | Dinheiro e progresso salvo | pronto |
-| Garagem, Melhorias e curiosidades | a fazer |
+| Garagem, com velocidade e cor | pronta, falta testar com criança |
+| Espaço para dois e curiosidades | a fazer |
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
 | Visual dos marcos | a fazer: sessão V3 |
