@@ -20,16 +20,21 @@ Abra uma sessão nova neste repositório e peça:
 
 ## Situação
 
+A ordem é a da tabela. As sessões V são de visual.
+
 | # | Sessão | Depende de | Feita |
 |---|---|---|---|
 | 1 | Trazer o protótipo | | ☑ |
+| V1 | Visual: veículos, pessoas e luz | 1 | ☐ |
 | 2 | Dinheiro e progresso salvo | 1 | ☐ |
-| 3 | Bicicleta e vários veículos | 2 | ☐ |
+| 3 | Bicicleta e vários veículos | 2, V1 | ☐ |
 | 4 | Garagem | 3 | ☐ |
 | 5 | Corrida de carro | 4 | ☐ |
 | 6 | Espaço para dois | 5 | ☐ |
 | 7 | Curiosidades da cidade | 5 | ☐ |
-| 8 | Teste com crianças e publicação | 6, 7 | ☐ |
+| V2 | Visual: rua e casas | V1 | ☐ |
+| V3 | Visual: marcos de Campina Grande | V1 | ☐ |
+| 8 | Teste com crianças e publicação | 6, 7, V2, V3 | ☐ |
 | 9 | Ladeiras | 8 | ☐ |
 | 10 | Mais de Campina Grande | 9 | ☐ |
 
@@ -47,6 +52,22 @@ Abra uma sessão nova neste repositório e peça:
 - Completar o `README.md` com como jogar e o link para `CONTRIBUINDO.md`, e atualizar a "Situação". Tirar do `AGENTS.md` o aviso de que só há documentação.
 
 **Pronto quando:** os 7 testes passam, uma entrega vai da retirada até as estrelas, e o placar continua lá depois de recarregar.
+
+### Sessão V1: Visual: veículos, pessoas e luz
+
+**Objetivo:** definir o padrão de capricho do jogo no que mais aparece na tela. Spec 5.
+
+A referência de nível é a cena inicial do Gêteá São Paulo (`getea.co/sp`): carro, moto e pedestres vistos de perto. Só o nível de detalhe. Código, arte, vozes e marcas não se copiam, e as cores continuam quentes e ensolaradas.
+
+- **Medir antes:** quadros por segundo, triângulos e chamadas de desenho, no computador e num celular de verdade. O celular precisa de uma pessoa.
+- **Moto:** motor, garfo, raios, escapamento e baú como peças separadas.
+- **Carro do trânsito:** contorno curvo, vidro com reflexo, rodas com raios, maçanetas, faróis e lanternas.
+- **Pessoas:** corpo proporcional, rosto, mãos, cabelos e roupas variados, e jeito de andar natural. Quem pilota continua de capacete.
+- **Luz:** sombra de contato, reflexo em vidro, água e pintura, e cores mais ricas.
+- Usar menos detalhe no que está longe e uma versão leve no celular.
+- Trocar o nome `criarMotoca` e "motoca" nos comentários por "moto".
+
+**Pronto quando:** a mesma cena, fotografada antes e depois, mostra a diferença, uma pessoa aprovou o resultado, e o desempenho segue na meta da spec no computador e no celular.
 
 ### Sessão 2: Dinheiro e progresso salvo
 
@@ -126,6 +147,28 @@ Abra uma sessão nova neste repositório e peça:
 
 **Pronto quando:** passar pelo Museu dos Três Pandeiros numa corrida mostra a curiosidade dele, e uma pessoa revisou todos os textos.
 
+### Sessão V2: Visual: rua e casas
+
+**Objetivo:** a rua no mesmo padrão da sessão V1.
+
+- **Chão:** calçada com juntas e piso tátil, meio-fio, bueiros e asfalto gasto.
+- **Casas e lojas:** fachadas variadas, com portões, grades, varandas, toldos e telhados. Só nomes fictícios.
+- **Rua:** postes com fios, lixeiras, bancos e plantas.
+- Manter tudo igual em todos os aparelhos, com `sorteio(semente)`.
+
+**Pronto quando:** uma volta no Açude Velho não mostra casas iguais lado a lado, os testes de Lote inventado passam, e o desempenho segue na meta no computador e no celular.
+
+### Sessão V3: Visual: marcos de Campina Grande
+
+**Objetivo:** quem mora na cidade reconhece os quatro marcos na hora.
+
+**Precisa de uma pessoa:** reunir fotos de referência de cada marco, de vários lados, e aprovar o resultado.
+
+- Refazer os quatro marcos em `marcos.json` a partir das fotos.
+- Se faltar forma para isso, acrescentar em `src/formas.js` e explicar em `CONTRIBUINDO.md`. O marco continua sendo só JSON.
+
+**Pronto quando:** cada marco, comparado lado a lado com a foto, é reconhecido por alguém de Campina Grande.
+
 ---
 
 ## Fase B: abrir ao público
@@ -190,4 +233,4 @@ Ideias sem compromisso. Só entram numa sessão depois de conversadas.
 
 Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e o que a próxima precisa saber.
 
-- **Sessão 1, 2026-12-25:** protótipo copiado e funcionando. Além do plano, o glossário mudou: Trabalho é cada serviço feito, não o tipo, e entrou o termo Garagem. O placar salvo na chave antiga não migra. O nome `criarMotoca` e "motoca" em comentários ficaram de propósito: a sessão 3 troca quando reescrever esses trechos. Ainda sem teste num celular real.
+- **Sessão 1, 2026-12-25:** protótipo copiado e funcionando. Além do plano, o glossário mudou: Trabalho é cada serviço feito, não o tipo, e entrou o termo Garagem. O placar salvo na chave antiga não migra. O nome `criarMotoca` e "motoca" em comentários ficaram de propósito: a sessão V1 troca quando reescrever esses trechos. Ainda sem teste num celular real.
