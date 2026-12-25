@@ -50,7 +50,7 @@ O glossário completo, com os termos a evitar, fica em [GLOSSARY.md](../GLOSSARY
 5. As setas levam ao destino.
 6. Ele recebe o pagamento e a Gorjeta, e o próximo Trabalho aparece.
 
-O destino sorteado fica a uma distância de 180 a 520 m pelas ruas 🎚️. Se não houver nenhum nessa faixa, vale o mais próximo dela.
+O destino sorteado fica a uma distância de 180 a 520 m pelas ruas 🎚️, respeitando a mão delas. Se não houver nenhum nessa faixa, vale o mais próximo dela.
 
 ### 3.2 Veículos
 
@@ -75,7 +75,7 @@ O destino sorteado fica a uma distância de 180 a 520 m pelas ruas 🎚️. Se n
 | Corrida | R$ 8 | R$ 2 |
 
 - **Gorjeta:** R$ 1 por Estrela 🎚️.
-- **Distância paga:** a do caminho pelas ruas entre a retirada e o destino.
+- **Distância paga:** a do caminho pelas ruas, na mão certa, entre a retirada e o destino.
 - **Valores:** sempre reais inteiros.
 - Só diminui quando o jogador compra algo e nunca fica negativo.
 - Nunca se compra com dinheiro real.
@@ -146,6 +146,14 @@ Fica só no aparelho, em `localStorage`, na chave `trampos`, e vale para todas a
 - Dado ausente ou inválido vira o estado inicial: bicicleta, R$ 0 e câmera inclinada.
 - Sem `localStorage`, o jogo funciona e só não guarda.
 
+### 3.9 Trânsito
+
+- O Veículo começa no sentido permitido, e as setas nunca mandam entrar na contramão.
+- Retiradas e destinos ficam só onde dá para chegar e sair na mão certa.
+- Andar na contramão ou passar no vermelho é permitido e não tira Dinheiro nem Estrela. Na contramão, depois de cerca de um segundo, uma placa na tela aponta o sentido certo.
+- Rua de mão única tem setas no asfalto e placas. Linha amarela separa mãos opostas, e branca, faixas do mesmo sentido.
+- Os carros do trânsito seguem a mão e a faixa. O movimento é típico, não ao vivo.
+
 ## 4. Cidades
 
 Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por pull request não executa nada no navegador das crianças.
@@ -197,7 +205,8 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 |---|---|
 | Campina Grande, 3 km, com quatro marcos | pronta |
 | Três câmeras | prontas |
-| Mão das ruas e trânsito real | a fazer: sessão M2. Hoje o veículo começa na contramão, e as setas ignoram a mão |
+| Mão das ruas | pronta, falta alguém da cidade conferir os sentidos |
+| Semáforos, movimento por rua e mapa mais fiel | a fazer: sessão M2 |
 | Gerador de cidade e testes das cidades | prontos |
 | Entrega de moto, estrelas, setas, minimapa, som e toque | prontos |
 | Dinheiro, bicicleta, carro dirigível, Garagem, Melhorias | a fazer |
@@ -216,5 +225,4 @@ Multijogador, andar a pé, polícia, clima, dia e noite, conta de usuário, rank
 
 - **Nome:** conferir se há marca registrada que conflite com "Trampos", como a do site de vagas trampos.co.
 - **Relevo:** escolher uma fonte de altitude com licença compatível (sessão 9).
-- **Contramão:** decidir o que acontece quando a criança anda na contramão ou passa no vermelho (sessão M2). O princípio 1 já exclui multa e perda de dinheiro.
 - **Fidelidade:** alguém de Campina Grande precisa conferir o Museu dos Três Pandeiros, a Farra de Bodega e o letreiro. O protótipo os aproximou sem foto de referência, e a sessão V3 os refaz a partir de fotos.

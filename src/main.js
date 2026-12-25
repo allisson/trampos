@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { criarMalha, noMaisPerto, caminhosAte, trajeto, deCarro } from './rotas.js';
+import { criarMalha, caminhosAte, caminhosDe, trajeto, noMaisPerto, deCarro, idaEVolta, rumoCerto, pistas } from './rotas.js';
 import { estrelas, escolherLugar, sorteio } from './entrega.js';
 import { criarTerreno, preencherLotes, casasDoMapa, RUA, VERDE, AGUA } from './terreno.js';
 import { criarMundo, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
@@ -80,17 +80,19 @@ async function jogar(id, cidade) {
     return { ...p, h: Math.atan2(n.x - p.x, n.z - p.z) };
   };
   const longeDaBorda = l => Math.max(Math.abs(malha[l.no].x), Math.abs(malha[l.no].z)) < raio - 40;
+  const circula = idaEVolta(malha), acessivel = l => longeDaBorda(l) && circula.has(l.no);
   const lanches = [];
   for (let i = 0; i < mapa.comidas.length; i += 2) lanches.push({ no: noMaisPerto(malha, mapa.comidas[i], mapa.comidas[i + 1]) });
   while (lanches.length < 8) lanches.push({ no: Math.floor(sorte() * malha.length) }); // cidade com pouca comida mapeada
   lanches.forEach((l, i) => { l.nome = cidade.lanchonetes[i % cidade.lanchonetes.length]; });
   const clientes = casas.filter((_, i) => i % 3 === 0).map(c => ({ no: noMaisPerto(malha, ...c.porta), rua: c.rua.n }));
-  const lugares = { buscar: lanches.filter(longeDaBorda), entregar: clientes.filter(longeDaBorda) };
+  const lugares = { buscar: lanches.filter(acessivel), entregar: clientes.filter(acessivel) };
 
   // ---- Moto ----
   const moto = criarMoto();
   cena.add(moto.objeto);
-  const partida = noMaisPerto(malha, ...projetar(cidade.inicio ?? cidade.centro)), viz = malha[partida].viz[0];
+  const [px, pz] = projetar(cidade.inicio ?? cidade.centro), longe = n => Math.hypot(malha[n].x - px, malha[n].z - pz);
+  const partida = [...circula].reduce((a, b) => longe(b) < longe(a) ? b : a), viz = malha[partida].viz.find(v => v.livre) ?? malha[partida].viz[0]; // já na mão da rua
   const eu = { x: malha[partida].x, z: malha[partida].z, h: Math.atan2(malha[viz.no].x - malha[partida].x, malha[viz.no].z - malha[partida].z), v: 0, giro: 0 };
 
   // ---- Trânsito e pedestres ----
@@ -105,11 +107,13 @@ async function jogar(id, cidade) {
     }
   };
   const desvio = a => {
-    const A = malha[a.de], B = malha[a.para], o = a.pe ? (a.via.rua.l / 2 + 1.2) * a.lado : a.via.rua.l / 4;
+    const A = malha[a.de], B = malha[a.para];
+    if (a.ruaDaMao !== a.via.rua) { a.ruaDaMao = a.via.rua; a.mao = pistas(a.via.rua).mao; }
+    const o = a.pe ? (a.via.rua.l / 2 + 1.2) * a.lado : a.mao[Math.floor(a.faixa * a.mao.length)];
     return [-(B.z - A.z) / a.via.d * o, (B.x - A.x) / a.via.d * o];
   };
   // Começa longe: quem não achar lugar tenta de novo a cada quadro, em vez de surgir no centro da cidade
-  const novo = (objeto, pe, ritmo) => { cena.add(objeto); const a = { objeto, pe, ritmo, lado: Math.random() < 0.5 ? 1 : -1, de: 0, para: malha[0].viz[0].no, via: malha[0].viz[0], x: 1e6, z: 0, h: 0, v: 0, espera: 0 }; nascer(a); andantes.push(a); };
+  const novo = (objeto, pe, ritmo) => { cena.add(objeto); const a = { objeto, pe, ritmo, faixa: Math.random(), lado: Math.random() < 0.5 ? 1 : -1, de: 0, para: malha[0].viz[0].no, via: malha[0].viz[0], x: 1e6, z: 0, h: 0, v: 0, espera: 0 }; nascer(a); andantes.push(a); };
   for (let i = 0; i < (toque ? 14 : 26); i++) novo(criarCarro(sorte, toque ? 22 : 45), false, 6 + sorte() * 3);
   for (let i = 0; i < (toque ? 18 : 34); i++) novo(criarPessoa(sorte, false, toque ? 14 : 28), true, 1 + sorte() * 0.6);
 
@@ -156,7 +160,7 @@ async function jogar(id, cidade) {
   let campo, rota = [], inicio = 0, metros = 0;
 
   function novaEtapa(etapa) {
-    const dist = caminhosAte(malha, noMaisPerto(malha, eu.x, eu.z)).dist, lugar = escolherLugar(lugares[etapa], dist, Math.random);
+    const { dist, custo } = caminhosDe(malha, noMaisPerto(malha, eu.x, eu.z)), lugar = escolherLugar(lugares[etapa], custo, Math.random);
     pedido.etapa = etapa; pedido.lugar = lugar; pedido.ativo = true;
     campo = caminhosAte(malha, lugar.no);
     inicio = relogio; metros = dist[lugar.no];
@@ -276,7 +280,9 @@ async function jogar(id, cidade) {
   function guiar(t) {
     if (!pedido.ativo) return;
     rota = trajeto(malha, campo, eu.x, eu.z);
-    let n = 0, resto = 6 - (t * 5 % 7);
+    let n = 0, total = 0;
+    for (let i = 1; i < rota.length; i++) total += Math.hypot(rota[i][0] - rota[i - 1][0], rota[i][1] - rota[i - 1][1]);
+    let resto = 3 + (total + t * 5) % 7; // contado do destino: as setas não andam junto com a moto
     for (let i = 1; i < rota.length && n < 14; i++) {
       const [ax, az] = rota[i - 1], [bx, bz] = rota[i], l = Math.hypot(bx - ax, bz - az);
       for (; resto < l && n < 14; resto += 7) if (resto >= 0) setas.setMatrixAt(n++, m4.compose(new T.Vector3(ax + (bx - ax) * resto / l, 0, az + (bz - az) * resto / l), q4.setFromAxisAngle(T.Object3D.DEFAULT_UP, Math.atan2(bx - ax, bz - az)), UM));
@@ -286,6 +292,14 @@ async function jogar(id, cidade) {
     const a = malha[pedido.lugar.no], d = Math.hypot(a.x - eu.x, a.z - eu.z);
     $('falta').textContent = `${Math.round(d / 10) * 10} m`;
     if (d < 6.5) chegar();
+  }
+  // Contramão não é punida: depois de um instante aparece uma placa com o sentido certo
+  let contra = 0;
+  function conferirMao(dt) {
+    const certo = Math.abs(eu.v) > 1 ? rumoCerto(malha, eu.x, eu.z, eu.v < 0 ? eu.h + Math.PI : eu.h) : null;
+    contra = certo === null ? Math.max(0, contra - dt * 2) : Math.min(1.6, contra + dt);
+    if (certo !== null && contra > 1) { $('mao').hidden = false; $('sentido').style.transform = `rotate(${hCam - certo}rad)`; }
+    if (!contra) $('mao').hidden = true;
   }
   const ruas = mapa.ruas.filter(r => r.n && deCarro(r));
   function nomeDaRua() {
@@ -304,7 +318,7 @@ async function jogar(id, cidade) {
     antes = agora; relogio += dt;
     pilotar(dt);
     for (const a of andantes) mover(a, dt, relogio);
-    filmar(dt); guiar(relogio);
+    filmar(dt); guiar(relogio); conferirMao(dt);
     pedido.pessoa?.userData.animar(relogio, 0);
     pousar();
     feixe.userData.animar(relogio);

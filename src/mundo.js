@@ -3,7 +3,7 @@ import * as T from 'three';
 import { criarTexturas, texturaAberturas, texturaMarcas, texturaPlacas, texturaPlantas, texturaTexto } from './texturas.js';
 import { peca, barra, juntar, pintar } from './formas.js';
 import { sortearEstilo, planejarAndar } from './fachadas.js';
-import { deCarro } from './rotas.js';
+import { deCarro, pistas } from './rotas.js';
 import { sorteio } from './entrega.js';
 import { PASSEIO, RUA, AGUA, SOLIDO, CALCADA } from './terreno.js';
 
@@ -344,11 +344,20 @@ function pintarFaixas(branca, amarela, mapa, malha) {
   }
   for (const { r, ax, az, l, ux, uz } of segmentos) {
     if (r.l < 6.5) continue;
-    const pistas = Math.max(2, Math.round(r.l / 3.4));
+    const { n } = pistas(r);
     for (let s = 2; s < l; s += 6) {
       const x = ax + ux * s, z = az + uz * s;
       if (perto(x, z, r.l / 2 + 6)) continue;
-      for (let k = 1; k < pistas; k++) { const o = -r.l / 2 + r.l * k / pistas; risco(!r.m && k * 2 === pistas ? amarela : branca, x - uz * o, z + ux * o, ux, uz, Math.min(3, l), 0.13); }
+      for (let k = 1; k < n; k++) { const o = -r.l / 2 + r.l * k / n; risco(!r.m && k * 2 === n ? amarela : branca, x - uz * o, z + ux * o, ux, uz, Math.min(3, l), 0.13); }
+    }
+  }
+  // Setas no asfalto das ruas de mão única, uma por faixa de trânsito
+  const faixas = pares(mapa.faixas);
+  for (const r of ruas) if (r.m && r.c !== 'service') for (const { x, z, ux, uz } of andar(r, 36, 14)) {
+    if (perto(x, z, r.l / 2 + 5) || faixas.some(f => Math.hypot(f[0] - x, f[1] - z) < 6)) continue;
+    for (const o of r.l < 6.5 ? [0] : pistas(r).mao) {
+      const q = (s, t) => [x + ux * s - uz * (o + t), z + uz * s + ux * (o + t)];
+      branca.quad(q(-1.9, -0.11), q(0.4, -0.11), q(0.4, 0.11), q(-1.9, 0.11)); branca.tri(q(0.3, -0.42), q(1.9, 0), q(0.3, 0.42));
     }
   }
   for (const [x, z] of pares(mapa.faixas)) {
@@ -690,6 +699,8 @@ function modelosDeMoveis() {
     jardineira: juntar([peca('caixa', [1.1, 0.42, 0.5], [0, 0.21, 0], '#b3aa9a'), peca('caixa', [1.18, 0.06, 0.58], [0, 0.44, 0], '#cbc3b4'), ...Array.from({ length: 9 }, (_, i) => peca('esfera', [0.17, 0.2, 0.17], [-0.42 + i % 5 * 0.21, 0.56 + i % 2 * 0.1, i % 3 * 0.11 - 0.11], ['#4f7a3a', '#658f45', '#3f6a35'][i % 3])), ...[-0.35, -0.05, 0.2, 0.42].map((x, i) => peca('esfera', [0.06, 0.06, 0.06], [x, 0.78, i % 2 * 0.16 - 0.06], ['#d9486a', '#f0c23c'][i % 2]))]),
     orelhao: juntar([barra([0, 0, -0.2], [0, 1.6, -0.2], 0.05, FERRO), pintar(new T.SphereGeometry(0.5, 16, 10, 0, Math.PI * 2, 0, 1.9).toNonIndexed().scale(1, 1.15, 0.9).translate(0, 1.72, 0), '#2f6fa8'), peca('caixa', [0.26, 0.4, 0.14], [0, 1.42, -0.16], '#d9d9d2')]),
     placa: juntar([barra([0, 0, 0], [0, 2.5, 0], 0.03, '#9aa0a3'), peca('caixa', [0.62, 0.62, 0.025], [0, 2.45, 0.03], '#26282a', [0, 0, 45]), peca('caixa', [0.57, 0.57, 0.03], [0, 2.45, 0.035], '#f0b92c', [0, 0, 45]), peca('esfera', [0.05, 0.05, 0.01], [0, 2.62, 0.052], '#1d1e20'), barra([0, 2.56, 0.052], [0, 2.42, 0.052], 0.03, '#1d1e20'), barra([0, 2.43, 0.052], [-0.1, 2.28, 0.052], 0.02, '#1d1e20'), barra([0, 2.43, 0.052], [0.1, 2.28, 0.052], 0.02, '#1d1e20')]),
+    // Sentido da rua: círculo branco de borda vermelha com seta preta
+    maoUnica: juntar([barra([0, 0, 0], [0, 2.7, 0], 0.03, '#9aa0a3'), peca('cilindro', [0.36, 0.36, 0.025], [0, 2.45, 0.03], '#c22a24', [90, 0, 0]), peca('cilindro', [0.29, 0.29, 0.03], [0, 2.45, 0.035], '#f6f5f0', [90, 0, 0]), peca('caixa', [0.26, 0.07, 0.012], [0.06, 2.45, 0.055], '#1d1e20'), peca('cone', [0.11, 0.17], [-0.13, 2.45, 0.05], '#1d1e20', [0, 0, 90])]),
     caixaDagua: juntar([peca('cilindro', [0.62, 0.52, 0.85], [0, 0.62, 0], '#3f78a8'), peca('cilindro', [0.2, 0.66, 0.16], [0, 1.12, 0], '#356a96'), peca('caixa', [1.2, 0.2, 1.2], [0, 0.1, 0], '#a9a298'), barra([1.1, 0, 0.3], [1.1, 2.2, 0.3], 0.02, '#9aa0a3'), ...[0, 1, 2, 3].map(i => barra([0.75 + i * 0.05, 1.9 + i * 0.08, 0.3], [1.45 - i * 0.05, 1.9 + i * 0.08, 0.3], 0.012, '#9aa0a3'))]),
   } };
 }
@@ -717,6 +728,10 @@ function mobiliar({ cena, mapa, moveis: { mat, matFio, modelos }, terreno, malha
         }
       }
       ultimo = p;
+    }
+    if (r.m) for (const { x, z, ux, uz } of andar(r, 60, 13)) { // na calçada da direita, virada para a rua
+      const o = r.l / 2 + 0.6, px = x - uz * o, pz = z + ux * o;
+      if (vago(px, pz) && !esquina(x, z, r.l / 2 + 4)) por.maoUnica.push({ x: px, z: pz, g: Math.atan2(uz, -ux) });
     }
     if (AVENIDA.has(r.c)) for (const { x, z, ux, uz } of andar(r, 13, 5)) {
       const s = sorte(), k = sorte() < 0.5 ? 1 : -1, o = (r.l / 2 + 0.55) * k, px = x - uz * o, pz = z + ux * o, tipo = s < 0.2 ? 'lixeira' : s < 0.36 ? 'jardineira' : s < 0.46 ? 'banco' : s < 0.5 ? 'orelhao' : null;

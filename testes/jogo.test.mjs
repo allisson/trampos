@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { criarMalha, caminhosAte, noMaisPerto, trajeto } from '../src/rotas.js';
+import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, rumoCerto, trajeto } from '../src/rotas.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { casca, tubo, contorno } from '../src/formas.js';
@@ -14,6 +14,38 @@ test('trajeto escolhe o caminho mais curto e ignora rua solta', () => {
   const destino = noMaisPerto(nos, 100, 50), campo = caminhosAte(nos, destino);
   assert.equal(Math.round(campo.dist[noMaisPerto(nos, 0, 0)]), 150);
   assert.deepEqual(trajeto(nos, campo, 0, 0).at(-1), [100, 50]);
+});
+
+test('caminho respeita a mão única, na ida e na volta', () => {
+  // Quarteirão de mão única: A(0,0) → B(100,0) → C(100,100) → D(0,100) → A, e uma saída de mão única em B
+  const nos = criarMalha([rua([0, 0, 100, 0, 100, 100, 0, 100, 0, 0], { m: 1 }), rua([100, 0, 200, 0], { m: 1 })]);
+  const [A, B, saida] = [[0, 0], [100, 0], [200, 0]].map(p => noMaisPerto(nos, ...p));
+  assert.equal(Math.round(caminhosAte(nos, B).dist[A]), 100);
+  assert.equal(Math.round(caminhosAte(nos, A).dist[B]), 300);
+  assert.equal(Math.round(caminhosDe(nos, B).dist[A]), 300);
+  assert.deepEqual([A, B, saida].map(n => idaEVolta(nos).has(n)), [true, true, false]);
+  // Quem passou do destino dá a volta, em vez de voltar de ré pela contramão
+  const rota = trajeto(nos, caminhosAte(nos, noMaisPerto(nos, 40, 0)), 60, 1);
+  assert.deepEqual(rota[0], [60, 0]);
+  assert.ok(rota.some(p => p[1] === 100) && rota.at(-1)[0] === 40);
+  // Sem saída na mão certa, ainda mostra um caminho
+  assert.deepEqual(trajeto(nos, caminhosAte(nos, A), 190, 0).at(-1), [0, 0]);
+});
+
+test('contramão só vale em rua de mão única', () => {
+  const nos = criarMalha([rua([0, 0, 100, 0], { m: 1 }), rua([100, 0, 100, 100])]), leste = Math.PI / 2;
+  assert.equal(rumoCerto(nos, 50, 1, leste), null);
+  assert.ok(Math.abs(rumoCerto(nos, 50, 1, -leste) - leste) < 1e-9);
+  assert.equal(rumoCerto(nos, 50, 1, 0), null, 'atravessar a rua não é contramão');
+  assert.equal(rumoCerto(nos, 100, 60, Math.PI), null);
+  assert.equal(rumoCerto(nos, 50, 20, -leste), null, 'fora da rua não conta');
+});
+
+test('faixas: mão dupla anda pela direita, mão única usa a largura toda menos a de estacionar', () => {
+  assert.deepEqual(pistas(rua([], { l: 8 })), { n: 2, larg: 4, mao: [2] });
+  assert.equal(pistas(rua([], { l: 13.6 })).mao.length, 2);
+  const unica = pistas(rua([], { l: 12, m: 1 }));
+  assert.deepEqual([unica.n, unica.mao], [4, [-1.5, 1.5, 4.5]]);
 });
 
 test('via só de pedestre não entra na malha', () => {

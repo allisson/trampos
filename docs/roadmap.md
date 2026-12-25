@@ -97,19 +97,19 @@ A referência de nível é a cena inicial do Gêteá São Paulo (`getea.co/sp`):
 
 **Objetivo:** quem mora na cidade reconhece as ruas e o jeito como o trânsito anda nelas.
 
-**Por que agora:** o veículo começa na contramão da Rua Doutor Severino Cruz, no Açude Velho. As setas também ignoram a mão: num sorteio de 42 rotas no mapa de 3 km, 29 passavam por algum trecho na contramão. O dado certo já está em `mapa.json` (`m: 1`, com os pontos no sentido da via), e os carros do trânsito já o seguem.
+**Por que agora:** o veículo começava na contramão da Rua Doutor Severino Cruz, no Açude Velho, e as setas ignoravam a mão: num sorteio de 42 rotas, 29 passavam por algum trecho na contramão.
 
 "Trânsito real" aqui são as regras e o movimento típico de cada rua. Trânsito ao vivo exigiria chamada externa durante o jogo, que a spec proíbe.
 
-- [ ] **Decidir primeiro:** o que acontece na contramão e no vermelho. Recomendação: a criança pode passar, sem punição nem perda de Estrela; na contramão aparece uma placa com o sentido certo.
+- [x] **Decidir primeiro:** o que acontece na contramão e no vermelho. Pode passar, sem punição nem perda de Estrela; na contramão aparece uma placa com o sentido certo.
 
 **Mão das ruas**
 
-- [ ] Começar na mão certa. Hoje `src/main.js` aponta o veículo para o primeiro vizinho do nó, sem olhar `livre`.
-- [ ] Fazer `caminhosAte`, em `src/rotas.js`, respeitar a mão. **Cuidado:** a busca parte do destino, então precisa andar pelas ruas ao contrário, e a distância paga passa a ser a do caminho permitido.
-- [ ] Sortear só lugares a que se chega e de que se sai sem contramão. No mapa atual, são 12.230 dos 12.640 pontos.
-- [ ] Mostrar o sentido da rua com setas pintadas no asfalto e placas. Linha amarela separa mãos opostas; branca, faixas do mesmo sentido.
-- [ ] Pôr os carros estacionados virados para o sentido da rua, e os do trânsito na faixa certa, também em rua de mão única com mais de uma faixa.
+- [x] Começar na mão certa.
+- [x] Fazer `caminhosAte`, em `src/rotas.js`, respeitar a mão.
+- [x] Sortear só lugares a que se chega e de que se sai sem contramão.
+- [x] Mostrar o sentido da rua com setas pintadas no asfalto e placas. Linha amarela separa mãos opostas; branca, faixas do mesmo sentido.
+- [x] Pôr os carros estacionados virados para o sentido da rua, e os do trânsito na faixa certa, também em rua de mão única com mais de uma faixa.
 
 **Movimento das ruas**
 
@@ -283,3 +283,4 @@ Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e 
 - **Sessão V1, 2026-12-25:** pronta no código, medida num Mac e num Galaxy A54 (60 quadros por segundo nos dois, antes e depois). **Falta uma pessoa aprovar as fotos para marcar ☑.** Para as próximas: `tubo`, `casca` e `contorno`, em `src/formas.js`, fazem formas lisas; uma tinta pode ser `[cor, aspereza, metal]`; `animar(tempo, velocidade)` move pessoas e rodas; o carro já tem eixos separados, que a sessão 3 pode reaproveitar. Também foi corrigido um defeito do protótipo: pedestres sem lugar para nascer andavam no meio do açude.
 - **Sessão V2, 2026-12-25:** feita antes da sessão 2, a pedido. Medida num Mac M1 e num Galaxy A54, com 60 quadros por segundo nos dois. **Falta uma pessoa aprovar para marcar ☑.** Para as próximas: `src/fachadas.js` decide as aberturas de cada fachada, sem 3D; o que é miúdo some ao longe pela lista `somem`, em `src/mundo.js`; carro estacionado é obstáculo no terreno, e a bicicleta e o carro da sessão 3 precisam passar por ele.
 - **Sessão M1, 2026-12-25:** nasceu de um teste e adiantou parte da sessão 10. O mapa de 1,2 km deu lugar ao de 3 km, com o mesmo `<id>`. Para as próximas: `src/mundo.js` monta as quadras em fatias, dentro do quadro, e uma forma nova precisa entrar por esse caminho; `mapa.casas` guarda as construções reais, e sem ele valem os Lotes inventados; a grade de colisão cobre o mapa todo e precisaria ser dividida para 10 km. Medida num Galaxy A54 por 12 s em cada câmera, perto do Açude Velho, com toques simulados.
+- **Sessão M2, em andamento, 2026-12-25:** a mão das ruas está pronta; faltam o movimento e a fidelidade. Em `src/rotas.js`, `idaEVolta` dá os nós de onde se vai e volta sem contramão, `custo` decide o caminho e `dist` são os metros, e `pistas` diz as faixas de cada rua, para a pintura e para os carros. Ainda sem medida no celular.

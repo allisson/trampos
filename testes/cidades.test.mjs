@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { criarMalha, deCarro } from '../src/rotas.js';
+import { criarMalha, deCarro, idaEVolta, caminhosDe, caminhosAte } from '../src/rotas.js';
 import { criarTerreno, casasDoMapa, SOLIDO } from '../src/terreno.js';
 import { FORMAS } from '../src/formas.js';
 
@@ -24,7 +24,16 @@ for (const id of indice) test(`cidade ${id}`, async () => {
   assert.ok(c.raio >= 300 && c.raio <= 1500, 'raio entre 300 e 1500 metros');
   assert.ok(c.comidas.length >= 3 && c.lanchonetes.length >= 3 && c.falas.length >= 3);
   assert.match(mapa.fonte, /OpenStreetMap/);
-  assert.ok(criarMalha(mapa.ruas).length > 100, 'ruas demais desconectadas ou de menos');
+  const malha = criarMalha(mapa.ruas), circula = idaEVolta(malha);
+  assert.ok(malha.length > 100, 'ruas demais desconectadas ou de menos');
+  assert.ok(circula.size > malha.length * 0.6, 'mão única deixa boa parte da cidade sem ida e volta');
+  const nos = [...circula], passo = Math.ceil(nos.length / 12);
+  for (let i = 0; i < nos.length; i += passo) { // nenhum caminho entre lugares do jogo usa a contramão, e a ida medida é a mesma que se percorre
+    const a = nos[i], b = nos[(i * 7 + 13) % nos.length], ida = caminhosDe(malha, a), ate = caminhosAte(malha, b);
+    assert.ok(nos.every(n => ida.custo[n] === ida.dist[n] && ate.custo[n] === ate.dist[n]), 'contramão');
+    assert.ok(Math.abs(ida.dist[b] - ate.dist[a]) < 1e-6);
+    for (let n = a; n !== b; n = ate.prox[n]) assert.ok(malha[n].viz.some(v => v.no === ate.prox[n] && v.livre));
+  }
   if (mapa.casas) { // construções reais: ligadas a uma rua que existe e sem tapar nenhuma
     assert.match(mapa.fonte, /Overture/);
     const terreno = criarTerreno(mapa, c.raio), eixo = [], tapados = () => eixo.filter(q => terreno.em(...q) & SOLIDO).length;
