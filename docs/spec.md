@@ -1,0 +1,209 @@
+# Especificação do Trampos
+
+O que o jogo é e quais regras ele segue. A ordem de construção está em [roadmap.md](roadmap.md).
+
+Quando uma decisão mudar, altere este arquivo no mesmo commit do código. Os números marcados com 🎚️ são pontos de partida: ajuste depois de ver crianças jogando.
+
+## 1. Visão
+
+Trampos é um jogo 3D de navegador em que um adulto trabalha com o próprio veículo em cidades reais do Brasil. Ele começa com uma bicicleta, faz entregas, junta dinheiro e compra uma moto e depois um carro, que libera as corridas com passageiros.
+
+- **Público:** crianças de 6 a 10 anos.
+- **Aparelhos:** computador, tablet e celular, com teclado ou toque.
+- **Preço:** gratuito. Sem anúncio, cadastro, chat ou coleta de dados.
+- **Endereço previsto:** `trampos.allisson.dev`.
+- **Primeira cidade:** Campina Grande (PB), em volta do Açude Velho. As outras chegam por pull request.
+
+### Princípios
+
+1. **Ninguém perde.** Não há derrota, multa, dívida, conserto ou combustível. Errar custa, no máximo, uma gorjeta menor.
+2. **Nada impróprio.** Sem violência, roubo, palavrão, bebida alcoólica, cigarro ou aposta. Os veículos são sempre do jogador.
+3. **A cidade é reconhecível.** Ruas, água, praças e árvores vêm do mapa real, e os marcos são feitos à mão.
+4. **Pouco texto.** Ícone, seta e cor explicam antes da frase.
+5. **Sem marcas reais.** Lojas e lanchonetes têm nome fictício.
+
+## 2. Termos
+
+| Termo | Significado |
+|---|---|
+| **Trabalho** | Serviço feito com um Veículo: Entrega ou Corrida |
+| **Entrega** | Levar um Pedido, de bicicleta ou moto |
+| **Corrida** | Levar um Passageiro de carro até o destino. Não é disputa de velocidade |
+| **Pedido** | Comida que sai de uma Lanchonete e vai até um Cliente |
+| **Estrela** | Nota do Trabalho, de 1 a 3. Define a Gorjeta |
+| **Gorjeta** | Dinheiro a mais que vem das Estrelas |
+| **Melhoria** | Mudança comprada para um Veículo: velocidade, espaço ou cor |
+| **Garagem** | Tela para trocar, comprar e melhorar Veículos |
+| **Marco** | Lugar conhecido da Cidade, representado para ser reconhecido |
+| **Lote inventado** | Casa ou loja fictícia onde o mapa real não tem prédio |
+
+O glossário completo, com os termos a evitar, fica em `GLOSSARY.md`, trazido do protótipo na sessão 1.
+
+## 3. Regras do jogo
+
+### 3.1 Ciclo
+
+1. O jogador escolhe a cidade.
+2. Um Trabalho aparece sozinho, conforme o Veículo em uso.
+3. Setas no chão e o minimapa mostram o caminho até a retirada.
+4. Ele chega perto e o Pedido ou o Passageiro embarca, sem apertar nada.
+5. As setas levam ao destino.
+6. Ele recebe o pagamento e a Gorjeta, e o próximo Trabalho aparece.
+
+O destino sorteado fica a uma distância de 180 a 520 m pelas ruas 🎚️. Se não houver nenhum nessa faixa, vale o mais próximo dela.
+
+### 3.2 Veículos
+
+| Veículo | Trabalho | Preço 🎚️ | Velocidade máxima na rua 🎚️ |
+|---|---|---|---|
+| Bicicleta | Entrega | já é do jogador | 9 m/s |
+| Moto | Entrega | R$ 60 | 15 m/s |
+| Carro | Corrida | R$ 200 | 17 m/s |
+
+- O Veículo define o Trabalho. Não há menu de trabalhos.
+- Os veículos comprados ficam para sempre, e trocar entre eles é grátis.
+- Não há ordem obrigatória de compra: basta ter o dinheiro.
+- Fora da rua todos andam mais devagar. Prédio e água barram a passagem, ponte não.
+- Acelerando contra uma parede ainda dá para virar e sair.
+- Bater em carro só freia, com buzina e aviso. Pedestres dão um passo para o lado e nunca se machucam.
+
+### 3.3 Dinheiro
+
+| Ganho 🎚️ | Fixo | Por 100 m completos |
+|---|---|---|
+| Entrega | R$ 5 | R$ 1 |
+| Corrida | R$ 8 | R$ 2 |
+
+- **Gorjeta:** R$ 1 por Estrela 🎚️.
+- **Distância paga:** a do caminho pelas ruas entre a retirada e o destino.
+- **Valores:** sempre reais inteiros.
+- Só diminui quando o jogador compra algo e nunca fica negativo.
+- Nunca se compra com dinheiro real.
+
+Exemplo: uma Entrega de 350 m com 3 Estrelas paga 5 + 3 + 3 = **R$ 11**.
+
+### 3.4 Estrelas
+
+O tempo ideal é `8 s + distância ÷ 6,5 m/s` 🎚️, igual para todos os Veículos.
+
+| Tempo gasto | Estrelas |
+|---|---|
+| até 1,3 × o ideal | 3 |
+| até 2,2 × o ideal | 2 |
+| acima disso | 1 |
+
+O tempo não aparece na tela, para não pressionar. Ele para enquanto o jogo está pausado.
+
+### 3.5 Garagem
+
+- Abre por um botão enquanto não há Pedido ou Passageiro a bordo. Com algo a bordo, o botão fica desligado e explica: "Termine o trabalho primeiro".
+- Com a Garagem aberta, o jogo pausa.
+- Trocar de Veículo cancela, sem custo, o Trabalho que ainda não foi retirado, e aparece outro.
+- Se o dinheiro não dá, o item mostra quanto falta.
+
+| Melhoria 🎚️ | Bicicleta | Moto | Carro | Efeito |
+|---|---|---|---|---|
+| Velocidade | R$ 30 | R$ 60 | R$ 120 | +20% na velocidade máxima |
+| Espaço | R$ 30 | R$ 60 | R$ 120 | Dois Pedidos ou dois Passageiros |
+| Cor | R$ 10 | R$ 10 | R$ 10 | Uma cor da paleta |
+
+Velocidade e Espaço têm um nível só, por Veículo. Cor pode ser comprada quantas vezes quiser.
+
+### 3.6 Espaço para dois
+
+- Uma parada para buscar e duas para deixar. Vale para Entrega e Corrida.
+- O destino mais próximo da retirada vem primeiro.
+- Cada um paga pela distância entre a retirada e o próprio destino.
+- O tempo ideal do segundo conta o caminho inteiro, passando pelo primeiro destino. Levar dois não reduz as Estrelas.
+
+### 3.7 Passageiro e curiosidades
+
+- O Passageiro espera acenando na calçada, embarca e desce no destino.
+- Durante a Corrida, ele conta curiosidades sobre a cidade em balões curtos, um de cada vez.
+- Uma curiosidade ligada a um lugar aparece quando o carro passa perto dele.
+- Toda curiosidade tem uma fonte que pode ser conferida.
+
+### 3.8 Progresso salvo
+
+Fica só no aparelho, em `localStorage`, na chave `trampos`, e vale para todas as cidades:
+
+```json
+{
+  "versao": 1,
+  "dinheiro": 42,
+  "trabalhos": 7,
+  "estrelas": 18,
+  "emUso": "moto",
+  "veiculos": {
+    "bicicleta": { "velocidade": true, "espaco": false, "cor": "#d8322a" },
+    "moto": { "velocidade": false, "espaco": false, "cor": "#d8322a" }
+  }
+}
+```
+
+- Salva a cada pagamento e a cada compra.
+- Dado ausente ou inválido vira o estado inicial: bicicleta e R$ 0.
+- Sem `localStorage`, o jogo funciona e só não guarda.
+
+## 4. Cidades
+
+Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por pull request não executa nada no navegador das crianças.
+
+| Arquivo | Conteúdo | Origem |
+|---|---|---|
+| `cidade.json` | nome, UF, centro, raio, comidas, lanchonetes, falas, curiosidades | escrito à mão |
+| `mapa.json` | ruas, prédios, água, verde, árvores, faixas, lugares de comida | gerado do OpenStreetMap |
+| `marcos.json` | marcos montados com caixa, cilindro, cone, esfera e anel | escrito à mão |
+
+- A área é um quadrado com `raio` de 300 a 800 m do centro até a borda.
+- Os mapas são gerados antes e publicados prontos. O jogo não consulta o OpenStreetMap.
+- Onde faltam prédios, o jogo cria Lotes inventados, iguais em todos os aparelhos.
+- As regras e os controles são os mesmos em todas as cidades.
+- O crédito ao OpenStreetMap aparece na tela, e os mapas seguem a licença ODbL 1.0.
+
+Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
+
+```json
+{ "texto": "…", "fonte": "https://…", "em": [-7.2240, -35.8789] }
+```
+
+## 5. Visual e som
+
+- 3D com cores quentes, céu com nuvens, sombras, água animada e trânsito. A referência é o clima do Gêteá, sem copiar código, arte, vozes ou nome.
+- Tudo é gerado por código: nenhuma imagem ou modelo 3D para baixar.
+- Personagens adultos. Quem usa bicicleta ou moto está sempre de capacete.
+- Som sintetizado e discreto, com botão para desligar.
+
+## 6. Requisitos técnicos
+
+- Site estático, sem servidor, etapa de build ou dependência para instalar. O Three.js fica em `vendor/`.
+- JavaScript em módulos, com nomes em português. Navegador com WebGL 2.
+- Regras (dinheiro, rotas, terreno, estrelas) em módulos sem 3D, testados com `node --test`.
+- Texto vindo de cidade entra na tela com `textContent`, nunca como HTML.
+- Nenhuma chamada a serviço externo durante o jogo.
+- Botões com nome acessível, foco visível e área de toque de pelo menos 44 px.
+
+**Desempenho.** Meta: 60 quadros por segundo no computador e 30 em celular intermediário. O protótipo mediu cerca de 60 num Mac, com até 540 mil triângulos e 370 chamadas de desenho por quadro. **Ainda não foi testado num celular real.**
+
+## 7. Situação
+
+| Parte | Situação |
+|---|---|
+| Campina Grande com quatro marcos | pronta no protótipo |
+| Gerador de cidade e testes das cidades | prontos no protótipo |
+| Entrega de moto, estrelas, setas, minimapa, som e toque | prontos no protótipo |
+| Dinheiro, bicicleta, carro dirigível, Garagem, Melhorias | a fazer |
+| Corrida, Passageiro e curiosidades | a fazer |
+| Ladeiras | a fazer: hoje a cidade é plana |
+| Publicação | a fazer |
+
+## 8. Fora do escopo
+
+Multijogador, andar a pé, polícia, clima, dia e noite, conta de usuário, ranking, compra com dinheiro real e cidade inteira num mapa só.
+
+## 9. Em aberto
+
+- **Nome:** conferir se há marca registrada que conflite com "Trampos", como a do site de vagas trampos.co.
+- **Relevo:** escolher uma fonte de altitude com licença compatível (sessão 9).
+- **Áreas maiores:** decidir como o jogador vai do Açude Velho ao Parque do Povo (sessão 10).
+- **Fidelidade:** alguém de Campina Grande precisa conferir o Museu dos Três Pandeiros, a Farra de Bodega e o letreiro. O protótipo os aproximou sem foto de referência.
