@@ -312,7 +312,7 @@ async function jogar(id, cidade) {
     const sx = Math.sin(hCam), sz = Math.cos(hCam), adiante = c.frente * Math.max(0, eu.v) / 15;
     const zoom = (camera.aspect < 1 ? c.emPe : 1) * (eu.pe ? 0.55 : 1) * (1 + Math.abs(eu.v) / 15 * 0.18); // corre mais, vê mais longe
     olho.set(eu.x + Math.sin(eu.h) * adiante, 0, eu.z + Math.cos(eu.h) * adiante);
-    const baixo = camera.aspect < 1 ? 7 : 4; // moto abaixo do meio da tela: em pé, mais, para ver o semáforo a tempo
+    const baixo = (camera.aspect < 1 ? 7 : 4) * (eu.pe ? 0.55 : 1); // moto abaixo do meio da tela: em pé, mais, para ver o semáforo a tempo
     if (c.atras) olho.set(olho.x + sx * baixo, 0, olho.z + sz * baixo);
     mira.lerp(olho, corte ? 1 : Math.min(1, dt * 6));
     altura += (zoom - altura) * (corte ? 1 : Math.min(1, dt * 2));

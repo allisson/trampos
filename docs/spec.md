@@ -241,7 +241,7 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 | Semáforos, movimento por rua e mapa mais fiel | a fazer: sessão M2 |
 | Gerador de cidade e testes das cidades | prontos |
 | Entrega de moto, estrelas, setas, minimapa, som e toque | prontos |
-| Andar a pé, descer para pegar e entregar | pronto, falta medir no celular |
+| Andar a pé, descer para pegar e entregar | pronto |
 | Celular, com os aplicativos Entregas e Corridas, e tela de início com os dois trabalhos | a fazer: sessão J2 |
 | Dinheiro, bicicleta, carro dirigível, Garagem, Melhorias | a fazer |
 | Corrida, Passageiro e curiosidades | a fazer |
