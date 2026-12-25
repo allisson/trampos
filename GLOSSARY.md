@@ -23,12 +23,20 @@ Um serviço que o jogador faz com um **Veículo** dele. Pode ser **Entrega** ou 
 _Avoid_: Missão, emprego
 
 **Entrega**:
-O **Trabalho** de levar um **Pedido**, de bicicleta ou de moto.
+O **Trabalho** de levar um **Pedido**, de bicicleta ou de moto. O jogador desce para pegar e para entregar.
 _Avoid_: Delivery, frete
 
 **Corrida**:
 O **Trabalho** de levar um **Passageiro** de carro até o destino dele. Não é disputa de velocidade.
 _Avoid_: Uber, viagem, racha
+
+**Celular**:
+O telefone do personagem, onde o jogador recebe e aceita **Ofertas**, no aplicativo Entregas ou no aplicativo Corridas. Não é o aparelho em que a criança joga.
+_Avoid_: Telefone, app, menu
+
+**Oferta**:
+Um **Trabalho** que o **Celular** mostra e o jogador ainda não aceitou.
+_Avoid_: Chamado, notificação, missão
 
 **Pedido**:
 Uma comida que sai de uma **Lanchonete** e vai até um **Cliente**.

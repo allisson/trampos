@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { criarMalha, deCarro, idaEVolta, noMaisPerto, caminhosDe, caminhosAte, partida, projecao, rumoCerto, trajeto } from '../src/rotas.js';
 import { criarTransito } from '../src/transito.js';
+import { caminhoLivre, encostar, desembarque, livre, chegou, podeSubir } from '../src/pessoa.js';
 import { escolherLugar, lugaresDe, sorteio } from '../src/entrega.js';
 import { criarTerreno, casasDoMapa, preencherLotes, SOLIDO, RUA, AGUA } from '../src/terreno.js';
 import { FORMAS } from '../src/formas.js';
@@ -74,13 +75,25 @@ for (const id of indice) test(`cidade ${id}`, async () => {
     assert.ok(antes < eixo.length * 0.005, `${antes} de ${eixo.length} pontos de rua tapados por prédio`);
   }
   const terreno = criarTerreno(mapa, c.raio), sorte = sorteio(2024), casas = mapa.casas ? casasDoMapa(mapa, terreno) : preencherLotes(mapa, terreno, sorte);
-  const lugares = lugaresDe({ mapa, cidade: c, malha, circula, casas, sorte }), inicio = partida(malha, circula, ...projecao(c.centro)(c.inicio ?? c.centro));
+  const lugares = lugaresDe({ mapa, cidade: c, malha, circula, casas, terreno, sorte }), inicio = partida(malha, circula, ...projecao(c.centro)(c.inicio ?? c.centro));
   assert.equal(rumoCerto(malha, inicio.x + Math.sin(inicio.h), inicio.z + Math.cos(inicio.h), inicio.h), null, 'o veículo começa na contramão');
   assert.ok(lugares.buscar.length && lugares.entregar.length, 'sem lanchonete ou sem cliente');
   for (const l of lugares.buscar) {
     const { custo } = caminhosDe(malha, l.no);
     assert.ok(lugares.entregar.some(q => custo[q.no] >= 180 && custo[q.no] <= 520), `${l.nome}: nenhum cliente a uma distância boa`);
   }
+  let semVaga = 0;
+  for (const l of [...lugares.buscar, ...lugares.entregar]) { // de moto se para em frente, desce e chega à porta a pé
+    const n = malha[l.no], v = n.viz.find(q => q.livre), b = malha[v.no], vaga = encostar(malha, terreno, { x: n.x, z: n.z, h: Math.atan2(b.x - n.x, b.z - n.z) }, [l]);
+    assert.ok(livre(terreno, l.x, l.z, 0.35) && !(terreno.em(l.x, l.z) & RUA), 'porta em cima de obstáculo ou da rua');
+    if (!vaga) { semVaga++; continue; }
+    const p = desembarque(terreno, vaga), a = { ...p, pe: true };
+    assert.ok(livre(terreno, p.x, p.z, 0.35) && podeSubir(a, vaga), 'desceu dentro de um obstáculo ou longe do veículo');
+    const eixo = n.viz.flatMap(q => [0, 0.25, 0.5, 0.75, 1].map(t => ({ x: n.x + (malha[q.no].x - n.x) * t, z: n.z + (malha[q.no].z - n.z) * t })));
+    assert.ok([p, ...eixo].some(q => caminhoLivre(terreno, q, l)), 'sem passagem a pé até a porta');
+    assert.ok(chegou({ ...l, pe: true }, l) && !chegou({ ...l, pe: false }, l));
+  }
+  assert.ok(semVaga < (lugares.buscar.length + lugares.entregar.length) * 0.02, `${semVaga} lugares sem onde encostar`);
   let eu = inicio; // 20 entregas seguidas pelas setas do jogo: cada trecho sai de um nó por uma ligação permitida
   for (let i = 0; i < 40; i++) {
     const destino = escolherLugar(lugares[i % 2 ? 'entregar' : 'buscar'], caminhosDe(malha, noMaisPerto(malha, eu.x, eu.z)).custo, sorte), rota = trajeto(malha, caminhosAte(malha, destino.no), eu.x, eu.z).map(p => noMaisPerto(malha, ...p));

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, rumoCerto, trajeto } from '../src/rotas.js';
+import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, rumoCerto, trajeto, caminhosAPe, ateAPorta } from '../src/rotas.js';
+import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, livre } from '../src/pessoa.js';
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
@@ -205,4 +206,59 @@ test('fachadas: aberturas cabem na parede sem se sobrepor, e vizinhos têm cores
     assert.ok(vaos.length > 0 && fim <= largura - 0.2);
     if (tipo === 'casa') assert.ok(vaos.some(o => o.tipo === 'porta'));
   }
+});
+
+test('desce só parado, encosta fora da rua e sobe só no próprio veículo', () => {
+  const ruas = [rua([-100, 0, 100, 0])], mapa = { ruas, predios: [], verde: [], agua: [] }, nos = criarMalha(ruas), t = criarTerreno(mapa, 120), eu = { x: 3, z: 1.6, h: -Math.PI / 2, v: 0 };
+  const vaga = encostar(nos, t, eu);
+  assert.ok(Math.abs(Math.abs(vaga.z) - 3.9) < 1e-6 && Math.abs(vaga.x - 3) < 1e-6, 'encosta ao lado de onde parou');
+  assert.ok(podeDescer(eu, vaga) && !podeDescer({ ...eu, v: 3 }, vaga) && !podeDescer({ ...eu, pe: true }, vaga) && !podeDescer(eu, null));
+  const p = { ...desembarque(t, vaga), pe: true };
+  assert.ok(Math.abs(p.z) > 4 && podeSubir(p, vaga), 'pisa na calçada, ao lado do veículo');
+  assert.ok(!podeSubir({ x: 30, z: 5, pe: true }, vaga), 'longe do próprio veículo não há onde subir, mesmo ao lado de outro');
+  assert.ok(Math.hypot(encostar(nos, t, eu, [vaga]).x - vaga.x, encostar(nos, t, eu, [vaga]).z - vaga.z) > 1.8, 'não encosta em cima de quem espera');
+  // Prédio, água ou carro dos dois lados: não há onde descer
+  for (const z of [4, -4]) t.poligono([-100, z - 0.6, 100, z - 0.6, 100, z + 0.6, -100, z + 0.6], AGUA);
+  assert.equal(encostar(nos, t, eu), null);
+});
+
+test('jogador nunca pisa em prédio, água ou carro ao descer', () => {
+  const t = new Terreno(20), v = { x: 0, z: 0, h: 0 };
+  t.poligono([0.6, -5, 5, -5, 5, 5, 0.6, 5], SOLIDO);
+  const p = desembarque(t, v, [{ x: -3.1, z: 0 }]);
+  assert.ok(livre(t, p.x, p.z, 0.35) && Math.hypot(p.x + 3.1, p.z) > 2.2);
+  assert.ok(!caminhoLivre(t, { x: 0, z: 0 }, { x: 4, z: 0 }) && caminhoLivre(t, { x: 0, z: 0 }, { x: 0, z: 9 }));
+});
+
+test('só a pé se pega e se entrega, e quem está longe volta ao veículo', () => {
+  const l = { x: 0, z: 0 };
+  assert.ok(chegou({ x: 1, z: 1, pe: true }, l) && !chegou({ x: 1, z: 1 }, l) && !chegou({ x: 9, z: 0, pe: true }, l));
+  assert.ok(voltaAoVeiculo({ x: 200, z: 0, pe: true }, l, { x: 205, z: 0 }));
+  assert.ok(!voltaAoVeiculo({ x: 30, z: 0, pe: true }, l, { x: 35, z: 0 }) && !voltaAoVeiculo({ x: 200, z: 0 }, l, { x: 205, z: 0 }));
+});
+
+test('a pé o caminho ignora a mão, e as setas acabam na porta', () => {
+  const nos = criarMalha([rua([0, 0, 100, 0], { m: 1 }), rua([100, 0, 100, 200, 0, 200, 0, 0], { m: 1 })]), destino = noMaisPerto(nos, 0, 0);
+  const metros = r => r.reduce((s, p, i) => i ? s + Math.hypot(p[0] - r[i - 1][0], p[1] - r[i - 1][1]) : 0, 0);
+  assert.ok(metros(trajeto(nos, caminhosAPe(nos, destino), 60, 0)) < 61 && metros(trajeto(nos, caminhosAte(nos, destino), 60, 0)) > 400);
+  assert.deepEqual(ateAPorta([[0, 0], [40, 0], [60, 0]], { x: 50, z: 6 }), [[0, 0], [40, 0], [50, 0], [50, 6]]);
+});
+
+test('carros param para o jogador a pé na rua, e não por causa de quem está na calçada', () => {
+  const nos = criarMalha([rua([-300, 0, 300, 0], { c: 'primary' })]), sorte = sorteio(3), t = criarTransito(nos, {}, sorte);
+  const rodar = eu => {
+    const a = { faixa: 0.5, ritmo: 1 };
+    while (a.fora !== false || a.x > -60 && a.x < 60) t.nascer(a, [], eu);
+    const lado = Math.sign(a.x), ida = -Math.sign(Math.sin(a.h)) === lado;
+    let menor = Infinity, passou = false;
+    for (let i = 0; i < 60 * 30 && !a.fora && !passou; i++) { t.andar(a, 1 / 60, i / 60, [a], eu); menor = Math.min(menor, Math.hypot(a.x - eu.x, a.z - eu.z)); passou = Math.sign(a.x) !== lado; }
+    return { ida, menor, passou, faixa: a.z };
+  };
+  for (const z of [-3, -1.6, 0, 1.6, 3]) for (let i = 0; i < 6; i++) {
+    const r = rodar({ x: 0, z, h: 0, v: 0, pe: true });
+    if (r.ida && Math.abs(r.faixa - z) < 2.2) assert.ok(!r.passou && r.menor > 2.5, `não parou: ${JSON.stringify({ z, ...r })}`);
+  }
+  let passaram = 0;
+  for (let i = 0; i < 12; i++) passaram += rodar({ x: 0, z: 5, h: 0, v: 0, pe: true }).passou;
+  assert.ok(passaram >= 3, 'a rua travou com o jogador na calçada');
 });

@@ -6,7 +6,7 @@ Quando uma decisão mudar, altere este arquivo no mesmo commit do código. Os n�
 
 ## 1. Visão
 
-Trampos é um jogo 3D de navegador em que um adulto trabalha com o próprio veículo em cidades reais do Brasil. Ele começa com uma bicicleta, faz entregas, junta dinheiro e compra uma moto e depois um carro, que libera as corridas com passageiros.
+Trampos é um jogo 3D de navegador em que um adulto trabalha com o próprio veículo em cidades reais do Brasil. Os trabalhos chegam pelo celular dele. Ele começa com uma bicicleta, faz entregas, junta dinheiro e compra uma moto e depois um carro, que libera as corridas com passageiros.
 
 - **Público:** crianças de 6 a 10 anos.
 - **Aparelhos:** computador, tablet e celular, com teclado ou toque.
@@ -17,10 +17,10 @@ Trampos é um jogo 3D de navegador em que um adulto trabalha com o próprio veí
 ### Princípios
 
 1. **Ninguém perde.** Não há derrota, multa, dívida, conserto ou combustível. Errar custa, no máximo, uma gorjeta menor.
-2. **Nada impróprio.** Sem violência, roubo, palavrão, bebida alcoólica, cigarro ou aposta. Os veículos são sempre do jogador.
+2. **Nada impróprio.** Sem violência, roubo, palavrão, bebida alcoólica, cigarro ou aposta. O jogador só dirige os próprios veículos.
 3. **A cidade é reconhecível.** Ruas, construções, água, praças e árvores vêm de mapas reais, e os marcos são feitos à mão.
 4. **Pouco texto.** Ícone, seta e cor explicam antes da frase.
-5. **Sem marcas reais.** Lojas e lanchonetes têm nome fictício.
+5. **Sem marcas reais.** Lojas, lanchonetes e aplicativos não usam nome, logotipo nem desenho de empresa que existe. Os aplicativos do Celular se chamam só Entregas e Corridas.
 
 ## 2. Termos
 
@@ -29,6 +29,8 @@ Trampos é um jogo 3D de navegador em que um adulto trabalha com o próprio veí
 | **Trabalho** | Serviço feito com um Veículo: Entrega ou Corrida |
 | **Entrega** | Levar um Pedido, de bicicleta ou moto |
 | **Corrida** | Levar um Passageiro de carro até o destino. Não é disputa de velocidade |
+| **Celular** | Onde o jogador recebe e aceita Ofertas, no aplicativo Entregas ou no Corridas |
+| **Oferta** | Trabalho que o Celular mostra e o jogador ainda não aceitou |
 | **Pedido** | Comida que sai de uma Lanchonete e vai até um Cliente |
 | **Estrela** | Nota do Trabalho, de 1 a 3. Define a Gorjeta |
 | **Gorjeta** | Dinheiro a mais que vem das Estrelas |
@@ -44,11 +46,14 @@ O glossário completo, com os termos a evitar, fica em [GLOSSARY.md](../GLOSSARY
 ### 3.1 Ciclo
 
 1. O jogador escolhe a cidade.
-2. Um Trabalho aparece sozinho, conforme o Veículo em uso.
+2. O Celular toca com uma Oferta, conforme o Veículo em uso, e ele aceita ou vê outra (3.11).
 3. Setas no chão e o minimapa mostram o caminho até a retirada.
-4. Ele chega perto e o Pedido ou o Passageiro embarca, sem apertar nada.
+4. **Na Entrega,** ele para, desce, vai a pé até a Lanchonete, pega o Pedido e volta ao Veículo. **Na Corrida,** ele para perto, e o Passageiro embarca sozinho.
 5. As setas levam ao destino.
-6. Ele recebe o pagamento e a Gorjeta, e o próximo Trabalho aparece.
+6. **Na Entrega,** ele desce de novo e leva o Pedido a pé até o Cliente. **Na Corrida,** o Passageiro desce sozinho.
+7. Ele recebe o pagamento e a Gorjeta, e o Celular toca com a próxima Oferta.
+
+Descer e subir usam um botão. Pegar e entregar acontecem ao chegar perto, sem apertar nada.
 
 O destino sorteado fica a uma distância de 180 a 520 m pelas ruas 🎚️, respeitando a mão delas. Se não houver nenhum nessa faixa, vale o mais próximo dela.
 
@@ -84,7 +89,7 @@ Exemplo: uma Entrega de 350 m com 3 Estrelas paga 5 + 3 + 3 = **R$ 11**.
 
 ### 3.4 Estrelas
 
-O tempo ideal é `8 s + distância ÷ 6,5 m/s` 🎚️, igual para todos os Veículos.
+O tempo ideal é `parada + distância ÷ 6,5 m/s` 🎚️, igual para todos os Veículos. A parada é de 8 s na Corrida e de 20 s na Entrega 🎚️, que inclui subir no Veículo, descer e andar até o Cliente.
 
 | Tempo gasto | Estrelas |
 |---|---|
@@ -98,7 +103,8 @@ O tempo não aparece na tela, para não pressionar. Ele para enquanto o jogo est
 
 - Abre por um botão enquanto não há Pedido ou Passageiro a bordo. Com algo a bordo, o botão fica desligado e explica: "Termine o trabalho primeiro".
 - Com a Garagem aberta, o jogo pausa.
-- Trocar de Veículo cancela, sem custo, o Trabalho que ainda não foi retirado, e aparece outro.
+- Trocar de Veículo cancela, sem custo, o Trabalho que ainda não foi retirado, e o Celular toca com outra Oferta.
+- Só o Veículo em uso fica na rua. Na troca, o novo aparece no lugar do antigo.
 - Se o dinheiro não dá, o item mostra quanto falta.
 
 | Melhoria 🎚️ | Bicicleta | Moto | Carro | Efeito |
@@ -157,6 +163,27 @@ Fica só no aparelho, em `localStorage`, na chave `trampos`, e vale para todas a
 - Semáforos, placas de pare e de preferência ficam onde o OpenStreetMap informa, e os tempos do semáforo são inventados 🎚️: 9 s de verde e 3 s de amarelo. A linha no asfalto tem a cor do sinal, para ele ser visto também do alto.
 - Sem sinal, passa primeiro quem está na rotatória, depois quem vem na rua maior e, entre iguais, quem vem da direita. O jogador não é obrigado a esperar.
 
+### 3.10 A pé
+
+- Um botão na tela, ou a tecla E, serve para **Descer**, com o Veículo parado, e para **Subir**, perto dele. Ele só aparece quando dá para usar.
+- O jogador só sobe no próprio Veículo. Nos outros, parados ou em movimento, o botão não aparece.
+- A pé, ele anda pela cidade toda com os mesmos controles, a 4 m/s 🎚️. Prédio e água barram a passagem.
+- Ao descer, o Veículo encosta na beira da rua, para não prender o trânsito. Ele fica onde foi deixado: ninguém leva, e ele não some.
+- O minimapa mostra o Veículo, e as setas levam de volta a ele quando o próximo passo é subir.
+- Os carros param para o jogador a pé. Ele nunca se machuca.
+- Lanchonete e Cliente ficam em frente a uma porta da rua. Sem porta por perto, a Lanchonete é uma barraca na calçada.
+- Pedido só se pega e só se entrega a pé. Se ele chegar de Veículo, um aviso curto mostra o botão Descer.
+- O Pedido vai na mão enquanto ele anda, e no baú ou na mochila enquanto ele pilota.
+
+### 3.11 Celular
+
+- Todo Trabalho chega pelo Celular. O Veículo em uso define o aplicativo: **Entregas** na bicicleta e na moto, **Corridas** no carro. O outro aparece apagado, com o ícone do Veículo que falta.
+- O Celular toca e mostra **uma Oferta por vez**, com o que levar, o destino, a distância e o pagamento. Há dois botões: **Aceitar** e **Ver outra**. Ver outra não custa nada e não tem limite.
+- Abre por um botão na tela ou pela tecla T, só com o Veículo parado ou a pé: ninguém usa o Celular dirigindo. Aberto, ele pausa o jogo.
+- Sem Trabalho aceito, o jogador passeia livre, e o Celular continua avisando que há Oferta.
+- Com um Trabalho em andamento, ele mostra o que falta fazer e não oferece outro.
+- É um desenho do jogo: não acessa a internet, o telefone de verdade nem a localização da criança.
+
 ## 4. Cidades
 
 Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por pull request não executa nada no navegador das crianças.
@@ -190,7 +217,7 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 - Três câmeras, trocadas por um botão ou pela tecla C, e a escolha fica salva: **inclinada**, do alto e girando com o veículo, que é a inicial; **de cima**, com o norte sempre no alto da tela; e **da rua**, atrás do veículo. Tudo que é visual precisa funcionar nas três.
 - Molduras, toldos e móveis de rua somem ao longe. Árvore entre a câmera e o veículo fica transparente.
 - Há carros estacionados em ruas de mão única. Eles são obstáculos, mas nunca trancam uma rua.
-- Personagens adultos. Quem usa bicicleta ou moto está sempre de capacete.
+- Personagens adultos. Quem usa bicicleta ou moto está sempre de capacete, e o jogador continua com ele a pé.
 - Som sintetizado e discreto, com botão para desligar.
 
 ## 6. Requisitos técnicos
@@ -214,6 +241,8 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 | Semáforos, movimento por rua e mapa mais fiel | a fazer: sessão M2 |
 | Gerador de cidade e testes das cidades | prontos |
 | Entrega de moto, estrelas, setas, minimapa, som e toque | prontos |
+| Andar a pé, descer para pegar e entregar | pronto, falta medir no celular |
+| Celular, com os aplicativos Entregas e Corridas, e tela de início com os dois trabalhos | a fazer: sessão J2 |
 | Dinheiro, bicicleta, carro dirigível, Garagem, Melhorias | a fazer |
 | Corrida, Passageiro e curiosidades | a fazer |
 | Visual de veículos, pessoas e luz | pronto |
@@ -224,7 +253,7 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 
 ## 8. Fora do escopo
 
-Multijogador, andar a pé, polícia, clima, dia e noite, conta de usuário, ranking, compra com dinheiro real e cidade inteira num mapa só.
+Multijogador, entrar em prédio, usar veículo dos outros, polícia, clima, dia e noite, conta de usuário, ranking, compra com dinheiro real e cidade inteira num mapa só.
 
 ## 9. Em aberto
 

@@ -230,15 +230,15 @@ export function criarTransito(nos, mapa, sorte = Math.random) {
 
     const sx = Math.sin(a.h), sz = Math.cos(a.h);
     let trava = false;
-    const ver = (q, folga, sempre) => {
+    const ver = (q, folga, sempre, larg = 1.7) => {
       const x = q.x - a.x, z = q.z - a.z, f = x * sx + z * sz;
-      if (f <= 0 || f > 10 + a.v * 1.6 || Math.abs(x * sz - z * sx) > 1.7) return;
+      if (f <= 0 || f > 10 + a.v * 1.6 || Math.abs(x * sz - z * sx) > larg) return;
       const junto = Math.max(0, q.v * (Math.sin(q.h) * sx + Math.cos(q.h) * sz));
       frear(f - folga - junto * 0.5, junto);
       if (f - folga > 2 || junto > 1) return;
       if (sempre) a.aguarda = 1; else if (q.aguarda && q.aguarda < 12) a.aguarda ||= q.aguarda + 1; else trava = true;
     };
-    ver(eu, 4.2, true);
+    ver(eu, 4.2, true, eu.pe ? 2.3 : 1.7); // a pé, param já quando o jogador pisa na rua
     a.ignora -= dt;
     for (const q of todos) if (q !== a && !q.fora) { if (q.pe) ver(q, 3.4, true); else if (a.ignora <= 0 && Math.cos(q.h - a.h) > -0.2) ver(q, 5.4); }
     // Dois carros travados um no outro, sem sinal fechado: depois de um tempo um deles segue

@@ -21,7 +21,7 @@ Abra uma sessão nova neste repositório e peça:
 
 ## Situação
 
-A ordem é a da tabela. As sessões V são de visual, e as M, de mapa.
+A ordem é a da tabela. As sessões V são de visual, as M, de mapa, e as J, do jeito de jogar.
 
 | # | Sessão | Depende de | Feita |
 |---|---|---|---|
@@ -30,7 +30,9 @@ A ordem é a da tabela. As sessões V são de visual, e as M, de mapa.
 | V2 | Visual: rua e casas | V1 | ☑ |
 | M1 | Mapa de 3 km e três câmeras | V2 | ☑ |
 | M2 | Campina Grande mais fiel, com trânsito real | M1 | ☐ |
-| 2 | Dinheiro e progresso salvo | 1 | ☐ |
+| J1 | Andar a pé | M1 | ☐ |
+| J2 | Celular: Entregas e Corridas | J1 | ☐ |
+| 2 | Dinheiro e progresso salvo | J2 | ☐ |
 | 3 | Bicicleta e vários veículos | 2, V1 | ☐ |
 | 4 | Garagem | 3 | ☐ |
 | 5 | Corrida de carro | 4 | ☐ |
@@ -148,12 +150,41 @@ O que o OpenStreetMap tinha nessa área em 25/12/2026, para planejar:
 | Conversões proibidas / pontos de ônibus | 18 / 264 |
 | Prédios, e quantos têm andares / altura / cor | 595, e 188 / 92 / 28 |
 
+### Sessão J1: Andar a pé
+
+**Objetivo:** o jogador desce da moto, anda na rua, e pega e entrega o Pedido a pé. Spec 3.1, 3.4 e 3.10.
+
+- [x] Criar `src/pessoa.js`, sem 3D: quando dá para descer e subir, onde o Veículo encosta e onde o jogador aparece, sempre em lugar livre.
+- [x] Botão **Descer** e **Subir** na tela e na tecla E, só quando dá para usar. Só o Veículo do jogador aceita subir.
+- [x] Andar e parar a pé com os mesmos controles, com prédio e água barrando a passagem. Acertar as três câmeras para quem está a pé.
+- [x] Deixar o Veículo encostado e vazio, com ícone no minimapa e setas de volta até ele.
+- [x] Pôr a retirada na porta da Lanchonete e o Cliente na calçada, onde se chega a pé. Chegar de Veículo não pega nem entrega: mostra o botão Descer.
+- [x] Pôr o Pedido na mão do jogador a pé e no baú quando ele pilota.
+- [x] Fazer os carros pararem para o jogador a pé, sem travar o trânsito atrás do Veículo parado.
+- [x] Passar a parada da Entrega de 8 s para 20 s no cálculo das Estrelas, e ajustar jogando.
+- [x] **Testes:** ninguém sobe em Veículo que não é dele; não se desce em movimento; o jogador nunca aparece dentro de prédio, de água ou de carro; de Veículo não se pega nem se entrega; toda retirada e todo destino de cada cidade se alcança a pé.
+- [x] **Pronto quando:** uma entrega inteira, descendo nas duas pontas, funciona com teclado e com toque e ainda permite 3 Estrelas, nas três câmeras. Um piloto automático fez uma em cada câmera, em cerca de 1 minuto, com 3 Estrelas nas três: na da rua e na inclinada descendo com a tecla E, na de cima tocando o botão num celular emulado.
+- [ ] **Pronto quando:** o desempenho segue na meta num celular de verdade. No Mac, com o processador freado e o computador ocupado por outros programas, andar a pé custou o mesmo que pilotar. Contra a versão anterior, em duas rodadas, as câmeras do alto empataram (36 a 41 quadros por segundo nas duas versões), e a da rua ficou um pouco abaixo (29 e 28, contra 32 e 35). Repetir no A54, comparando as duas versões.
+
+### Sessão J2: Celular: Entregas e Corridas
+
+**Objetivo:** os trabalhos chegam pelo Celular, e a tela de início fala dos dois. Spec 3.1 e 3.11.
+
+- [ ] Criar `src/ofertas.js`, sem 3D: sortear a Oferta, aceitar e ver outra, com o aplicativo definido pelo Veículo.
+- [ ] Criar a tela do Celular com `<dialog>`, aberta por botão ou pela tecla T, só com o Veículo parado ou a pé. O jogo pausa enquanto ela está aberta.
+- [ ] Mostrar uma Oferta por vez, com comida, destino e distância, e os botões Aceitar e Ver outra. O pagamento em R$ entra na sessão 2.
+- [ ] Fazer o Celular tocar no começo e depois de cada entrega, com som discreto e aviso na tela, no lugar do Trabalho que aparecia sozinho.
+- [ ] Desenhar o ícone dos aplicativos Entregas e Corridas, sem copiar logotipo ou tela de aplicativo que existe. O Corridas fica apagado, com "Precisa de um carro", até a sessão 5.
+- [ ] Trocar o texto da tela de início e a descrição da página, que só falam de entrega de comida: apresentar os dois trabalhos, entregar comida e levar passageiros, sem prometer que o carro já está pronto.
+- [ ] **Testes:** a moto só recebe Oferta de Entrega; a Oferta vista de novo é diferente da anterior; ver outra não muda Dinheiro, Estrela nem placar; não chega Oferta com Trabalho em andamento.
+- [ ] **Pronto quando:** dá para recusar uma Oferta, aceitar a seguinte e terminar a entrega, só com teclado e só com toque, e quem não lê entende pelos ícones o que é aceitar.
+
 ### Sessão 2: Dinheiro e progresso salvo
 
 **Objetivo:** cada entrega paga, e o dinheiro fica guardado. Spec 3.3 e 3.8.
 
 - [ ] Criar `src/ganhos.js`, sem 3D: pagamento por distância, gorjeta, e leitura do progresso com validação.
-- [ ] Mostrar `R$` no placar e o valor ganho no aviso de entrega concluída.
+- [ ] Mostrar `R$` no placar, o valor ganho no aviso de entrega concluída e o pagamento na Oferta do Celular.
 - [ ] Trocar `guardado` e `salvar`, em `src/main.js`, pelo formato novo, sem perder a câmera escolhida.
 - [ ] **Testes:** o exemplo de R$ 11 da spec; progresso ausente, corrompido, com valor negativo ou com veículo desconhecido volta ao estado inicial.
 - [ ] **Pronto quando:** o dinheiro sobe após a entrega e continua igual depois de recarregar.
@@ -163,6 +194,7 @@ O que o OpenStreetMap tinha nessa área em 25/12/2026, para planejar:
 **Objetivo:** o jogador começa de bicicleta, e o código aceita qualquer veículo. Spec 3.2.
 
 - [ ] Criar `src/veiculos.js` com os dados de cada veículo: preço, velocidade, aceleração, tamanho para colisão, câmera e trabalho.
+- [ ] Fazer descer e subir funcionar nos três veículos, com a bicicleta apoiada no pé.
 - [ ] Fazer `pilotar` e `filmar`, em `src/main.js`, lerem esses dados em vez de números fixos.
 - [ ] Criar a bicicleta em `src/personagens.js`, com pedais e pernas em movimento e mochila de entrega. Ela não tem ronco de motor.
 - [ ] Deixar a cor do veículo configurável.
@@ -186,8 +218,9 @@ O que o OpenStreetMap tinha nessa área em 25/12/2026, para planejar:
 **Objetivo:** o carro libera o segundo trabalho. Spec 3.1 e 3.7, sem as curiosidades.
 
 - [ ] Vender o carro na Garagem.
+- [ ] Ligar o aplicativo Corridas no Celular quando o carro está em uso, e apagar o Entregas. Tirar da tela de início o que dizia que o carro ainda não está pronto.
 - [ ] Generalizar `novaEtapa` e `chegar`, em `src/main.js`, para atender Entrega e Corrida.
-- [ ] Passageiro acena na calçada, embarca, e desce no destino.
+- [ ] Passageiro acena na calçada, embarca, e desce no destino. O jogador não precisa sair do carro.
 - [ ] Pagamento de Corrida e textos próprios no cartão do trabalho.
 - [ ] **Testes:** pagamento da Corrida; o veículo em uso define o trabalho.
 - [ ] **Pronto quando:** uma corrida completa paga certo, e voltar para a moto traz de volta as entregas.
@@ -289,4 +322,6 @@ Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e 
 - **Sessão V1, 2026-12-25:** pronta no código, medida num Mac e num Galaxy A54 (60 quadros por segundo nos dois, antes e depois). Visual aprovado. Para as próximas: `tubo`, `casca` e `contorno`, em `src/formas.js`, fazem formas lisas; uma tinta pode ser `[cor, aspereza, metal]`; `animar(tempo, velocidade)` move pessoas e rodas; o carro já tem eixos separados, que a sessão 3 pode reaproveitar. Também foi corrigido um defeito do protótipo: pedestres sem lugar para nascer andavam no meio do açude.
 - **Sessão V2, 2026-12-25:** feita antes da sessão 2, a pedido. Medida num Mac M1 e num Galaxy A54, com 60 quadros por segundo nos dois. Visual aprovado. Para as próximas: `src/fachadas.js` decide as aberturas de cada fachada, sem 3D; o que é miúdo some ao longe pela lista `somem`, em `src/mundo.js`; carro estacionado é obstáculo no terreno, e a bicicleta e o carro da sessão 3 precisam passar por ele.
 - **Sessão M1, 2026-12-25:** nasceu de um teste e adiantou parte da sessão 10. O mapa de 1,2 km deu lugar ao de 3 km, com o mesmo `<id>`. Para as próximas: `src/mundo.js` monta as quadras em fatias, dentro do quadro, e uma forma nova precisa entrar por esse caminho; `mapa.casas` guarda as construções reais, e sem ele valem os Lotes inventados; a grade de colisão cobre o mapa todo e precisaria ser dividida para 10 km. Medida num Galaxy A54 por 12 s em cada câmera, perto do Açude Velho, com toques simulados.
+- **Mudança de plano, 2026-12-25:** andar a pé saiu de "Fora do escopo", e o Trabalho deixou de aparecer sozinho. As sessões J1 e J2 entraram antes da 2, porque Dinheiro, Garagem e Corrida dependem desse ciclo.
+- **Sessão J1, em andamento, 2026-12-25:** o código está pronto; falta medir no celular. `eu` é quem o jogador controla, a pé ou de moto (`eu.pe`), e `veiculo` é onde a moto ficou. As regras estão em `src/pessoa.js`: `encostar` acha a beira livre da rua (faltou em 24 de 12.640 pontos, e ali o botão não aparece), e `voltaAoVeiculo` decide se o próximo passo é a moto ou o lugar. Lanchonete e Cliente ficam em frente a uma porta da própria rua (`lugaresDe`), ou numa barraca na calçada quando não há porta perto. A velocidade a pé e os 20 s de parada ainda não foram testados com crianças. Para a sessão 3: o piloto da moto é uma peça à parte (`moto.piloto`), que some quando ele desce.
 - **Sessão M2, em andamento, 2026-12-25:** o código está pronto; falta a conferência com alguém de Campina Grande. O ponto de partida (`partida`, em `src/rotas.js`) e os lugares (`lugaresDe`, em `src/entrega.js`) são regras sem 3D, e o teste de cada cidade faz 20 entregas seguidas pelas setas do jogo. Em `src/rotas.js`, `idaEVolta` dá os nós de onde se vai e volta sem contramão, `custo` decide o caminho e `dist` são os metros, e `pistas` diz as faixas de cada rua, para a pintura e para os carros. Em `src/transito.js`, sem 3D, `criarParadas` acha onde se espera em cada cruzamento e por quê, e `andar` move um carro; dá para simular minutos de trânsito num teste. As conversões proibidas valem para os carros, mas as setas do jogador ainda não as evitam. Faixas e pontos de ônibus estão no mapa, mas ainda não aparecem no jogo. O chão aberto vem de `chaoAberto`, em `src/terreno.js`, que junta o satélite com os pátios; `criarVagas` pinta os estacionamentos. Medida num Galaxy A54 por 12 s em cada câmera, com 18 carros e partindo de um semáforo: 60 quadros por segundo nas três, com quadros isolados de até 76 ms, reduzidos depois (ver a lista da sessão).

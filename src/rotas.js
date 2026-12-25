@@ -61,10 +61,13 @@ const CONTRAMAO = 1e6; // só entra na conta quando não há outro jeito, como n
 
 // Do destino para trás: de qualquer nó, `prox` diz o passo seguinte, sempre na mão das ruas.
 export const caminhosAte = (nos, destino) => percorrer(nos, destino, true);
-export const caminhosDe = (nos, origem) => percorrer(nos, origem, false);
+// A pé a mão das ruas não vale.
+export const caminhosAPe = (nos, destino) => ({ ...percorrer(nos, destino, true, true), aPe: true });
+export const caminhosDe = (nos, origem, limite) => percorrer(nos, origem, false, false, limite);
 
 // Dijkstra. `dist` são os metros do caminho; `custo` é o que decide, com a contramão pesando mais que qualquer volta.
-function percorrer(nos, inicio, volta) {
+// Além de `limite` metros ele para de procurar.
+function percorrer(nos, inicio, volta, aPe, limite = Infinity) {
   const custo = new Float64Array(nos.length).fill(Infinity), dist = new Float64Array(nos.length).fill(Infinity), prox = new Int32Array(nos.length).fill(-1);
   const heap = [[0, inicio]];
   custo[inicio] = dist[inicio] = 0;
@@ -79,9 +82,10 @@ function percorrer(nos, inicio, volta) {
       }
       heap[i] = fim;
     }
+    if (d > limite) break;
     if (d > custo[a]) continue;
     for (const v of nos[a].viz) {
-      const nd = d + v.d + (passa(v, volta) ? 0 : CONTRAMAO);
+      const nd = d + v.d + (aPe || passa(v, volta) ? 0 : CONTRAMAO);
       if (nd >= custo[v.no]) continue;
       custo[v.no] = nd;
       dist[v.no] = dist[a] + v.d;
@@ -119,14 +123,14 @@ export function partida(nos, circula, px, pz) {
 }
 
 // Ligações da rua em que o ponto está, só nos sentidos permitidos: a que distância, e em que lugar delas.
-function aqui(nos, x, z) {
+export function ruaEm(nos, x, z, aPe) {
   for (const raio of [30, 120, Infinity]) {
     const l = [];
     let menor = Infinity;
     for (const n of nos) {
       if (Math.abs(n.x - x) > raio || Math.abs(n.z - z) > raio) continue;
       for (const v of n.viz) {
-        if (!v.livre) continue;
+        if (!v.livre && !aPe) continue;
         const b = nos[v.no], ux = (b.x - n.x) / v.d, uz = (b.z - n.z) / v.d, t = Math.max(0, Math.min(v.d, (x - n.x) * ux + (z - n.z) * uz)), px = n.x + ux * t, pz = n.z + uz * t, d = Math.hypot(px - x, pz - z);
         if (d < menor) menor = d;
         l.push({ v, d, t, px, pz, ux, uz });
@@ -139,7 +143,7 @@ function aqui(nos, x, z) {
 
 export function trajeto(nos, campo, x, z) {
   let inicio, melhor = Infinity;
-  for (const q of aqui(nos, x, z)) {
+  for (const q of ruaEm(nos, x, z, campo.aPe)) {
     const c = q.d * 1.2 + q.v.d - q.t + campo.custo[q.v.no];
     if (c < melhor) { melhor = c; inicio = q; }
   }
@@ -149,9 +153,19 @@ export function trajeto(nos, campo, x, z) {
   return pts;
 }
 
+// O caminho pelas ruas acaba no nó mais perto; este corta a sobra e vai até a porta do lugar.
+export function ateAPorta(rota, { x, z }) {
+  let melhor = null;
+  for (let i = Math.max(1, rota.length - 3); i < rota.length; i++) {
+    const [ax, az] = rota[i - 1], dx = rota[i][0] - ax, dz = rota[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), p = [ax + dx * t, az + dz * t], d = Math.hypot(p[0] - x, p[1] - z);
+    if (!melhor || d < melhor.d - 0.01) melhor = { i, p, d };
+  }
+  return melhor ? [...rota.slice(0, melhor.i), melhor.p, [x, z]] : [...rota, [x, z]];
+}
+
 // Quem anda na contramão recebe o rumo certo da rua; os outros, null.
 export function rumoCerto(nos, x, z, h) {
-  const [q] = aqui(nos, x, z);
+  const [q] = ruaEm(nos, x, z);
   return q && q.v.rua.m && q.d < q.v.rua.l / 2 + 1 && q.ux * Math.sin(h) + q.uz * Math.cos(h) < -0.5 ? Math.atan2(q.ux, q.uz) : null;
 }
 
