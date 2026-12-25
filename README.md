@@ -8,7 +8,7 @@ A primeira cidade é **Campina Grande (PB)**: 3 km × 3 km, com o Açude Velho e
 
 ## Situação
 
-Em construção. Já dá para fazer entregas de moto e corridas de carro pelo Açude Velho e pelo Centro e ganhar estrelas. O dinheiro, a garagem e as melhorias ainda vão chegar, na ordem do [roteiro](docs/roadmap.md).
+Em construção. Já dá para fazer entregas de moto e corridas de carro pelo Açude Velho e pelo Centro e ganhar estrelas e dinheiro. A garagem e as melhorias ainda vão chegar, na ordem do [roteiro](docs/roadmap.md).
 
 ## Como jogar
 

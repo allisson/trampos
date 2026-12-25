@@ -34,7 +34,7 @@ A ordem é a da tabela. As sessões V são de visual, as M, de mapa, e as J, do 
 | J2 | Celular: Entregas e Corridas | J1 | ☐ |
 | J3 | Escolha do trabalho e corridas de carro | J2 | ☑ |
 | M3 | Campina Grande pelas fotos de rua | M2 | ☐ |
-| 2 | Dinheiro e progresso salvo | J3 | ☐ |
+| 2 | Dinheiro e progresso salvo | J3 | ☑ |
 | 4 | Garagem | 2 | ☐ |
 | 6 | Espaço para dois | 4 | ☐ |
 | 7 | Curiosidades da cidade | J3 | ☐ |
@@ -216,11 +216,11 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 
 **Objetivo:** cada entrega e cada corrida pagam, e o dinheiro fica guardado. Spec 3.3 e 3.8.
 
-- [ ] Criar `src/ganhos.js`, sem 3D: pagamento por distância, gorjeta, e leitura do progresso com validação.
-- [ ] Mostrar `R$` no placar, o valor ganho no aviso de trabalho concluído e o pagamento na Oferta do Celular.
-- [ ] Trocar `guardado` e `salvar`, em `src/main.js`, pelo formato novo, sem perder a câmera escolhida.
-- [ ] **Testes:** o exemplo de R$ 11 da spec; pagamento da Corrida; progresso ausente, corrompido, com valor negativo ou com veículo desconhecido volta ao estado inicial.
-- [ ] **Pronto quando:** o dinheiro sobe após uma entrega e após uma corrida, e continua igual depois de recarregar.
+- [x] Criar `src/ganhos.js`, sem 3D: pagamento por distância, gorjeta, e leitura do progresso com validação.
+- [x] Mostrar `R$` no placar, o valor ganho no aviso de trabalho concluído e o pagamento na Oferta do Celular.
+- [x] Trocar `guardado` e `salvar`, em `src/main.js`, pelo formato novo, sem perder a câmera escolhida.
+- [x] **Testes:** o exemplo de R$ 11 da spec; pagamento da Corrida; progresso ausente, corrompido, com valor negativo ou com veículo desconhecido volta ao estado inicial.
+- [x] **Pronto quando:** o dinheiro sobe após uma entrega e após uma corrida, e continua igual depois de recarregar.
 
 ### Sessão 4: Garagem
 
@@ -334,6 +334,7 @@ Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e 
 - **Sessão V2, 2026-12-25:** feita antes da sessão 2, a pedido. Medida num Mac M1 e num Galaxy A54, com 60 quadros por segundo nos dois. Visual aprovado. Para as próximas: `src/fachadas.js` decide as aberturas de cada fachada, sem 3D; o que é miúdo some ao longe pela lista `somem`, em `src/mundo.js`; carro estacionado é obstáculo no terreno, e a bicicleta e o carro da sessão 3 precisam passar por ele.
 - **Sessão M1, 2026-12-25:** nasceu de um teste e adiantou parte da sessão 10. O mapa de 1,2 km deu lugar ao de 3 km, com o mesmo `<id>`. Para as próximas: `src/mundo.js` monta as quadras em fatias, dentro do quadro, e uma forma nova precisa entrar por esse caminho; `mapa.casas` guarda as construções reais, e sem ele valem os Lotes inventados; a grade de colisão cobre o mapa todo e precisaria ser dividida para 10 km. Medida num Galaxy A54 por 12 s em cada câmera, perto do Açude Velho, com toques simulados.
 - **Mudança de plano, 2026-12-25:** andar a pé saiu de "Fora do escopo", e o Trabalho deixou de aparecer sozinho. As sessões J1 e J2 entraram antes da 2, porque Dinheiro, Garagem e Corrida dependem desse ciclo.
+- **Sessão 2, 2026-12-25:** pronta. Os valores do pagamento ficam em `TRABALHOS`, em `src/ofertas.js`, e a conta e a leitura do progresso, em `src/ganhos.js`. Do formato antigo só fica a câmera; o placar de testes recomeça do zero. Para a sessão 4: `placar.veiculos` já é salvo, mas nada no jogo lê ainda velocidade, espaço ou cor. Quem mudar o formato salvo precisa aumentar `versao` e converter a anterior, senão o Dinheiro da criança volta a zero. Sem medição no A54.
 - **Sessão M3, em andamento, 2026-12-25:** o OpenStreetMap já tinha 1.237 árvores com espécie, 118 trechos de muro e grade e 15 de canal aberto, e o jogo não usava. `ferramentas/plantas-e-muros.mjs` lê isso; `canteiros`, em `src/terreno.js`, acha o canteiro pela geometria das pistas. Falta olhar o resto das fotos, ajustar as casas inventadas e a parte de uma pessoa. No A54, 60 quadros por segundo nas três câmeras, também na avenida com canteiro e junto à grade do parque, com até 20% mais triângulos que antes (883 mil no pior ponto). O servidor do Panoramax estava fora do ar.
 - **Sessão J3, 2026-12-25:** pronta e medida no A54. Os números da moto e do carro estão em `src/veiculos.js`, com a colisão por círculos ao longo do veículo: `ajeitar` afasta o carro da parede quando ele vira, e `raspar` o faz deslizar ao encostar de lado, também a pé. Em 11 corridas seguidas com o tempo acelerado, o piloto automático parou uma vez, de bico num carro estacionado: indo só reto ele não sai, virando sai para os dois lados. `TRABALHOS`, em `src/ofertas.js`, liga cada trabalho ao veículo e à parada. O Passageiro embarca com o carro parado a até 9 m. Voltar ao início recarrega a página. Para a sessão 2: o placar salvo ainda usa a chave `entregas` para os dois trabalhos. O teste do jogo expõe `trampos.app` e `trampos.terreno`.
 - **Mudança de plano, 2026-12-25:** o jogo ficou mais simples. A bicicleta e a compra de veículos saíram: o jogador escolhe Entregas ou Corridas no início, e a escolha define a moto ou o carro, os dois já dele. As sessões 3 e 5 viraram a J3, que vem antes da 2. Onde este registro cita a sessão 3 ou a 5, leia J3. O dinheiro fica só para as Melhorias.

@@ -5,6 +5,7 @@ import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, c
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
 import { TRABALHOS, criarCelular, podeAbrir, sortearCorrida, sortearEntrega } from '../src/ofertas.js';
+import { gorjeta, lerProgresso, pagamento, progressoInicial } from '../src/ganhos.js';
 import { VEICULOS, ajeitar, batida, cabe, raspar } from '../src/veiculos.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { utm, telhadoDe, chaoDe, acharConstrucoes } from '../ferramentas/cbers.mjs';
@@ -353,4 +354,21 @@ test('canteiro: só entre pistas de sentidos opostos, sem tapar canal nem rua qu
   assert.ok(area(montar([norte, sul, rua([-30, 0, 30, 0])])) < 6 * 80 - 20, 'a rua que cruza passa');
   assert.equal(montar([norte, sul], [faixa([[-3, -40], [-3, 40]], 5).flat()]).length, 0, 'canal no meio');
   assert.deepEqual(faixa([[0, 0], [10, 0]], 4).map(p => p.map(v => v + 0)), [[0, 2], [10, 2], [10, -2], [0, -2]]);
+});
+
+test('o pagamento conta os 100 m completos, e a gorjeta vem das estrelas', () => {
+  assert.equal(pagamento('entregas', 350) + gorjeta(3), 11); // o exemplo da spec
+  assert.equal(pagamento('corridas', 350) + gorjeta(1), 15);
+  assert.deepEqual([99.9, 100, 399.9].map(m => pagamento('entregas', m)), [5, 6, 8]);
+});
+
+test('o progresso salvo volta igual, e dado inválido volta ao início', () => {
+  const p = { ...progressoInicial(), dinheiro: 42, trabalhos: 7, estrelas: 18, camera: 2 }, com = m => JSON.stringify({ ...p, ...m });
+  p.veiculos.moto = { velocidade: true, espaco: false, cor: '#2a62d8' };
+  assert.deepEqual(lerProgresso(JSON.stringify(p)), p);
+  const { moto, carro } = p.veiculos;
+  for (const ruim of [null, '', '{"versao":1', 'null', '7', '[]', com({ versao: 2 }), com({ dinheiro: -1 }), com({ dinheiro: 1.5 }), com({ dinheiro: '42' }), com({ estrelas: null }), com({ camera: 3 }),
+    com({ veiculos: null }), com({ veiculos: { moto } }), com({ veiculos: { moto, carro, patins: moto } }), com({ veiculos: { moto, carro: null } }), com({ veiculos: { moto, carro: { ...carro, cor: 'red' } } })])
+    assert.deepEqual(lerProgresso(ruim), progressoInicial(), String(ruim));
+  assert.deepEqual(lerProgresso('{"entregas":3,"estrelas":8,"camera":0}'), { ...progressoInicial(), camera: 0 }, 'do formato antigo fica a câmera');
 });
