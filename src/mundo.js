@@ -4,9 +4,10 @@ import { criarTexturas, texturaAberturas, texturaMarcas, texturaPlacas, texturaP
 import { peca, barra, juntar, pintar } from './formas.js';
 import { sortearEstilo, planejarAndar } from './fachadas.js';
 import { deCarro } from './rotas.js';
+import { sorteio } from './entrega.js';
 import { PASSEIO, RUA, AGUA, SOLIDO, CALCADA } from './terreno.js';
 
-const BLOCO = 220; // lado dos pedaços da cidade, para desenhar só o que a câmera vê
+const QUADRA = 200; // lado dos pedaços da cidade, montados quando a moto chega perto
 const MIUDO = 80; // lado dos pedaços de detalhe, que somem ao longe
 const PAREDES = ['#efe6d4', '#ecd2a0', '#dfb08a', '#bcd0c2', '#a9c3cd', '#e6bfae', '#dedacd', '#cfd6b4', '#e0ad9a', '#f4f1ea'];
 const TORRES = ['#f2f0ea', '#e8e1d2', '#cfd4d8', '#b98f78', '#a34f44', '#8f979d', '#e9dcc0'];
@@ -54,21 +55,27 @@ function gastar(mat, forca) {
   return mat;
 }
 
-export function criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque }) {
-  const tex = criarTexturas(), partes = new Map(), mats = {}, somem = [], perto = toque ? 95 : 150;
+export function criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar }) {
+  const tex = criarTexturas(), mats = {}, perto = toque ? 95 : 150;
   for (const [k, map] of Object.entries(tex)) mats[k] = new T.MeshLambertMaterial({ map, vertexColors: true });
   for (const [k, b] of [['telha', 4], ['casaAndar', 2], ['apto', 2]]) { mats[k].bumpMap = tex[k]; mats[k].bumpScale = b; }
   mats.abertura = new T.MeshLambertMaterial({ map: texturaAberturas(), vertexColors: true });
   mats.detalhe = new T.MeshLambertMaterial({ vertexColors: true });
   mats.placa = new T.MeshLambertMaterial({ map: texturaPlacas(LOJAS), vertexColors: true });
   mats.tinta = new T.MeshLambertMaterial({ vertexColors: true });
-  const parte = (mat, x, z) => {
-    const b = mat === 'detalhe' ? MIUDO : BLOCO, k = `${mat}|${Math.floor(x / b)}|${Math.floor(z / b)}`;
-    if (!partes.has(k)) partes.set(k, new Malha());
-    return partes.get(k);
+  // Cada quadra junta as suas faces por material. O detalhe miúdo fica em pedaços menores, que somem ao longe.
+  const juntador = () => {
+    const partes = new Map();
+    return { partes, parte: (mat, x, z) => {
+      const k = mat === 'detalhe' ? `${mat}|${Math.floor(x / MIUDO)}|${Math.floor(z / MIUDO)}` : mat;
+      if (!partes.has(k)) partes.set(k, new Malha());
+      return partes.get(k);
+    } };
   };
 
   // ---- Chão: camadas pintadas em ordem, sem disputar profundidade ----
+  const matsChao = new Map();
+  const chaoNovo = () => {
   const chao = new Map();
   const camada = (ordem, mat, escala, tom = '#ffffff') => {
     const m = new Malha(), c = rgb(tom);
@@ -97,29 +104,34 @@ export function criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, p
       },
     };
   };
-  const G = raio + 1400;
-  camada(-60, 'piso', 9).quad([-G, -G], [G, -G], [G, G], [-G, G]);
-  const grama = camada(-55, 'grama', 7), quadra = camada(-54, 'tinta', 1, '#c98a52');
-  for (const v of mapa.verde) (v.t === 'quadra' ? quadra : grama).poligono(v.p);
-  const orla = camada(-53, 'calcada', 5, '#f1d9c4');
+  const pousarEm = function* (grupo) {
+    for (const [ordem, { m, mat }] of chao) {
+      if (!m.pos.length) continue;
+      if (!matsChao.has(ordem)) { const n = gastar(mats[mat].clone(), ordem > -42 ? 0.25 : 0.34); n.depthWrite = false; matsChao.set(ordem, n); }
+      const o = new T.Mesh(m.geometria(), matsChao.get(ordem));
+      o.renderOrder = ordem; o.receiveShadow = true;
+      grupo.add(o);
+      yield;
+    }
+  };
+  return { camada, pousarEm };
+  };
+  const fixo = chaoNovo(), G = raio + 1400;
+  fixo.camada(-60, 'piso', 9).quad([-G, -G], [G, -G], [G, G], [-G, G]);
+  const grama = fixo.camada(-55, 'grama', 7), quadraDeEsporte = fixo.camada(-54, 'tinta', 1, '#c98a52');
+  for (const v of mapa.verde) (v.t === 'quadra' ? quadraDeEsporte : grama).poligono(v.p);
+  const orla = fixo.camada(-53, 'calcada', 5, '#f1d9c4');
   for (const a of mapa.agua) orla.fita([...a, a[0], a[1]], 7);
-  const calcada = camada(-48, 'calcada', 4), tatil = camada(-47.5, 'tatil', 0.4), meioFio = camada(-47, 'tinta', 1, '#aaa598'), pedra = camada(-46.5, 'meioFio', 2), trilha = camada(-46, 'calcada', 4, '#f0dcc8'), sarjeta = camada(-45.5, 'tinta', 1, '#7f7c75'), asfalto = camada(-45, 'asfalto', 11);
-  for (const r of mapa.ruas) {
-    if (!deCarro(r)) { trilha.fita(r.p, r.l / 2); continue; }
-    calcada.fita(r.p, r.l / 2 + PASSEIO); meioFio.fita(r.p, r.l / 2 + 0.3); pedra.borda(r.p, r.l / 2, r.l / 2 + 0.3); sarjeta.fita(r.p, r.l / 2); asfalto.fita(r.p, r.l / 2 - 0.32);
-    if (AVENIDA.has(r.c)) tatil.borda(r.p, r.l / 2 + 0.95, r.l / 2 + 1.35);
-  }
-  pintarFaixas(camada(-40, 'tinta', 1, '#dcdad0'), camada(-41, 'tinta', 1, '#d9a93a'), mapa, malha);
-  for (const [ordem, { m, mat }] of chao) {
-    if (!m.pos.length) continue;
-    const o = new T.Mesh(m.geometria(), gastar(mats[mat].clone(), ordem > -42 ? 0.25 : 0.34));
-    o.material.depthWrite = false;
-    o.renderOrder = ordem; o.receiveShadow = true; o.frustumCulled = false;
-    cena.add(o);
-  }
-
-  const marcas = new T.Mesh(marcarChao(mapa, malha, sorte).geometria(), new T.MeshLambertMaterial({ map: texturaMarcas(), vertexColors: true, transparent: true, depthWrite: false }));
-  marcas.renderOrder = -39; marcas.receiveShadow = true; marcas.frustumCulled = false; cena.add(marcas);
+  for (const _ of fixo.pousarEm(cena));
+  const matMarcas = new T.MeshLambertMaterial({ map: texturaMarcas(), vertexColors: true, transparent: true, depthWrite: false });
+  const calcar = ({ camada, pousarEm }, ruas) => {
+    const calcada = camada(-48, 'calcada', 4), tatil = camada(-47.5, 'tatil', 0.4), meioFio = camada(-47, 'tinta', 1, '#aaa598'), pedra = camada(-46.5, 'meioFio', 2), trilha = camada(-46, 'calcada', 4, '#f0dcc8'), sarjeta = camada(-45.5, 'tinta', 1, '#7f7c75'), asfalto = camada(-45, 'asfalto', 11);
+    for (const r of ruas) {
+      if (!deCarro(r)) { trilha.fita(r.p, r.l / 2); continue; }
+      calcada.fita(r.p, r.l / 2 + PASSEIO); meioFio.fita(r.p, r.l / 2 + 0.3); pedra.borda(r.p, r.l / 2, r.l / 2 + 0.3); sarjeta.fita(r.p, r.l / 2); asfalto.fita(r.p, r.l / 2 - 0.32);
+      if (AVENIDA.has(r.c)) tatil.borda(r.p, r.l / 2 + 0.95, r.l / 2 + 1.35);
+    }
+  };
 
   // ---- Água ----
   const reflexo = fotografarCeu(render);
@@ -144,26 +156,15 @@ export function criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, p
         #include <colorspace_fragment>
       }`,
   });
+  const muretas = juntador();
   for (const a of mapa.agua) {
     const m = new Malha(), v = pares(a);
     for (const f of T.ShapeUtils.triangulateShape(v.map(q => new T.Vector2(...q)), [])) m.tri(f.map(i => [v[i][0], 0, v[i][1]]), CIMA, [[0, 0], [0, 0], [0, 0]], [BRANCO, BRANCO, BRANCO]);
     const o = new T.Mesh(m.geometria(), agua);
     o.renderOrder = -50; cena.add(o);
-    mureta(parte, v, terreno);
+    mureta(muretas.parte, v, terreno);
   }
-
-  // ---- Prédios do mapa e lotes inventados ----
-  const escondidos = new Set(marcos.flatMap(m => m.substitui ?? []));
-  for (const p of mapa.predios) if (!escondidos.has(p.id)) predio(parte, p, sorte, terreno);
-  const telhados = [];
-  let vizinho;
-  for (const c of casas) vizinho = casa(parte, c, sorte, vizinho, telhados);
-  for (const [k, m] of partes) {
-    const [mat, i, j] = k.split('|'), o = new T.Mesh(m.geometria(mat !== 'detalhe'), mats[mat]);
-    o.castShadow = o.receiveShadow = true;
-    if (mat === 'detalhe') somem.push({ o, x: (+i + 0.5) * MIUDO, z: (+j + 0.5) * MIUDO, ate: perto });
-    cena.add(o);
-  }
+  for (const [k, m] of muretas.partes) { const o = new T.Mesh(m.geometria(), mats[k]); o.castShadow = o.receiveShadow = true; cena.add(o); }
 
   // ---- Marcos feitos à mão ----
   const matMarco = new T.MeshLambertMaterial({ vertexColors: true });
@@ -182,14 +183,111 @@ export function criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, p
     return { nome: m.nome, x, z };
   });
 
-  plantar(cena, mapa, terreno, sorte, lugares, raio);
-  mobiliar({ cena, mapa, terreno, malha, sorte, telhados, somem, perto });
+  // ---- Quadras: só as de perto têm detalhe, montadas aos poucos enquanto se anda; as de longe são blocos simples ----
+  const escondidos = new Set(marcos.flatMap(m => m.substitui ?? [])), cruzes = malha.filter(n => n.viz.length > 2), quadras = new Map();
+  const quadra = (x, z) => {
+    const i = Math.floor(x / QUADRA), j = Math.floor(z / QUADRA), k = `${i},${j}`;
+    if (!quadras.has(k)) quadras.set(k, { i, j, x: (i + 0.5) * QUADRA, z: (j + 0.5) * QUADRA, ruas: [], predios: [], casas: [], arvores: [], faixas: [], vagas: [] });
+    return quadras.get(k);
+  };
+  const trechos = mapa.ruas.flatMap((r, i) => repartir({ ...r, lado: i % 2 ? 1 : -1 }));
+  for (const r of trechos) { const v = pares(r.p), [x, z] = v[v.length >> 1]; r.quadra = quadra(x, z); r.quadra.ruas.push(r); }
+  const trechosDeCarro = trechos.filter(deCarro);
+  for (const [x, z] of pares(mapa.faixas)) { // a faixa vai com o trecho de rua que ela atravessa
+    let melhor, d = 6;
+    for (const r of trechosDeCarro) for (let i = 2; i < r.p.length; i += 2) { const [ax, az, bx, bz] = r.p.slice(i - 2, i + 2), dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), k = Math.hypot(ax + dx * t - x, az + dz * t - z); if (k < d) { d = k; melhor = r; } }
+    melhor?.quadra.faixas.push(x, z);
+  }
+  for (const p of mapa.predios) if (!escondidos.has(p.id)) quadra(p.p[0], p.p[1]).predios.push(p);
+  for (const c of casas) quadra(...c.porta).casas.push(c);
+  for (const [x, z] of pares(mapa.arvores)) quadra(x, z).arvores.push(x, z);
+  const matLonge = new T.MeshLambertMaterial({ vertexColors: true }), matRuaLonge = matLonge.clone();
+  matRuaLonge.depthWrite = false;
+  for (const q of quadras.values()) {
+    q.cruzes = cruzes.filter(n => Math.abs(n.x - q.x) < QUADRA * 1.1 && Math.abs(n.z - q.z) < QUADRA * 1.1);
+    q.nos = malha.filter(n => Math.abs(n.x - q.x) < QUADRA * 1.1 && Math.abs(n.z - q.z) < QUADRA * 1.1);
+    q.sorte = () => sorteio((q.i + 500) * 1000 + q.j + 500);
+    q.vagas = vagas(q, malha, terreno, q.sorte());
+    q.longe = deLonge(q, matLonge, matRuaLonge); cena.add(q.longe);
+  }
+  const plantas = { modelos: modelosDeArvore(sorte), folhas: FOLHAS(), agua: mapa.agua.flatMap(a => pares(a)) }, moveis = modelosDeMoveis();
+  function* montar(q) {
+    const g = new T.Group(), s = q.sorte(), somem = [], { partes, parte } = juntador(), chao = chaoNovo(), telhados = [];
+    calcar(chao, q.ruas); yield;
+    pintarFaixas(chao.camada(-40, 'tinta', 1, '#dcdad0'), chao.camada(-41, 'tinta', 1, '#d9a93a'), q, q.cruzes); yield;
+    yield* chao.pousarEm(g);
+    const marcas = marcarChao(q, q.cruzes, s);
+    if (marcas.pos.length) { const o = new T.Mesh(marcas.geometria(), matMarcas); o.renderOrder = -39; o.receiveShadow = true; g.add(o); }
+    yield;
+    for (const p of q.predios) { predio(parte, p, s, terreno); yield; }
+    let vizinho;
+    for (const c of q.casas) { vizinho = casa(parte, c, s, vizinho, telhados); yield; }
+    for (const [k, m] of partes) {
+      const [mat, i, j] = k.split('|'), o = new T.Mesh(m.geometria(mat !== 'detalhe'), mats[mat]);
+      o.castShadow = o.receiveShadow = true;
+      if (mat === 'detalhe') somem.push({ o, x: (+i + 0.5) * MIUDO, z: (+j + 0.5) * MIUDO, ate: perto });
+      g.add(o);
+      yield;
+    }
+    plantar(g, q, plantas, terreno, s, lugares); yield;
+    mobiliar({ cena: g, mapa: q, moveis, terreno, malha: q.cruzes, sorte: s, telhados, somem, perto }); yield;
+    for (const v of q.vagas) { g.add(estacionar(v)); yield; }
+    q.somem = somem; q.grupo = g; q.longe.visible = false; cena.add(g);
+  }
+  const alcance = toque ? 260 : 360;
+  let obra = null;
+  // Usa até `folga` milissegundos do quadro para adiantar a quadra mais próxima que ainda falta
+  function construir(eu, folga) {
+    const fim = performance.now() + folga, d = q => Math.max(Math.abs(q.x - eu.x), Math.abs(q.z - eu.z));
+    for (const q of quadras.values()) if (q.grupo && d(q) > alcance + 90) { cena.remove(q.grupo); q.grupo.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry && !o.geometry.deFora) o.geometry.dispose(); }); q.grupo = q.somem = null; q.longe.visible = true; }
+    while (performance.now() < fim) {
+      if (!obra) {
+        let q = null;
+        for (const c of quadras.values()) if (!c.grupo && d(c) < alcance && (!q || d(c) < d(q))) q = c;
+        if (!q) return false;
+        obra = montar(q);
+      }
+      if (obra.next().done) obra = null;
+    }
+    return true;
+  }
   horizonte(cena, raio, mats, sorte);
   cena.add(criarCeu());
-  return { lugares, ceu: new T.PMREMGenerator(render).fromCubemap(reflexo).texture, vagas: vagas(mapa, malha, terreno, sorte), animar: (t, eu) => {
+  return { lugares, ceu: new T.PMREMGenerator(render).fromCubemap(reflexo).texture, quadras, construir, animar: (t, eu) => {
     tempo.value = t;
-    for (const { o, x, z, ate } of somem) o.visible = Math.hypot(x - eu.x, z - eu.z) < ate;
+    for (const q of quadras.values()) if (q.grupo) for (const { o, x, z, ate } of q.somem) o.visible = Math.hypot(x - eu.x, z - eu.z) < ate;
   } };
+}
+
+// Reparte a rua em trechos de 180 m, para cada quadra cuidar do seu. Os postes ficam a cada 30 m, então a conta continua no trecho seguinte.
+const TRECHO = 180;
+function repartir(r) {
+  const v = pares(r.p), l = [];
+  let atual = [v[0]], falta = TRECHO;
+  for (let i = 1; i < v.length; i++) {
+    let a = atual.at(-1);
+    for (let d; (d = Math.hypot(v[i][0] - a[0], v[i][1] - a[1])) > falta;) { a = [a[0] + (v[i][0] - a[0]) * falta / d, a[1] + (v[i][1] - a[1]) * falta / d]; atual.push(a); l.push(atual); atual = [a]; falta = TRECHO; }
+    falta -= Math.hypot(v[i][0] - a[0], v[i][1] - a[1]); atual.push(v[i]);
+  }
+  if (atual.length > 1) l.push(atual);
+  return l.map((p, i) => ({ ...r, p: p.flat(), fio: l[i + 1] ? [...p, ...l[i + 1].slice(1)].flat() : p.flat(), comp: i < l.length - 1 ? TRECHO : Infinity }));
+}
+
+// A quadra vista de longe: caixas com telhado de cor chapada e faixas de asfalto.
+function deLonge(q, mat, matRua) {
+  const m = new Malha(), chao = new Malha(), g = new T.Group(), s = q.sorte(), cinza = rgb('#4b4b4e'), passeio = rgb('#a9a498');
+  for (const { p, h, b = 0, loja, porta } of [...q.predios, ...q.casas]) {
+    const v = orientar(pares(p)), alto = h ?? 3.6, c = rgb(PAREDES[Math.floor(s() * PAREDES.length)]), topo = rgb(porta && !loja && s() < 0.6 ? '#a5512f' : '#b5aea2');
+    v.forEach((a, i) => { const e = v[(i + 1) % v.length], l = Math.hypot(e[0] - a[0], e[1] - a[1]); if (l > 0.3) m.quad([[e[0], b, e[1]], [a[0], b, a[1]], [a[0], alto, a[1]], [e[0], alto, e[1]]], [(e[1] - a[1]) / l, 0, -(e[0] - a[0]) / l], NADA, [c, c, c, c]); });
+    for (const f of T.ShapeUtils.triangulateShape(v.map(w => new T.Vector2(...w)), [])) m.tri(f.map(i => [v[i][0], alto, v[i][1]]), CIMA, NADA, [topo, topo, topo]);
+  }
+  for (const [mais, cor] of [[PASSEIO, passeio], [0, cinza]]) for (const r of q.ruas) if (deCarro(r)) {
+    const v = pares(r.p), meia = r.l / 2 + mais;
+    for (let i = 1; i < v.length; i++) { const A = quina(v, i - 1), B = quina(v, i), P = (w, N, d) => [w[0] + N[0] * d, 0, w[1] + N[1] * d]; chao.quad([P(v[i - 1], A, meia), P(v[i], B, meia), P(v[i], B, -meia), P(v[i - 1], A, -meia)], CIMA, NADA, [cor, cor, cor, cor]); }
+  }
+  if (m.pos.length) g.add(new T.Mesh(m.geometria(false), mat));
+  if (chao.pos.length) { const o = new T.Mesh(chao.geometria(false), matRua); o.renderOrder = -49; g.add(o); }
+  return g;
 }
 
 export const NEVOA = '#c5dbe6';
@@ -300,9 +398,9 @@ function marcarChao(mapa, malha, sorte) {
 
 // Lugares de carro estacionado, só em rua de mão única e do lado oposto ao do trânsito. Cada um vira obstáculo.
 function vagas(mapa, malha, terreno, sorte) {
-  const l = [], cruzes = malha.filter(n => n.viz.length > 2), faixas = pares(mapa.faixas);
+  const l = [], { cruzes } = mapa, faixas = pares(mapa.faixas);
   // Distância até o eixo mais próximo: um carro na boca de outra rua trancaria a passagem
-  const eixo = (x, z) => Math.min(...malha.flatMap(n => Math.hypot(n.x - x, n.z - z) > 24 ? [] : n.viz.map(({ no, d }) => { const b = malha[no], t = Math.max(0, Math.min(1, ((x - n.x) * (b.x - n.x) + (z - n.z) * (b.z - n.z)) / (d * d))); return Math.hypot(n.x + (b.x - n.x) * t - x, n.z + (b.z - n.z) * t - z); })));
+  const eixo = (x, z) => Math.min(...mapa.nos.flatMap(n => Math.hypot(n.x - x, n.z - z) > 24 ? [] : n.viz.map(({ no, d }) => { const b = malha[no], t = Math.max(0, Math.min(1, ((x - n.x) * (b.x - n.x) + (z - n.z) * (b.z - n.z)) / (d * d))); return Math.hypot(n.x + (b.x - n.x) * t - x, n.z + (b.z - n.z) * t - z); })));
   for (const r of mapa.ruas) {
     if (!deCarro(r) || !r.m || r.l < 6.8 || r.c === 'service') continue;
     for (const { x, z, ux, uz } of andar(r, 6.5)) {
@@ -539,18 +637,21 @@ function modelosDeArvore(sorte) {
   return [larga('#5f8240', '#9dbb62'), alta('#557a45', '#90b061'), larga('#d09a2c', '#f3c945'), larga('#c06a96', '#e59abb'), juntar(palmeira, ['uv'])];
 }
 
+// Onde a moto está, visto da câmera de cima. Zero na câmera da rua.
+export const MOTO_VISTA = { value: new T.Vector3() };
+
 const FOLHAS = () => {
   const m = new T.MeshLambertMaterial({ map: texturaPlantas(), vertexColors: true, side: T.DoubleSide, alphaTest: 0.4 });
   // As duas faces do ramo recebem a mesma luz: sem isto metade das folhas fica preta
-  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
+  m.onBeforeCompile = s => { s.uniforms.motoVista = MOTO_VISTA; s.fragmentShader = ('uniform vec3 motoVista;\n' + s.fragmentShader).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);')
     // Copa e tronco entre a câmera e a moto se desfazem em pontinhos, para não tapar o caminho
-    .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) > smoothstep(5., 9., length(vViewPosition))) discard;'); };
+    .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nfloat some = smoothstep(5., 9., length(vViewPosition)), ateMoto = length(motoVista);\nif (ateMoto > 0.) { vec3 r = motoVista / ateMoto; float k = dot(-vViewPosition, r); if (k < ateMoto - .3) some = min(some, smoothstep(2.5, 5.5, length(-vViewPosition - r * k))); }\nif (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) > some) discard;'); };
   return m;
 };
 
 function espalhar(cena, geo, lista, mat, somem, ate) {
-  const lado = somem ? MIUDO : BLOCO, blocos = new Map(), m = new T.Matrix4(), q = new T.Quaternion();
-  for (const a of lista) { const k = `${Math.floor(a.x / lado)}|${Math.floor(a.z / lado)}`; if (!blocos.has(k)) blocos.set(k, []); blocos.get(k).push(a); }
+  const blocos = new Map(), m = new T.Matrix4(), q = new T.Quaternion();
+  for (const a of lista) { const k = somem ? `${Math.floor(a.x / MIUDO)}|${Math.floor(a.z / MIUDO)}` : ''; if (!blocos.has(k)) blocos.set(k, []); blocos.get(k).push(a); }
   for (const [k, l] of blocos) {
     const o = new T.InstancedMesh(geo, mat, l.length), [i, j] = k.split('|');
     l.forEach((a, n) => o.setMatrixAt(n, m.compose(new T.Vector3(a.x, a.y ?? 0, a.z), q.setFromEuler(new T.Euler(0, a.g, 0)), new T.Vector3().setScalar(a.s ?? 1))));
@@ -560,8 +661,8 @@ function espalhar(cena, geo, lista, mat, somem, ate) {
   }
 }
 
-function plantar(cena, mapa, terreno, sorte, lugares, raio) {
-  const agua = mapa.agua.flatMap(a => pares(a)), modelos = modelosDeArvore(sorte), por = modelos.map(() => []), folhas = FOLHAS();
+function plantar(cena, mapa, { modelos, folhas, agua }, terreno, sorte, lugares) {
+  const por = modelos.map(() => []);
   for (const [x, z] of pares(mapa.arvores)) {
     if (terreno.em(x, z) & (RUA | SOLIDO) || lugares.some(l => Math.hypot(l.x - x, l.z - z) < 8)) continue; // não esconde os marcos
     const beira = agua.some(a => Math.hypot(a[0] - x, a[1] - z) < 22), s = sorte();
@@ -569,20 +670,20 @@ function plantar(cena, mapa, terreno, sorte, lugares, raio) {
     por[tipo].push({ x, z, g: sorte() * 6.3, s: 0.8 + sorte() * 0.5 });
   }
   // Quintais: árvores inventadas nos vazios das quadras
-  for (let i = 0; i < 1500; i++) {
-    const x = (sorte() * 2 - 1) * raio, z = (sorte() * 2 - 1) * raio;
+  for (let i = 0; i < 42; i++) {
+    const x = mapa.x + (sorte() - 0.5) * QUADRA, z = mapa.z + (sorte() - 0.5) * QUADRA;
     if ([[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].every(([a, b]) => terreno.em(x + a, z + b) === 0)) por[sorte() < 0.12 ? 4 : sorte() < 0.6 ? 0 : 1].push({ x, z, g: sorte() * 6.3, s: 0.7 + sorte() * 0.4 });
   }
   por.forEach((l, i) => l.length && espalhar(cena, modelos[i], l, folhas));
 }
 
 // Postes com fios, lixeiras, bancos, jardineiras, orelhões, placas e caixas-d'água.
-function mobiliar({ cena, mapa, terreno, malha, sorte, telhados, somem, perto }) {
-  const mat = new T.MeshLambertMaterial({ vertexColors: true }), CONCRETO = '#a5a39c', FERRO = '#4a5054', MADEIRA = '#8a5f3c';
+function modelosDeMoveis() {
+  const CONCRETO = '#a5a39c', FERRO = '#4a5054', MADEIRA = '#8a5f3c';
   const fustes = [barra([0, 0, 0], [0, 8.4, 0], 0.16, CONCRETO, 0.1), peca('caixa', [1.9, 0.12, 0.1], [0, 7.9, 0.1], '#7d6a55'), ...[-0.85, 0.35, 0.85].map(x => peca('cilindro', [0.04, 0.05, 0.16], [x, 8.03, 0.1], '#c9c4b8')), peca('caixa', [0.2, 0.3, 0.12], [0, 3.1, 0.18], '#8f9499')].map((g, i) => i && i < 5 ? g.rotateY(Math.PI / 2) : g);
   const luminaria = [barra([0, 6.6, 0], [0, 7.2, 1.7], 0.04, '#8b8f92'), peca('caixa', [0.24, 0.09, 0.6], [0, 7.22, 1.9], '#dfe2e2')];
   const transformador = [peca('cilindro', [0.28, 0.28, 0.8], [0, 6.9, 0.45], '#8d9598'), ...[-0.12, 0.12].map(x => peca('cilindro', [0.03, 0.04, 0.2], [x, 7.4, 0.45], '#6b4a35'))];
-  const modelos = {
+  return { mat: new T.MeshLambertMaterial({ vertexColors: true }), matFio: new T.LineBasicMaterial({ color: '#24262a', transparent: true, opacity: 0.75 }), modelos: {
     poste: juntar([...fustes, ...luminaria]), posteCarregado: juntar([...fustes, ...luminaria, ...transformador]),
     lixeira: juntar([barra([0, 0, 0], [0, 1.05, 0], 0.03, FERRO), peca('cilindro', [0.2, 0.16, 0.5], [0, 0.72, 0.2], '#3f7d52'), peca('cilindro', [0.215, 0.215, 0.04], [0, 0.98, 0.2], '#2f5f3e')]),
     banco: juntar([...[-0.18, 0, 0.18].map(z => peca('caixa', [1.6, 0.045, 0.13], [0, 0.46, z], MADEIRA)), ...[0.66, 0.84].map(y => peca('caixa', [1.6, 0.13, 0.04], [0, y, -0.29], MADEIRA)), ...[-0.65, 0.65].flatMap(x => [peca('caixa', [0.06, 0.44, 0.42], [x, 0.22, 0], FERRO), peca('caixa', [0.05, 0.55, 0.04], [x, 0.7, -0.26], FERRO)])]),
@@ -590,18 +691,23 @@ function mobiliar({ cena, mapa, terreno, malha, sorte, telhados, somem, perto })
     orelhao: juntar([barra([0, 0, -0.2], [0, 1.6, -0.2], 0.05, FERRO), pintar(new T.SphereGeometry(0.5, 16, 10, 0, Math.PI * 2, 0, 1.9).toNonIndexed().scale(1, 1.15, 0.9).translate(0, 1.72, 0), '#2f6fa8'), peca('caixa', [0.26, 0.4, 0.14], [0, 1.42, -0.16], '#d9d9d2')]),
     placa: juntar([barra([0, 0, 0], [0, 2.5, 0], 0.03, '#9aa0a3'), peca('caixa', [0.62, 0.62, 0.025], [0, 2.45, 0.03], '#26282a', [0, 0, 45]), peca('caixa', [0.57, 0.57, 0.03], [0, 2.45, 0.035], '#f0b92c', [0, 0, 45]), peca('esfera', [0.05, 0.05, 0.01], [0, 2.62, 0.052], '#1d1e20'), barra([0, 2.56, 0.052], [0, 2.42, 0.052], 0.03, '#1d1e20'), barra([0, 2.43, 0.052], [-0.1, 2.28, 0.052], 0.02, '#1d1e20'), barra([0, 2.43, 0.052], [0.1, 2.28, 0.052], 0.02, '#1d1e20')]),
     caixaDagua: juntar([peca('cilindro', [0.62, 0.52, 0.85], [0, 0.62, 0], '#3f78a8'), peca('cilindro', [0.2, 0.66, 0.16], [0, 1.12, 0], '#356a96'), peca('caixa', [1.2, 0.2, 1.2], [0, 0.1, 0], '#a9a298'), barra([1.1, 0, 0.3], [1.1, 2.2, 0.3], 0.02, '#9aa0a3'), ...[0, 1, 2, 3].map(i => barra([0.75 + i * 0.05, 1.9 + i * 0.08, 0.3], [1.45 - i * 0.05, 1.9 + i * 0.08, 0.3], 0.012, '#9aa0a3'))]),
-  };
+  } };
+}
+
+function mobiliar({ cena, mapa, moveis: { mat, matFio, modelos }, terreno, malha, sorte, telhados, somem, perto }) {
   const por = Object.fromEntries(Object.keys(modelos).map(k => [k, []])), fios = [], vago = (x, z) => !(terreno.em(x, z) & (RUA | SOLIDO | AGUA)), faixas = pares(mapa.faixas);
   por.caixaDagua = telhados;
   const cruzes = malha.filter(n => n.viz.length > 2), esquina = (x, z, d) => cruzes.some(n => Math.hypot(n.x - x, n.z - z) < d);
   for (const r of mapa.ruas) {
     if (!deCarro(r) || r.c === 'service') continue;
-    const lado = sorte() < 0.5 ? 1 : -1;
-    let ultimo;
-    for (const { x, z, ux, uz } of andar(r, 30, 8)) {
+    const { lado } = r;
+    let ultimo, metros = 8 - 30;
+    for (const { x, z, ux, uz } of andar({ p: r.fio }, 30, 8)) {
+      metros += 30;
+      if (metros > r.comp + 30) break;
       const o = (r.l / 2 + 0.5) * lado, p = { x: x - uz * o, z: z + ux * o, g: Math.atan2(uz * lado, -ux * lado), px: -uz, pz: ux };
       if (!vago(p.x, p.z)) { ultimo = null; continue; }
-      por[sorte() < 0.14 ? 'posteCarregado' : 'poste'].push(p);
+      if (metros < r.comp) por[sorte() < 0.14 ? 'posteCarregado' : 'poste'].push(p); // o que passa do trecho é só para o fio chegar lá
       if (ultimo) for (const [d, y, barriga] of [[-0.85, 8.1, 0.5], [0.35, 8.1, 0.55], [0.85, 8.1, 0.5], [0.1, 6.1, 0.8], [0.16, 5.9, 0.95]]) {
         let antes;
         for (let k = 0; k <= 8; k++) { // o fio pende entre os postes
@@ -624,8 +730,7 @@ function mobiliar({ cena, mapa, terreno, malha, sorte, telhados, somem, perto })
     if (i !== undefined) { por.placa.push({ x: x + Math.cos(i * 0.785) * d, z: z + Math.sin(i * 0.785) * d, g: Math.round(sorte() * 4) * Math.PI / 2 }); break; }
   }
   for (const [k, l] of Object.entries(por)) if (l.length) espalhar(cena, modelos[k], l, mat, k.startsWith('poste') ? null : somem, perto);
-  const linhas = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(fios, 3)), new T.LineBasicMaterial({ color: '#24262a', transparent: true, opacity: 0.75 }));
-  linhas.frustumCulled = false; cena.add(linhas);
+  if (fios.length) cena.add(new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(fios, 3)), matFio));
 }
 
 // Prédios distantes fora da área jogável, para a cidade não acabar no vazio.

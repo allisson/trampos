@@ -12,13 +12,13 @@ Trampos é um jogo 3D de navegador em que um adulto trabalha com o próprio veí
 - **Aparelhos:** computador, tablet e celular, com teclado ou toque.
 - **Preço:** gratuito. Sem anúncio, cadastro, chat ou coleta de dados.
 - **Endereço previsto:** `trampos.allisson.dev`.
-- **Primeira cidade:** Campina Grande (PB), em volta do Açude Velho. As outras chegam por pull request.
+- **Primeira cidade:** Campina Grande (PB), num quadrado de 3 km com o Açude Velho e o Centro. As outras chegam por pull request.
 
 ### Princípios
 
 1. **Ninguém perde.** Não há derrota, multa, dívida, conserto ou combustível. Errar custa, no máximo, uma gorjeta menor.
 2. **Nada impróprio.** Sem violência, roubo, palavrão, bebida alcoólica, cigarro ou aposta. Os veículos são sempre do jogador.
-3. **A cidade é reconhecível.** Ruas, água, praças e árvores vêm do mapa real, e os marcos são feitos à mão.
+3. **A cidade é reconhecível.** Ruas, construções, água, praças e árvores vêm de mapas reais, e os marcos são feitos à mão.
 4. **Pouco texto.** Ícone, seta e cor explicam antes da frase.
 5. **Sem marcas reais.** Lojas e lanchonetes têm nome fictício.
 
@@ -134,6 +134,7 @@ Fica só no aparelho, em `localStorage`, na chave `trampos`, e vale para todas a
   "trabalhos": 7,
   "estrelas": 18,
   "emUso": "moto",
+  "camera": 1,
   "veiculos": {
     "bicicleta": { "velocidade": true, "espaco": false, "cor": "#d8322a" },
     "moto": { "velocidade": false, "espaco": false, "cor": "#d8322a" }
@@ -141,8 +142,8 @@ Fica só no aparelho, em `localStorage`, na chave `trampos`, e vale para todas a
 }
 ```
 
-- Salva a cada pagamento e a cada compra.
-- Dado ausente ou inválido vira o estado inicial: bicicleta e R$ 0.
+- Salva a cada pagamento, a cada compra e a cada troca de câmera.
+- Dado ausente ou inválido vira o estado inicial: bicicleta, R$ 0 e câmera inclinada.
 - Sem `localStorage`, o jogo funciona e só não guarda.
 
 ## 4. Cidades
@@ -155,11 +156,12 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 | `mapa.json` | ruas, prédios, água, verde, árvores, faixas, lugares de comida | gerado do OpenStreetMap |
 | `marcos.json` | marcos montados com caixa, cilindro, cone, esfera e anel | escrito à mão |
 
-- A área é um quadrado com `raio` de 300 a 800 m do centro até a borda.
-- Os mapas são gerados antes e publicados prontos. O jogo não consulta o OpenStreetMap.
-- Onde faltam prédios, o jogo cria Lotes inventados, iguais em todos os aparelhos.
+- A área é um quadrado com `raio` de 300 a 1500 m do centro até a borda. O jogo monta em detalhe só as quadras em volta do jogador.
+- Com `"construcoes": "overture"` em `cidade.json`, o gerador acrescenta as construções da Overture Maps, que reúne contornos do OpenStreetMap, do Google e da Microsoft. Posição e contorno são reais; fachada, telhado e quase todas as alturas são inventados.
+- Os mapas são gerados antes e publicados prontos. O jogo não consulta o OpenStreetMap nem a Overture.
+- Sem construções da Overture, o jogo cria Lotes inventados onde faltam prédios, iguais em todos os aparelhos.
 - As regras e os controles são os mesmos em todas as cidades.
-- O crédito ao OpenStreetMap aparece na tela, e os mapas seguem a licença ODbL 1.0.
+- O crédito ao OpenStreetMap, e à Overture, ao Google e à Microsoft quando usados, aparece na tela, e os mapas seguem a licença ODbL 1.0.
 
 Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 
@@ -172,6 +174,7 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 - 3D com cores quentes, céu com nuvens, sombras, água animada e trânsito. A referência é o clima e o nível de detalhe do Gêteá, sem copiar código, arte, vozes ou nome.
 - Tudo é gerado por código: nenhuma imagem ou modelo 3D para baixar.
 - Carros e pessoas distantes usam modelos mais simples. Em tela de toque, a troca acontece mais perto.
+- Três câmeras, trocadas por um botão ou pela tecla C, e a escolha fica salva: **inclinada**, do alto e girando com o veículo, que é a inicial; **de cima**, com o norte sempre no alto da tela; e **da rua**, atrás do veículo. Tudo que é visual precisa funcionar nas três.
 - Molduras, toldos e móveis de rua somem ao longe. Árvore entre a câmera e o veículo fica transparente.
 - Há carros estacionados em ruas de mão única. Eles são obstáculos, mas nunca trancam uma rua.
 - Personagens adultos. Quem usa bicicleta ou moto está sempre de capacete.
@@ -186,13 +189,15 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 - Nenhuma chamada a serviço externo durante o jogo.
 - Botões com nome acessível, foco visível e área de toque de pelo menos 44 px.
 
-**Desempenho.** Meta: 60 quadros por segundo no computador e 30 em celular intermediário. Depois da sessão V2, um Mac M1 e um Galaxy A54 ficaram em 60, com cerca de 900 mil triângulos e 330 chamadas de desenho por quadro no Mac e 600 mil e 200 no celular. **Falta testar num celular mais fraco e numa partida longa.**
+**Desempenho.** Meta: 60 quadros por segundo no computador e 30 em celular intermediário. Com o mapa de 3 km, um Mac M1 e um Galaxy A54 ficam em 60. No A54, o jogo abre em cerca de 4 s, e há quadros isolados de até 65 ms, de causa ainda não investigada. **Falta testar num celular mais fraco e numa partida longa.**
 
 ## 7. Situação
 
 | Parte | Situação |
 |---|---|
-| Campina Grande com quatro marcos | pronta |
+| Campina Grande, 3 km, com quatro marcos | pronta |
+| Três câmeras | prontas |
+| Mão das ruas e trânsito real | a fazer: sessão M2. Hoje o veículo começa na contramão, e as setas ignoram a mão |
 | Gerador de cidade e testes das cidades | prontos |
 | Entrega de moto, estrelas, setas, minimapa, som e toque | prontos |
 | Dinheiro, bicicleta, carro dirigível, Garagem, Melhorias | a fazer |
@@ -211,5 +216,5 @@ Multijogador, andar a pé, polícia, clima, dia e noite, conta de usuário, rank
 
 - **Nome:** conferir se há marca registrada que conflite com "Trampos", como a do site de vagas trampos.co.
 - **Relevo:** escolher uma fonte de altitude com licença compatível (sessão 9).
-- **Áreas maiores:** decidir como o jogador vai do Açude Velho ao Parque do Povo (sessão 10).
+- **Contramão:** decidir o que acontece quando a criança anda na contramão ou passa no vermelho (sessão M2). O princípio 1 já exclui multa e perda de dinheiro.
 - **Fidelidade:** alguém de Campina Grande precisa conferir o Museu dos Três Pandeiros, a Farra de Bodega e o letreiro. O protótipo os aproximou sem foto de referência, e a sessão V3 os refaz a partir de fotos.

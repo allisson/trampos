@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { criarMalha } from '../src/rotas.js';
+import { criarMalha, deCarro } from '../src/rotas.js';
+import { criarTerreno, casasDoMapa, SOLIDO } from '../src/terreno.js';
 import { FORMAS } from '../src/formas.js';
 
 const raiz = new URL('../cidades/', import.meta.url);
@@ -20,10 +21,19 @@ for (const id of indice) test(`cidade ${id}`, async () => {
   assert.deepEqual(arquivos.filter(a => !a.endsWith('.json')), [], 'uma cidade só tem dados, nunca código');
   const [c, mapa, marcos] = await Promise.all(['cidade', 'mapa', 'marcos'].map(a => ler(`${id}/${a}.json`)));
   for (const k of ['nome', 'uf', 'lugar']) assert.ok(typeof c[k] === 'string' && c[k], k);
-  assert.ok(c.raio >= 300 && c.raio <= 800, 'raio entre 300 e 800 metros');
+  assert.ok(c.raio >= 300 && c.raio <= 1500, 'raio entre 300 e 1500 metros');
   assert.ok(c.comidas.length >= 3 && c.lanchonetes.length >= 3 && c.falas.length >= 3);
   assert.match(mapa.fonte, /OpenStreetMap/);
   assert.ok(criarMalha(mapa.ruas).length > 100, 'ruas demais desconectadas ou de menos');
+  if (mapa.casas) { // construções reais: ligadas a uma rua que existe e sem tapar nenhuma
+    assert.match(mapa.fonte, /Overture/);
+    const terreno = criarTerreno(mapa, c.raio), eixo = [], tapados = () => eixo.filter(q => terreno.em(...q) & SOLIDO).length;
+    for (const r of mapa.ruas) if (deCarro(r)) for (let i = 2; i < r.p.length; i += 2) for (let k = 1; k < 10; k++) eixo.push([r.p[i - 2] + (r.p[i] - r.p[i - 2]) * k / 10, r.p[i - 1] + (r.p[i + 1] - r.p[i - 1]) * k / 10]);
+    const antes = tapados();
+    for (const k of casasDoMapa(mapa, terreno)) assert.ok(k.p.length === 8 && k.h > 0 && deCarro(k.rua) && k.fora.every(Number.isFinite));
+    assert.equal(tapados(), antes, 'casa em cima da rua');
+    assert.ok(antes < eixo.length * 0.005, `${antes} de ${eixo.length} pontos de rua tapados por prédio`);
+  }
   for (const m of marcos) {
     assert.ok(m.nome && m.em.length === 2 && m.pecas.length, m.nome);
     for (const p of m.pecas) {

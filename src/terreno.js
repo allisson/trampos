@@ -93,6 +93,15 @@ export function preencherLotes(mapa, terreno, sorte) {
   return casas;
 }
 
+// Casas reais gravadas no mapa: os dois primeiros cantos são a frente.
+export function casasDoMapa(mapa, terreno) {
+  return mapa.casas.map(({ p, h, r, j }) => {
+    const porta = [(p[0] + p[2]) / 2, (p[1] + p[3]) / 2], x = porta[0] - (p[4] + p[6]) / 2, z = porta[1] - (p[5] + p[7]) / 2, l = Math.hypot(x, z) || 1;
+    terreno.poligono(p, SOLIDO);
+    return { p, h, loja: !!j, porta, fora: [x / l, z / l], rua: mapa.ruas[r] };
+  });
+}
+
 function livre(terreno, canto, s, frente, fundo) {
   const na = Math.ceil(frente / 0.4), nd = Math.ceil(fundo / 0.4); // passo menor que a célula, incluindo as bordas
   for (let i = 0; i <= na; i++) for (let j = 0; j <= nd; j++) if (terreno.em(...canto(s + frente * i / na, fundo * j / nd))) return false;

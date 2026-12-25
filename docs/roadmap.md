@@ -21,13 +21,15 @@ Abra uma sessão nova neste repositório e peça:
 
 ## Situação
 
-A ordem é a da tabela. As sessões V são de visual.
+A ordem é a da tabela. As sessões V são de visual, e as M, de mapa.
 
 | # | Sessão | Depende de | Feita |
 |---|---|---|---|
 | 1 | Trazer o protótipo | | ☑ |
 | V1 | Visual: veículos, pessoas e luz | 1 | ☐ |
 | V2 | Visual: rua e casas | V1 | ☐ |
+| M1 | Mapa de 3 km e três câmeras | V2 | ☑ |
+| M2 | Campina Grande mais fiel, com trânsito real | M1 | ☐ |
 | 2 | Dinheiro e progresso salvo | 1 | ☐ |
 | 3 | Bicicleta e vários veículos | 2, V1 | ☐ |
 | 4 | Garagem | 3 | ☐ |
@@ -35,9 +37,9 @@ A ordem é a da tabela. As sessões V são de visual.
 | 6 | Espaço para dois | 5 | ☐ |
 | 7 | Curiosidades da cidade | 5 | ☐ |
 | V3 | Visual: marcos de Campina Grande | V1 | ☐ |
-| 8 | Teste com crianças e publicação | 6, 7, V2, V3 | ☐ |
+| 8 | Teste com crianças e publicação | 6, 7, V2, V3, M2 | ☐ |
 | 9 | Ladeiras | 8 | ☐ |
-| 10 | Mais de Campina Grande | 9 | ☐ |
+| 10 | Marcos do Centro | M1 | ☐ |
 
 ---
 
@@ -82,13 +84,71 @@ A referência de nível é a cena inicial do Gêteá São Paulo (`getea.co/sp`):
 - [x] **Pronto quando:** casas inventadas vizinhas nunca têm a mesma cor, os testes de Lote inventado passam, e o desempenho segue na meta no computador e no celular.
 - [ ] **Pronto quando:** uma pessoa aprovou o resultado.
 
+### Sessão M1: Mapa de 3 km e três câmeras
+
+**Objetivo:** a cidade inteira em volta do Açude Velho e do Centro, vista também do alto. Começou como teste e foi aprovada para virar o jogo. Spec 4 e 5.
+
+- [x] Área de 3 km × 3 km, montada em quadras conforme o jogador anda.
+- [x] Construções reais da Overture Maps, com a licença conferida e o crédito na tela.
+- [x] Câmeras inclinada, de cima e da rua, com a escolha salva.
+- [x] **Pronto quando:** as três câmeras ficam em 60 quadros por segundo num celular de verdade.
+
+### Sessão M2: Campina Grande mais fiel, com trânsito real
+
+**Objetivo:** quem mora na cidade reconhece as ruas e o jeito como o trânsito anda nelas.
+
+**Por que agora:** o veículo começa na contramão da Rua Doutor Severino Cruz, no Açude Velho. As setas também ignoram a mão: num sorteio de 42 rotas no mapa de 3 km, 29 passavam por algum trecho na contramão. O dado certo já está em `mapa.json` (`m: 1`, com os pontos no sentido da via), e os carros do trânsito já o seguem.
+
+"Trânsito real" aqui são as regras e o movimento típico de cada rua. Trânsito ao vivo exigiria chamada externa durante o jogo, que a spec proíbe.
+
+- [ ] **Decidir primeiro:** o que acontece na contramão e no vermelho. Recomendação: a criança pode passar, sem punição nem perda de Estrela; na contramão aparece uma placa com o sentido certo.
+
+**Mão das ruas**
+
+- [ ] Começar na mão certa. Hoje `src/main.js` aponta o veículo para o primeiro vizinho do nó, sem olhar `livre`.
+- [ ] Fazer `caminhosAte`, em `src/rotas.js`, respeitar a mão. **Cuidado:** a busca parte do destino, então precisa andar pelas ruas ao contrário, e a distância paga passa a ser a do caminho permitido.
+- [ ] Sortear só lugares a que se chega e de que se sai sem contramão. No mapa atual, são 12.230 dos 12.640 pontos.
+- [ ] Mostrar o sentido da rua com setas pintadas no asfalto e placas. Linha amarela separa mãos opostas; branca, faixas do mesmo sentido.
+- [ ] Pôr os carros estacionados virados para o sentido da rua, e os do trânsito na faixa certa, também em rua de mão única com mais de uma faixa.
+
+**Movimento das ruas**
+
+- [ ] Guardar em `mapa.json`, pelo gerador: semáforos, placas de pare e de preferência, velocidade, número de faixas, tipo de piso, conversões proibidas e pontos de ônibus.
+- [ ] Pôr mais carros nas avenidas e poucos nas ruas de bairro, cada um na velocidade da via. Onde o mapa não informar, usar um padrão por tipo de rua.
+- [ ] Fazer os semáforos funcionarem, com os carros parando no vermelho sem travar o cruzamento.
+- [ ] Fazer os carros darem a volta nas rotatórias e a preferência em cruzamento.
+
+**Fidelidade do mapa**
+
+- [ ] Desenhar paralelepípedo e terra onde o piso é esse.
+- [ ] Usar as alturas, os andares e as cores que o OpenStreetMap informa. Só o que faltar é inventado.
+- [ ] Tratar os terrenos vazios: descobrir quais são vazios de verdade e quais são falha do dado, e dar um chão convincente a cada um.
+- [ ] Conferir ruas, mãos e construções em volta do Açude Velho e do Centro. Erro do mapa se corrige no OpenStreetMap, com a pessoa que mantém o projeto, nunca em `mapa.json`. **Não copiar dados do Google Maps nem da Esri:** as licenças não permitem.
+- [ ] Achar a causa dos quadros isolados de até 65 ms no celular e reduzi-los.
+- [ ] **Testes:** o veículo começa no sentido permitido; nenhuma rota passa pela contramão; de toda Lanchonete se chega a algum Cliente; os dados novos são válidos em toda cidade.
+- [ ] **Pronto quando:** uma entrega inteira segue só ruas na mão certa, nas três câmeras, e o desempenho segue na meta no computador e no celular.
+- [ ] **Pronto quando:** alguém de Campina Grande dirigiu em volta do Açude Velho e pelo Centro e confirmou os sentidos das ruas.
+
+Se ficar grande, divida em "mão e movimento das ruas" e "fidelidade do mapa", nessa ordem.
+
+O que o OpenStreetMap tinha nessa área em 25/12/2026, para planejar:
+
+| Dado | Quantidade |
+|---|---|
+| Vias de carro | 1.357 |
+| Com velocidade / faixas / piso | 396 / 514 / 831 |
+| Piso de paralelepípedo | 65 vias |
+| Semáforos / placas de pare | 73 / 26 |
+| Conversões proibidas / pontos de ônibus | 18 / 264 |
+| Prédios, e quantos têm andares / altura / cor | 595, e 188 / 92 / 28 |
+
 ### Sessão 2: Dinheiro e progresso salvo
 
 **Objetivo:** cada entrega paga, e o dinheiro fica guardado. Spec 3.3 e 3.8.
 
 - [ ] Criar `src/ganhos.js`, sem 3D: pagamento por distância, gorjeta, e leitura do progresso com validação.
 - [ ] Mostrar `R$` no placar e o valor ganho no aviso de entrega concluída.
-- [ ] Trocar `guardado` e `salvar`, em `src/main.js`, pelo formato novo.
+- [ ] Trocar `guardado` e `salvar`, em `src/main.js`, pelo formato novo, sem perder a câmera escolhida.
 - [ ] **Testes:** o exemplo de R$ 11 da spec; progresso ausente, corrompido, com valor negativo ou com veículo desconhecido volta ao estado inicial.
 - [ ] **Pronto quando:** o dinheiro sobe após a entrega e continua igual depois de recarregar.
 
@@ -197,13 +257,13 @@ A referência de nível é a cena inicial do Gêteá São Paulo (`getea.co/sp`):
 - [ ] Fazer a subida pesar mais na bicicleta que na moto, sem nunca parar o jogador.
 - [ ] **Pronto quando:** as ladeiras aparecem, nada flutua nem afunda, o Açude Velho continua plano e o desempenho segue na meta.
 
-### Sessão 10: Mais de Campina Grande
+### Sessão 10: Marcos do Centro
 
-**Objetivo:** chegar ao Parque do Povo e à Catedral.
+**Objetivo:** reconhecer o Parque do Povo e a Catedral, que já estão na área do jogo, mas sem marco.
 
-- [ ] **Decidir primeiro:** uma área maior, carregada em pedaços, ou áreas separadas escolhidas na tela inicial. A segunda opção é bem mais simples e já cabe no formato atual.
+- [x] **Decidir primeiro:** uma área maior ou áreas separadas. Ficou a área maior, montada em quadras (sessão M1).
 - [ ] Fazer os marcos novos a partir de fotos de referência.
-- [ ] **Pronto quando:** dá para trabalhar nas duas áreas com o mesmo dinheiro e os mesmos veículos.
+- [ ] **Pronto quando:** cada marco, comparado lado a lado com a foto, é reconhecido por alguém de Campina Grande.
 
 ---
 
@@ -222,3 +282,4 @@ Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e 
 - **Sessão 1, 2026-12-25:** protótipo copiado e funcionando. Além do plano, o glossário mudou: Trabalho é cada serviço feito, não o tipo, e entrou o termo Garagem. O placar salvo na chave antiga não migra. O nome `criarMotoca` e "motoca" em comentários ficaram de propósito: a sessão V1 troca quando reescrever esses trechos. Ainda sem teste num celular real.
 - **Sessão V1, 2026-12-25:** pronta no código, medida num Mac e num Galaxy A54 (60 quadros por segundo nos dois, antes e depois). **Falta uma pessoa aprovar as fotos para marcar ☑.** Para as próximas: `tubo`, `casca` e `contorno`, em `src/formas.js`, fazem formas lisas; uma tinta pode ser `[cor, aspereza, metal]`; `animar(tempo, velocidade)` move pessoas e rodas; o carro já tem eixos separados, que a sessão 3 pode reaproveitar. Também foi corrigido um defeito do protótipo: pedestres sem lugar para nascer andavam no meio do açude.
 - **Sessão V2, 2026-12-25:** feita antes da sessão 2, a pedido. Medida num Mac M1 e num Galaxy A54, com 60 quadros por segundo nos dois. **Falta uma pessoa aprovar para marcar ☑.** Para as próximas: `src/fachadas.js` decide as aberturas de cada fachada, sem 3D; o que é miúdo some ao longe pela lista `somem`, em `src/mundo.js`; carro estacionado é obstáculo no terreno, e a bicicleta e o carro da sessão 3 precisam passar por ele.
+- **Sessão M1, 2026-12-25:** nasceu de um teste e adiantou parte da sessão 10. O mapa de 1,2 km deu lugar ao de 3 km, com o mesmo `<id>`. Para as próximas: `src/mundo.js` monta as quadras em fatias, dentro do quadro, e uma forma nova precisa entrar por esse caminho; `mapa.casas` guarda as construções reais, e sem ele valem os Lotes inventados; a grade de colisão cobre o mapa todo e precisaria ser dividida para 10 km. Medida num Galaxy A54 por 12 s em cada câmera, perto do Açude Velho, com toques simulados.

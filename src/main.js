@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { criarMalha, noMaisPerto, caminhosAte, trajeto, deCarro } from './rotas.js';
 import { estrelas, escolherLugar, sorteio } from './entrega.js';
-import { criarTerreno, preencherLotes, RUA, VERDE, AGUA } from './terreno.js';
-import { criarMundo, NEVOA, SOL } from './mundo.js';
+import { criarTerreno, preencherLotes, casasDoMapa, RUA, VERDE, AGUA } from './terreno.js';
+import { criarMundo, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
 import { criarMoto, criarCarro, criarPessoa, criarBarraca, criarContatos, refletir } from './personagens.js';
 import { texturaTexto } from './texturas.js';
 
@@ -10,6 +10,13 @@ const $ = id => document.getElementById(id);
 const ler = async f => { const r = await fetch(f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json(); };
 const NOMES = ['Dona Lúcia', 'Seu Biu', 'Marina', 'Tio Zé', 'Vovó Zefa', 'João', 'Professora Ana', 'Pedrinho', 'Dona Socorro', 'Rafa'];
 const toque = matchMedia('(pointer: coarse)').matches;
+// O jogador escolhe, e a escolha fica salva. `gira`: a vista acompanha a moto; sem isso, o norte fica sempre em cima, como no GTA 1.
+// `emPe`: distância com a tela em pé; de cima chega mais perto, para a moto não sumir no celular.
+const CAMERAS = [
+  { nome: 'Câmera da rua' },
+  { nome: 'Câmera inclinada', alto: 34, atras: 21, fov: 42, frente: 7, emPe: 1, gira: true },
+  { nome: 'Câmera de cima', alto: 52, atras: 0, fov: 40, frente: 6, emPe: 0.88, gira: false },
+];
 
 // ---- Tela inicial: escolher a cidade ----
 for (const id of await ler('cidades/indice.json')) {
@@ -51,8 +58,18 @@ async function jogar(id, cidade) {
   const medir = () => { render.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   addEventListener('resize', medir); medir();
 
-  const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio), casas = preencherLotes(mapa, terreno, sorte);
-  const mundo = criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque });
+  const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio), casas = mapa.casas ? casasDoMapa(mapa, terreno) : preencherLotes(mapa, terreno, sorte);
+  $('credito').textContent = mapa.casas ? '© OpenStreetMap, Overture Maps, Google, Microsoft' : '© OpenStreetMap';
+  // Carros estacionados: parados, sem conta a refazer por quadro
+  const vazio = new T.Object3D();
+  const estacionar = v => {
+    const c = criarCarro(sorte, toque ? 22 : 45).addLevel(vazio.clone(), toque ? 110 : 190);
+    c.traverse(o => { if (o.geometry) o.geometry.deFora = true; }); // a forma é a mesma dos carros do trânsito: não some com a quadra
+    c.position.set(v.x, 0, v.z); c.rotation.y = v.h;
+    c.updateMatrixWorld(true); c.traverse(o => { o.matrixAutoUpdate = false; });
+    return c;
+  };
+  const mundo = criarMundo(cena, { render, mapa, marcos, casas, terreno, raio, projetar, malha, sorte, toque, estacionar });
   refletir(mundo.ceu);
 
   // Ponto na calçada ao lado de um nó da rua
@@ -121,19 +138,11 @@ async function jogar(id, cidade) {
     a.objeto.userData.animar(t, a.v);
   }
 
-  // Carros estacionados: parados, sem conta a refazer por quadro
-  const vazio = new T.Object3D();
-  for (const v of mundo.vagas) {
-    const c = criarCarro(sorte, toque ? 22 : 45).addLevel(vazio.clone(), toque ? 110 : 190);
-    c.position.set(v.x, 0, v.z); c.rotation.y = v.h;
-    c.updateMatrixWorld(true); c.traverse(o => { o.matrixAutoUpdate = false; });
-    cena.add(c);
-  }
-
-  const contatos = criarContatos(andantes.length + 2 + mundo.vagas.length);
+  const MAX_VAGAS = 150, vagasPerto = () => [...mundo.quadras.values()].filter(q => q.grupo && Math.hypot(q.x - eu.x, q.z - eu.z) < 260).flatMap(q => q.vagas).slice(0, MAX_VAGAS);
+  const contatos = criarContatos(andantes.length + 2 + MAX_VAGAS);
   cena.add(contatos);
   const pousar = () => contatos.userData.pousar([
-    { x: eu.x, z: eu.z, h: eu.h, larg: 0.95, comp: 2.3 }, ...mundo.vagas.map(v => ({ ...v, larg: 2.5, comp: 5 })), ...andantes.map(a => ({ x: a.x, z: a.z, h: a.h, larg: a.pe ? 0.75 : 2.5, comp: a.pe ? 0.75 : 5 })),
+    { x: eu.x, z: eu.z, h: eu.h, larg: 0.95, comp: 2.3 }, ...vagasPerto().map(v => ({ ...v, larg: 2.5, comp: 5 })), ...andantes.map(a => ({ x: a.x, z: a.z, h: a.h, larg: a.pe ? 0.75 : 2.5, comp: a.pe ? 0.75 : 5 })),
     ...(pedido.pessoa?.visible ? [{ x: pedido.pessoa.position.x, z: pedido.pessoa.position.z, h: 0, larg: 0.75, comp: 0.75 }] : []),
   ]);
 
@@ -225,9 +234,35 @@ async function jogar(id, cidade) {
   }
 
   const olho = new T.Vector3(), mira = new T.Vector3();
-  let hCam = eu.h;
+  let hCam = eu.h, vista = CAMERAS[placar.camera] ? placar.camera : 1, corte = true; // corte: a câmera pula para o lugar em vez de deslizar
+  const verDe = i => { vista = placar.camera = i; corte = true; salvar(placar); avisar(`🎥 ${CAMERAS[i].nome}`, CAMERAS[i].alto && !toque ? 'G gira ou trava a vista' : '', 1500); };
+  const girar = () => { const c = CAMERAS[vista]; if (!c.alto) return; c.gira = !c.gira; avisar('🧭', c.gira ? 'A vista gira com a moto' : 'Norte sempre em cima', 1500); };
+  $('camera').onclick = () => { verDe((vista + 1) % CAMERAS.length); $('camera').blur(); };
+  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyC') verDe((vista + 1) % CAMERAS.length); if (e.code === 'KeyG') girar(); });
   function filmar(dt) {
-    hCam += Math.atan2(Math.sin(eu.h - hCam), Math.cos(eu.h - hCam)) * Math.min(1, dt * 3.2);
+    const c = CAMERAS[vista], rumo = c.alto && !c.gira ? Math.PI : eu.h;
+    hCam += Math.atan2(Math.sin(rumo - hCam), Math.cos(rumo - hCam)) * (corte ? 1 : Math.min(1, dt * 3.2));
+    if (c.alto) filmarDeCima(c, dt); else filmarDaRua(corte ? 0 : dt);
+    corte = false;
+    const passo = 170 / sol.shadow.mapSize.x * 8, s = c.alto ? 0 : 40; // anda em degraus para a sombra não tremer
+    sol.target.position.set(Math.round((eu.x + Math.sin(hCam) * s) / passo) * passo, 0, Math.round((eu.z + Math.cos(hCam) * s) / passo) * passo);
+    sol.position.copy(sol.target.position).addScaledVector(SOL, 220);
+  }
+  function filmarDeCima(c, dt) {
+    const sx = Math.sin(hCam), sz = Math.cos(hCam), adiante = c.frente * Math.max(0, eu.v) / 15;
+    const zoom = (camera.aspect < 1 ? c.emPe : 1) * (1 + Math.abs(eu.v) / 15 * 0.18); // corre mais, vê mais longe
+    olho.set(eu.x + Math.sin(eu.h) * adiante, 0, eu.z + Math.cos(eu.h) * adiante);
+    if (c.atras) olho.set(olho.x + sx * 4, 0, olho.z + sz * 4); // moto um pouco abaixo do meio da tela
+    mira.lerp(olho, corte ? 1 : Math.min(1, dt * 6));
+    altura += (zoom - altura) * (corte ? 1 : Math.min(1, dt * 2));
+    camera.position.set(mira.x - sx * c.atras * altura, c.alto * altura, mira.z - sz * c.atras * altura);
+    camera.up.set(sx, 0, sz); camera.lookAt(mira);
+    camera.fov = c.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    MOTO_VISTA.value.set(eu.x, 0.8, eu.z).applyMatrix4(camera.matrixWorldInverse);
+  }
+  let altura = 1;
+  function filmarDaRua(dt) {
+    MOTO_VISTA.value.set(0, 0, 0); camera.up.set(0, 1, 0);
     const sx = Math.sin(hCam), sz = Math.cos(hCam);
     let d = 2;
     while (d < 6.4 && !(terreno.em(eu.x - sx * (d + 0.6), eu.z - sz * (d + 0.6)) & 8)) d += 0.3; // não entra em parede
@@ -235,9 +270,6 @@ async function jogar(id, cidade) {
     camera.position.lerp(olho, dt ? Math.min(1, dt * 9) : 1);
     camera.lookAt(mira.set(eu.x + sx * 5, 1.5, eu.z + sz * 5));
     camera.fov += (60 + Math.abs(eu.v) * 0.7 - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
-    const passo = 170 / sol.shadow.mapSize.x * 8; // anda em degraus para a sombra não tremer
-    sol.target.position.set(Math.round((eu.x + sx * 40) / passo) * passo, 0, Math.round((eu.z + sz * 40) / passo) * passo);
-    sol.position.copy(sol.target.position).addScaledVector(SOL, 220);
   }
 
   const mini = criarMiniMapa(mapa, casas, raio, mundo.lugares), m4 = new T.Matrix4(), q4 = new T.Quaternion(), UM = new T.Vector3(1, 1, 1);
@@ -276,14 +308,16 @@ async function jogar(id, cidade) {
     pedido.pessoa?.userData.animar(relogio, 0);
     pousar();
     feixe.userData.animar(relogio);
+    mundo.construir(eu, toque ? 5 : 4);
     mundo.animar(relogio, eu);
-    if (quadros++ % 3 === 0) mini(eu, rota, pedido.ativo && malha[pedido.lugar.no]);
+    if (quadros++ % 3 === 0) mini(eu, rota, pedido.ativo && malha[pedido.lugar.no], CAMERAS[vista].alto ? hCam : eu.h);
     if (quadros % 20 === 0) nomeDaRua();
     render.render(cena, camera);
   }
   mostrarPlacar(); novaEtapa('buscar'); filmar(0);
+  mundo.construir(eu, 700); // a rua em volta já aparece pronta; o resto chega durante o jogo
   render.setAnimationLoop(quadro);
-  globalThis.trampos = { eu, cena, pedido, malha, render, camera, tecla, lugares: mundo.lugares }; // para inspecionar pelo console
+  globalThis.trampos = { eu, cena, pedido, malha, render, camera, tecla, verDe, girar, quadras: mundo.quadras, lugares: mundo.lugares }; // para inspecionar pelo console
 }
 
 const um = l => l[Math.floor(Math.random() * l.length)];
@@ -320,7 +354,7 @@ function criarFeixe() {
 }
 
 function criarMiniMapa(mapa, casas, raio, lugares) {
-  const fundo = document.createElement('canvas'), E = 1.5; // pixels por metro
+  const fundo = document.createElement('canvas'), E = Math.min(1.5, 1500 / raio); // pixels por metro
   fundo.width = fundo.height = raio * 2 * E;
   const f = fundo.getContext('2d');
   f.fillStyle = '#e9dfcb'; f.fillRect(0, 0, fundo.width, fundo.width);
@@ -333,11 +367,11 @@ function criarMiniMapa(mapa, casas, raio, lugares) {
   for (const [cor, mais] of [['#b8a88c', 2], ['#ffffff', 0]]) for (const r of mapa.ruas) if (deCarro(r)) { caminho(r.p); f.strokeStyle = cor; f.lineWidth = r.l + mais; f.stroke(); }
   f.font = '22px sans-serif'; f.textAlign = 'center';
   const c = $('mini'), x = c.getContext('2d'), R = c.width / 2;
-  return (eu, rota, alvo) => {
+  return (eu, rota, alvo, giro) => {
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.width);
     x.save(); x.beginPath(); x.arc(R, R, R - 5, 0, 7); x.clip();
     x.fillStyle = '#d8cbb0'; x.fillRect(0, 0, c.width, c.width);
-    x.translate(R, R); x.scale(1.25, 1.25); x.rotate(eu.h + Math.PI); x.translate(-eu.x, -eu.z);
+    x.translate(R, R); x.scale(1.25, 1.25); x.rotate(giro + Math.PI); x.translate(-eu.x, -eu.z);
     x.drawImage(fundo, -raio, -raio, raio * 2, raio * 2);
     if (rota.length) { x.beginPath(); x.moveTo(eu.x, eu.z); for (const p of rota) x.lineTo(...p); x.strokeStyle = '#12b3a0'; x.lineWidth = 7; x.lineJoin = 'round'; x.stroke(); }
     x.fillStyle = '#8e5ea2';
@@ -347,7 +381,8 @@ function criarMiniMapa(mapa, casas, raio, lugares) {
       x.beginPath(); x.arc(eu.x + dx * k, eu.z + dz * k, 9, 0, 7); x.fillStyle = '#ffb400'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
     }
     x.restore();
-    x.beginPath(); x.moveTo(R, R - 15); x.lineTo(R + 10, R + 11); x.lineTo(R, R + 5); x.lineTo(R - 10, R + 11); x.closePath(); x.fillStyle = '#d8322a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
+    x.translate(R, R); x.rotate(giro - eu.h);
+    x.beginPath(); x.moveTo(0, -15); x.lineTo(10, 11); x.lineTo(0, 5); x.lineTo(-10, 11); x.closePath(); x.fillStyle = '#d8322a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
   };
 }
 
