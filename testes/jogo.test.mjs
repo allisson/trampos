@@ -4,8 +4,9 @@ import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, ru
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
+import { utm, telhadoDe, chaoDe, acharConstrucoes } from '../ferramentas/cbers.mjs';
 import { casca, tubo, contorno } from '../src/formas.js';
-import { Terreno, criarTerreno, preencherLotes, chaoAberto, criarVagas, SOLIDO, RUA, AGUA, PATIO } from '../src/terreno.js';
+import { Terreno, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, TELHADOS, SOLIDO, RUA, AGUA, PATIO } from '../src/terreno.js';
 
 const rua = (p, extra) => ({ c: 'residential', l: 7, m: 0, p, ...extra });
 
@@ -141,6 +142,15 @@ test('chão aberto: o mato do satélite fica, o uso do lugar cobre o resto, e a 
   assert.deepEqual([t.chaoEm(-5, -15), t.chaoEm(15, 15), t.chaoEm(99, 0)], ['1', '2', '0']);
 });
 
+test('foto do satélite: cai no lugar certo, separa telhados e chão, e não apaga a mata', () => {
+  const [e, n] = utm(-7.22536, -35.88059, 25); // conferido com a biblioteca PROJ
+  assert.ok(Math.abs(e - 181860.279) < 0.01 && Math.abs(n - 9200331.761) < 0.01);
+  // [cinza, azul, verde, vermelho, infravermelho]
+  assert.deepEqual([[250, 100, 130, 250, 270], [220, 100, 110, 140, 150], [400, 200, 220, 260, 260], [120, 80, 90, 110, 120], [60, 80, 90, 200, 210], [200, 100, 130, 140, 400]].map(telhadoDe), ['1', '2', '3', '4', '0', '0']);
+  assert.deepEqual([[200, 100, 130, 140, 400], [220, 100, 110, 140, 150], [230, 100, 130, 190, 220], [60, 100, 110, 140, 150], [250, 100, 130, 250, 270]].map(chaoDe), ['1', '3', '4', '0', '0']);
+  assert.deepEqual(chaoAberto({ chao: { lado: 10, linhas: ['21', '02'] }, foto: { lado: 10, chao: ['14', '30'] } }, 10).linhas.map(l => l.join('')), ['24', '32']);
+});
+
 test('vagas do estacionamento ficam dentro dele, viradas para dentro, sem se sobrepor nem tapar a rua', () => {
   for (const p of [[-20, 10, 20, 10, 20, 40, -20, 40], [-20, 40, 20, 40, 20, 10, -20, 10]]) { // nos dois sentidos do contorno
     const mapa = { ruas: [rua([0, -50, 0, 50]), rua([10, 0, 10, 40], { c: 'service', l: 4.5, e: 1 })], predios: [], agua: [], verde: [], patios: [{ t: 'vagas', p }] }, t = criarTerreno(mapa, 60), vagas = criarVagas(mapa, t);
@@ -152,6 +162,26 @@ test('vagas do estacionamento ficam dentro dele, viradas para dentro, sem se sob
       assert.ok(vagas.every(o => o === v || Math.hypot(o.x - v.x, o.z - v.z) > 2.5));
     }
   }
+});
+
+test('a foto só vira construção quando a mancha clara faz sombra, e o contorno não entra na rua', () => {
+  const claro = [400, 100, 110, 140, 150], chao = [160, 100, 110, 140, 150], breu = [40, 100, 110, 140, 150], cabe = (x, z, x0, z0, x1, z1) => x > x0 && x < x1 && z > z0 && z < z1;
+  const galpao = [10, -20, 40, 0], patio = [-40, 20, -10, 40]; // o sol vem do nordeste: a sombra cai a oeste e ao sul
+  const ver = (x, z) => cabe(x, z, ...galpao) || cabe(x, z, ...patio) ? claro : cabe(x + 0.81 * 9, z - 0.58 * 9, ...galpao) || cabe(x + 0.81 * 4, z - 0.58 * 4, ...galpao) ? breu : chao;
+  const terreno = criarTerreno({ ruas: [], predios: [], agua: [], verde: [] }, 60), l = acharConstrucoes(ver, terreno, 60);
+  assert.equal(l.length, 1);
+  const lado = k => l[0].p.filter((_, i) => i % 2 === k), limites = [Math.min(...lado(0)), Math.min(...lado(1)), Math.max(...lado(0)), Math.max(...lado(1))];
+  limites.forEach((v, i) => assert.ok(Math.abs(v - galpao[i]) < 1.6, `${limites}`));
+  assert.ok(l[0].c === '3' && l[0].h > 10 && l[0].h < 25, `altura ${l[0].h}`);
+  terreno.linha([8, 1, 42, 1], 2, RUA); // rua encostada, que come a beira do galpão
+  const [comRua] = acharConstrucoes(ver, terreno, 60);
+  for (let i = 0; i <= 50; i++) for (let k = 0; k <= 50; k++) { const [x, z] = [0, 1].map(e => comRua.p[e] + (comRua.p[2 + e] - comRua.p[e]) * i / 50 + (comRua.p[6 + e] - comRua.p[e]) * k / 50); assert.ok(!(terreno.em(x, z) & RUA)); }
+});
+
+test('os prédios juntam o mapa e a foto, e a cor do mapa vale mais', () => {
+  const l = prediosDe({ predios: [{ p: [], topo: '#123456' }, { p: [] }], foto: { predios: '12', achados: [{ p: [1], c: '1', h: 12 }] } });
+  assert.deepEqual(l.map(p => p.topo), ['#123456', TELHADOS[2], TELHADOS[1]]);
+  assert.equal(prediosDe({ predios: [{ p: [] }] }).length, 1);
 });
 
 test('peças lisas têm a face virada para fora', () => {

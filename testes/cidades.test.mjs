@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { criarMalha, deCarro, idaEVolta, caminhosDe, caminhosAte } from '../src/rotas.js';
+import { criarMalha, deCarro, idaEVolta, noMaisPerto, caminhosDe, caminhosAte, partida, projecao, rumoCerto, trajeto } from '../src/rotas.js';
 import { criarTransito } from '../src/transito.js';
-import { criarTerreno, casasDoMapa, SOLIDO } from '../src/terreno.js';
+import { escolherLugar, lugaresDe, sorteio } from '../src/entrega.js';
+import { criarTerreno, casasDoMapa, preencherLotes, SOLIDO, RUA, AGUA } from '../src/terreno.js';
 import { FORMAS } from '../src/formas.js';
 
 const raiz = new URL('../cidades/', import.meta.url);
@@ -44,6 +45,19 @@ for (const id of indice) test(`cidade ${id}`, async () => {
     const n = c.raio * 2 / mapa.chao.lado;
     assert.ok(mapa.chao.linhas.length === n && mapa.chao.linhas.every(l => l.length === n && /^[0-4]+$/.test(l)), 'chão');
   }
+  if (mapa.foto) {
+    assert.match(mapa.fonte, /INPE, CC BY 4\.0/);
+    const { lado, chao, verde, achados, predios, casas = '' } = mapa.foto, n = c.raio * 2 / lado;
+    assert.ok(chao.length === n && chao.every(l => l.length === n && /^[0134]+$/.test(l)), 'chão da foto');
+    assert.deepEqual([predios.length, casas.length], [mapa.predios.length, mapa.casas?.length ?? 0], 'um telhado por construção');
+    assert.match(predios + casas, /^[0-4]*$/);
+    assert.ok(verde.length === n && verde.every(l => l.length === n && /^[01]+$/.test(l)), 'verde da foto');
+    const semAchados = criarTerreno({ ...mapa, foto: { ...mapa.foto, achados: [] } }, c.raio);
+    for (const { p, c: classe, h } of achados) { // construção que só a foto mostra: não tapa rua nem água
+      assert.ok(p.length === 8 && naCidade(p) && /^[0-4]$/.test(classe) && (h === undefined || h > 10 && h < 120), 'achado');
+      for (let i = 0; i <= 20; i++) for (let k = 0; k <= 20; k++) { const [x, z] = [0, 1].map(e => p[e] + (p[2 + e] - p[e]) * i / 20 + (p[6 + e] - p[e]) * k / 20); assert.ok(!(semAchados.em(x, z) & (RUA | AGUA)), `achado em cima da rua ou da água: ${p}`); }
+    }
+  }
   for (const s of mapa.sinais) assert.ok(['semaforo', 'pare', 'preferencia'].includes(s.t) && s.p.length === 2 && naCidade(s.p));
   for (const q of mapa.proibidas) assert.ok(q.p.length === 6 && q.p.every(Number.isFinite) && naCidade(q.p.slice(2, 4)));
   assert.ok(mapa.onibus.length % 2 === 0 && naCidade(mapa.onibus));
@@ -58,6 +72,21 @@ for (const id of indice) test(`cidade ${id}`, async () => {
     for (const k of casasDoMapa(mapa, terreno)) assert.ok(k.p.length === 8 && k.h > 0 && deCarro(k.rua) && k.fora.every(Number.isFinite));
     assert.equal(tapados(), antes, 'casa em cima da rua');
     assert.ok(antes < eixo.length * 0.005, `${antes} de ${eixo.length} pontos de rua tapados por prédio`);
+  }
+  const terreno = criarTerreno(mapa, c.raio), sorte = sorteio(2024), casas = mapa.casas ? casasDoMapa(mapa, terreno) : preencherLotes(mapa, terreno, sorte);
+  const lugares = lugaresDe({ mapa, cidade: c, malha, circula, casas, sorte }), inicio = partida(malha, circula, ...projecao(c.centro)(c.inicio ?? c.centro));
+  assert.equal(rumoCerto(malha, inicio.x + Math.sin(inicio.h), inicio.z + Math.cos(inicio.h), inicio.h), null, 'o veículo começa na contramão');
+  assert.ok(lugares.buscar.length && lugares.entregar.length, 'sem lanchonete ou sem cliente');
+  for (const l of lugares.buscar) {
+    const { custo } = caminhosDe(malha, l.no);
+    assert.ok(lugares.entregar.some(q => custo[q.no] >= 180 && custo[q.no] <= 520), `${l.nome}: nenhum cliente a uma distância boa`);
+  }
+  let eu = inicio; // 20 entregas seguidas pelas setas do jogo: cada trecho sai de um nó por uma ligação permitida
+  for (let i = 0; i < 40; i++) {
+    const destino = escolherLugar(lugares[i % 2 ? 'entregar' : 'buscar'], caminhosDe(malha, noMaisPerto(malha, eu.x, eu.z)).custo, sorte), rota = trajeto(malha, caminhosAte(malha, destino.no), eu.x, eu.z).map(p => noMaisPerto(malha, ...p));
+    assert.equal(rota.at(-1), destino.no);
+    for (let k = 1; k < rota.length; k++) assert.ok(rota[k] === rota[k - 1] || malha[rota[k - 1]].viz.some(v => v.no === rota[k] && v.livre), 'as setas entram na contramão');
+    eu = malha[destino.no];
   }
   for (const m of marcos) {
     assert.ok(m.nome && m.em.length === 2 && m.pecas.length, m.nome);

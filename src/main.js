@@ -1,8 +1,8 @@
 import * as T from 'three';
-import { criarMalha, caminhosAte, caminhosDe, trajeto, noMaisPerto, deCarro, idaEVolta, rumoCerto } from './rotas.js';
+import { criarMalha, caminhosAte, caminhosDe, trajeto, noMaisPerto, deCarro, idaEVolta, partida, projecao, rumoCerto } from './rotas.js';
 import { criarTransito, corDoSinal } from './transito.js';
-import { estrelas, escolherLugar, sorteio } from './entrega.js';
-import { criarTerreno, preencherLotes, casasDoMapa, RUA, VERDE, AGUA } from './terreno.js';
+import { estrelas, escolherLugar, lugaresDe, sorteio } from './entrega.js';
+import { criarTerreno, preencherLotes, casasDoMapa, prediosDe, RUA, VERDE, AGUA } from './terreno.js';
 import { criarMundo, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
 import { criarMoto, criarCarro, criarPessoa, criarBarraca, criarContatos, refletir } from './personagens.js';
 import { texturaTexto } from './texturas.js';
@@ -39,8 +39,8 @@ for (const id of await ler('cidades/indice.json')) {
 
 async function jogar(id, cidade) {
   const [mapa, marcos] = await Promise.all([ler(`cidades/${id}/mapa.json`), ler(`cidades/${id}/marcos.json`)]);
-  const sorte = sorteio(2024), raio = cidade.raio, [lat, lon] = cidade.centro;
-  const projetar = ([a, o]) => [(o - lon) * 111320 * Math.cos(lat * Math.PI / 180), -(a - lat) * 110574];
+  const sorte = sorteio(2024), raio = cidade.raio;
+  const projetar = projecao(cidade.centro);
 
   const render = new T.WebGLRenderer({ canvas: $('jogo'), antialias: true, powerPreference: 'high-performance' });
   render.setPixelRatio(Math.min(devicePixelRatio, toque ? 1.5 : 2));
@@ -60,7 +60,7 @@ async function jogar(id, cidade) {
   addEventListener('resize', medir); medir();
 
   const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio), casas = mapa.casas ? casasDoMapa(mapa, terreno) : preencherLotes(mapa, terreno, sorte);
-  $('credito').textContent = `© OpenStreetMap${mapa.casas ? ', Overture Maps, Google, Microsoft' : ''}${mapa.chao ? ', ESA WorldCover' : ''}`;
+  $('credito').textContent = `© OpenStreetMap${mapa.casas ? ', Overture Maps, Google, Microsoft' : ''}${mapa.chao ? ', ESA WorldCover' : ''}${mapa.foto ? ', INPE' : ''}`;
   // Carros estacionados: parados, sem conta a refazer por quadro
   const vazio = new T.Object3D();
   const estacionar = v => {
@@ -81,21 +81,12 @@ async function jogar(id, cidade) {
     const p = l.find(q => !terreno.barrado(q.x, q.z)) ?? l[0];
     return { ...p, h: Math.atan2(n.x - p.x, n.z - p.z) };
   };
-  const longeDaBorda = l => Math.max(Math.abs(malha[l.no].x), Math.abs(malha[l.no].z)) < raio - 40;
-  const circula = idaEVolta(malha), acessivel = l => longeDaBorda(l) && circula.has(l.no);
-  const lanches = [];
-  for (let i = 0; i < mapa.comidas.length; i += 2) lanches.push({ no: noMaisPerto(malha, mapa.comidas[i], mapa.comidas[i + 1]) });
-  while (lanches.length < 8) lanches.push({ no: Math.floor(sorte() * malha.length) }); // cidade com pouca comida mapeada
-  lanches.forEach((l, i) => { l.nome = cidade.lanchonetes[i % cidade.lanchonetes.length]; });
-  const clientes = casas.filter((_, i) => i % 3 === 0).map(c => ({ no: noMaisPerto(malha, ...c.porta), rua: c.rua.n }));
-  const lugares = { buscar: lanches.filter(acessivel), entregar: clientes.filter(acessivel) };
+  const circula = idaEVolta(malha), lugares = lugaresDe({ mapa, cidade, malha, circula, casas, sorte });
 
   // ---- Moto ----
   const moto = criarMoto();
   cena.add(moto.objeto);
-  const [px, pz] = projetar(cidade.inicio ?? cidade.centro), longe = n => Math.hypot(malha[n].x - px, malha[n].z - pz);
-  const partida = [...circula].reduce((a, b) => longe(b) < longe(a) ? b : a), viz = malha[partida].viz.find(v => v.livre) ?? malha[partida].viz[0]; // já na mão da rua
-  const eu = { x: malha[partida].x, z: malha[partida].z, h: Math.atan2(malha[viz.no].x - malha[partida].x, malha[viz.no].z - malha[partida].z), v: 0, giro: 0 };
+  const eu = { ...partida(malha, circula, ...projetar(cidade.inicio ?? cidade.centro)), v: 0, giro: 0 };
 
   // ---- Trânsito e pedestres ----
   const pessoas = [], carros = [];
@@ -386,7 +377,7 @@ function criarMiniMapa(mapa, casas, raio, lugares) {
   for (const v of mapa.verde) cheio(v.p, v.t === 'quadra' ? '#dba06d' : '#a9cf83');
   for (const p of mapa.patios ?? []) if (p.t === 'vagas') cheio(p.p, '#d6d0c5');
   for (const a of mapa.agua) cheio(a, '#5fb7dc');
-  for (const c of [...casas, ...mapa.predios]) cheio(c.p, '#cfc0a6');
+  for (const c of [...casas, ...prediosDe(mapa)]) cheio(c.p, '#cfc0a6');
   for (const [cor, mais] of [['#b8a88c', 2], ['#ffffff', 0]]) for (const r of mapa.ruas) if (deCarro(r)) { caminho(r.p); f.strokeStyle = cor; f.lineWidth = r.l + mais; f.stroke(); }
   f.font = '22px sans-serif'; f.textAlign = 'center';
   const c = $('mini'), x = c.getContext('2d'), R = c.width / 2;

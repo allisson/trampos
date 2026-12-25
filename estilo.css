@@ -50,7 +50,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
   #pedido strong { font-size: 17px; } #pedido span { font-size: 14px; } #pedido #icone { font-size: 28px; }
   #placar { top: calc(max(14px, env(safe-area-inset-top)) + 72px); flex-direction: column; gap: 6px; padding: 8px 6px 6px; font-size: 16px; }
   #canto { top: calc(max(14px, env(safe-area-inset-top)) + 72px); } #mini { width: 96px; height: 96px; } #rua { max-width: 112px; }
-  #credito { bottom: 2px; }
+  #credito { bottom: 2px; font-size: min(11px, 2.6vw); }
 }
 @media (pointer: coarse) and (max-height: 420px) { #pedido { max-width: 42vw; } #pedido strong { font-size: 17px; } #canto { top: 96px; gap: 6px; } #mini { width: 84px; height: 84px; } }
 @media (prefers-reduced-motion: reduce) { #aviso { transition: none; } }
