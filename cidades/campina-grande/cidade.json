@@ -25,5 +25,6 @@
     { "nome": "Suco de caju", "emoji": "🧃" }
   ],
   "lanchonetes": ["Cuscuz da Borborema", "Tapioca do Açude", "Pamonha da Rainha", "Bolos da Vovó Zefinha", "Sabor da Serra", "Cantinho do Forró", "Sítio do Milho"],
-  "falas": ["Oxente, que cheirinho bom!", "Eita, chegou quentinho!", "Valeu demais, visse?", "Vixe, que rapidez!", "Arretado! Muito obrigado!"]
+  "falas": ["Oxente, que cheirinho bom!", "Eita, chegou quentinho!", "Valeu demais, visse?", "Vixe, que rapidez!", "Arretado! Muito obrigado!"],
+  "falasDePassageiro": ["Valeu demais, visse?", "Eita, já chegamos!", "Vixe, que rapidez!", "Oxente, que passeio bom!", "Arretado! Muito obrigado!"]
 }

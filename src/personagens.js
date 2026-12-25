@@ -128,7 +128,7 @@ export function criarPessoa(sorte, acenando = false, longe = 28, jeito) {
       ossos[COTOVELO + d].rotation.x = -0.14 - 0.25 * forca - 0.12 * s * l * forca;
     }
     if (pacote?.visible) for (const d of [0, 1]) { ossos[OMBRO + d].rotation.set(-0.35, 0, (d ? 1 : -1) * -0.06); ossos[COTOVELO + d].rotation.set(-1.1, 0, 0); }
-    if (acenando) { ossos[OMBRO + 1].rotation.set(0, 0, 2.35); ossos[COTOVELO + 1].rotation.set(0, 0, 0.35 + Math.sin(tempo * 7) * 0.4); }
+    if (acenando && v < 0.3) { ossos[OMBRO + 1].rotation.set(0, 0, 2.35); ossos[COTOVELO + 1].rotation.set(0, 0, 0.35 + Math.sin(tempo * 7) * 0.4); }
   };
   g.userData.animar(0, 0);
   return g;
@@ -136,6 +136,20 @@ export function criarPessoa(sorte, acenando = false, longe = 28, jeito) {
 
 // O jogador a pé, com a mesma roupa e o capacete de quem pilota
 export const criarJogador = () => criarPessoa(() => 0.5, false, 28, { pele: '#a9714b', cabelo: '#1d1512', blusa: '#18a999', calca: '#2f466b', sapato: '#f4f0e6', penteado: 'capacete', baixo: 'calca', cintura: 0.14 });
+
+// Quem pede comida ou corrida. A aparência é fixa, para combinar com o nome.
+export const CLIENTES = {
+  'Dona Lúcia': { pele: '#c68a62', cabelo: '#3a2417', blusa: '#8e5ea2', calca: '#2b3a55', sapato: '#7a4b2f', penteado: 'coque', baixo: 'saia', cintura: 0.15 },
+  'Seu Biu': { pele: '#8d5a3b', cabelo: '#b9b5ae', blusa: '#f6f1e6', calca: '#8a6b4a', sapato: '#7a4b2f', penteado: 'chapeu', baixo: 'calca', barba: true, cintura: 0.16 },
+  'Marina': { pele: '#e0ac85', cabelo: '#5b3a22', blusa: '#17bebb', calca: '#2b3a55', sapato: '#f3efe6', penteado: 'longo', baixo: 'calca', cintura: 0.125 },
+  'Tio Zé': { pele: '#a9714b', cabelo: '#1d1512', blusa: '#e4572e', calca: '#5a6b7b', sapato: '#2a2a2e', penteado: 'curto', baixo: 'calca', barba: true, cintura: 0.16 },
+  'Vovó Zefa': { pele: '#8d5a3b', cabelo: '#d8d5cf', blusa: '#f28aa5', calca: '#5a6b7b', sapato: '#2a2a2e', penteado: 'coque', baixo: 'saia', manga: true, cintura: 0.155 },
+  'João': { pele: '#5f3a26', cabelo: '#0f0d0d', blusa: '#ffc914', calca: '#2b3a55', sapato: '#f3efe6', penteado: 'curto', baixo: 'bermuda', cintura: 0.13 },
+  'Professora Ana': { pele: '#5f3a26', cabelo: '#0f0d0d', blusa: '#2f6fb5', calca: '#30363d', sapato: '#2a2a2e', penteado: 'longo', baixo: 'saia', manga: true, cintura: 0.135 },
+  'Pedrinho': { pele: '#c68a62', cabelo: '#3a2417', blusa: '#76b041', calca: '#2f466b', sapato: '#3d5a80', penteado: 'bone', corDoBone: '#e4572e', baixo: 'bermuda', cintura: 0.125 },
+  'Dona Socorro': { pele: '#a9714b', cabelo: '#1d1512', blusa: '#ffc914', calca: '#8e5ea2', sapato: '#7a4b2f', penteado: 'longo', baixo: 'saia', cintura: 0.16 },
+  'Rafa': { pele: '#e0ac85', cabelo: '#3a2417', blusa: '#e4572e', calca: '#30363d', sapato: '#f3efe6', penteado: 'crespo', baixo: 'calca', cintura: 0.13 },
+};
 
 // ---- Moto ----
 // Capacete fechado, com viseira, na posição da cabeça do piloto
@@ -244,6 +258,14 @@ function lataria(cor, alto, perto) {
   if (perto) p.push(caixote([0.72, 0.09, 0.05], [0, 0.6 + dy, 2.035], PRETO, 0.02), caixote([0.66, 0.014, 0.05], [0, 0.6 + dy, 2.045], CROMO, 0.005), caixote([0.9, 0.12, 0.06], [0, 0.4, 2.02], PRETO, 0.025), caixote([1.1, 0.12, 0.06], [0, 0.42, -2.03], PRETO, 0.025), barra([0.25, y0 + H - 0.01, z1 + 0.25], [0.25, y0 + H + 0.2, z1 + 0.02], 0.007, PRETO, 0.004));
   p.push(caixote([0.42, 0.12, 0.02], [0, 0.48, 2.06], ['#e9ebec', 0.5, 0], 0.006), caixote([0.42, 0.12, 0.02], [0, 0.62 + dy, -2.055], ['#e9ebec', 0.5, 0], 0.006));
   return p;
+}
+
+// O carro do jogador: vermelho com teto amarelo, para achar do alto no meio dos outros
+export function criarCarroDoJogador() {
+  const g = new T.Group(), casco = new T.Group(), rodas = EIXOS.map(z => { const e = malha(rodasDoEixo(0, true)); e.position.set(0, 0.34, z); return e; });
+  casco.add(malha([...lataria('#d8322a', false, true), caixote([1.12, 0.05, 1.3], [0, 1.475, -0.5], ['#ffc42e', 0.45, 0], 0.02)]), ...rodas);
+  g.add(casco);
+  return { objeto: g, casco, rodas };
 }
 
 export function criarCarro(sorte, longe = 45) {
