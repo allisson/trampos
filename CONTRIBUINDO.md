@@ -1,0 +1,41 @@
+# Adicionar uma cidade
+
+Uma cidade são três arquivos JSON em `cidades/<id>/`. Nenhum código. O `<id>` usa letras minúsculas sem acento e hífen, como `ouro-preto`.
+
+1. Crie `cidades/<id>/cidade.json`. Copie o de `campina-grande` e troque tudo:
+   - `centro`: latitude e longitude do meio da área (no OpenStreetMap, botão direito → "Mostrar endereço").
+   - `raio`: metros do centro até a borda, de 300 a 800. Comece com 600.
+   - `inicio` (opcional): onde o veículo começa.
+   - `comidas`, `lanchonetes`, `falas`: pelo menos 3 de cada, com o jeito da sua cidade.
+2. Gere o mapa: `npm run cidade -- <id>`. O servidor do OpenStreetMap às vezes demora, e o comando tenta de novo sozinho.
+3. Crie `cidades/<id>/marcos.json`. Pode começar com `[]`.
+4. Acrescente o `<id>` em `cidades/indice.json`.
+5. Rode `npm test` e depois `npm start` para jogar.
+
+## Marcos
+
+```json
+{
+  "nome": "Obelisco",
+  "em": [-7.22192, -35.88918],
+  "giro": 0,
+  "solido": 3,
+  "substitui": [123456],
+  "pecas": [
+    { "forma": "caixa", "tam": [2, 12, 2], "pos": [0, 6, 0], "cor": "#f0ede5" }
+  ]
+}
+```
+
+- Medidas em metros. `pos` é o centro da peça: x para o lado, y para cima, z para a frente. `giro` em graus.
+- `tam` por forma: `caixa` [largura, altura, fundo] · `cilindro` [raio do topo, raio da base, altura] · `cone` [raio, altura] · `esfera` [raio x, raio y, raio z] · `anel` [raio, espessura].
+- `solido`: raio em metros em que o veículo não entra.
+- `substitui`: ids de prédios de `mapa.json` que o marco substitui.
+
+## O que não entra
+
+- Marca, logotipo ou nome de empresa real em `comidas`, `lanchonetes` e `falas`.
+- Palavrão, violência, bebida alcoólica, cigarro, aposta, política ou piada com pessoas.
+- Nome de pessoa particular. Homenagem em marco público pode.
+
+Faltou rua ou prédio? Melhore a cidade no [OpenStreetMap](https://www.openstreetmap.org) e gere o mapa de novo: todo mundo ganha.

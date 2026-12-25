@@ -37,7 +37,7 @@ Trampos é um jogo 3D de navegador em que um adulto trabalha com o próprio veí
 | **Marco** | Lugar conhecido da Cidade, representado para ser reconhecido |
 | **Lote inventado** | Casa ou loja fictícia onde o mapa real não tem prédio |
 
-O glossário completo, com os termos a evitar, fica em `GLOSSARY.md`, trazido do protótipo na sessão 1.
+O glossário completo, com os termos a evitar, fica em [GLOSSARY.md](../GLOSSARY.md).
 
 ## 3. Regras do jogo
 
@@ -169,7 +169,7 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 
 ## 5. Visual e som
 
-- 3D com cores quentes, céu com nuvens, sombras, água animada e trânsito. A referência é o clima do Gêteá, sem copiar código, arte, vozes ou nome.
+- 3D com cores quentes, céu com nuvens, sombras, água animada e trânsito. A referência é o clima e o nível de detalhe do Gêteá, sem copiar código, arte, vozes ou nome.
 - Tudo é gerado por código: nenhuma imagem ou modelo 3D para baixar.
 - Personagens adultos. Quem usa bicicleta ou moto está sempre de capacete.
 - Som sintetizado e discreto, com botão para desligar.
@@ -189,11 +189,12 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 
 | Parte | Situação |
 |---|---|
-| Campina Grande com quatro marcos | pronta no protótipo |
-| Gerador de cidade e testes das cidades | prontos no protótipo |
-| Entrega de moto, estrelas, setas, minimapa, som e toque | prontos no protótipo |
+| Campina Grande com quatro marcos | pronta |
+| Gerador de cidade e testes das cidades | prontos |
+| Entrega de moto, estrelas, setas, minimapa, som e toque | prontos |
 | Dinheiro, bicicleta, carro dirigível, Garagem, Melhorias | a fazer |
 | Corrida, Passageiro e curiosidades | a fazer |
+| Visual mais detalhado | a fazer: sessões V1 a V3 |
 | Ladeiras | a fazer: hoje a cidade é plana |
 | Publicação | a fazer |
 
@@ -206,4 +207,4 @@ Multijogador, andar a pé, polícia, clima, dia e noite, conta de usuário, rank
 - **Nome:** conferir se há marca registrada que conflite com "Trampos", como a do site de vagas trampos.co.
 - **Relevo:** escolher uma fonte de altitude com licença compatível (sessão 9).
 - **Áreas maiores:** decidir como o jogador vai do Açude Velho ao Parque do Povo (sessão 10).
-- **Fidelidade:** alguém de Campina Grande precisa conferir o Museu dos Três Pandeiros, a Farra de Bodega e o letreiro. O protótipo os aproximou sem foto de referência.
+- **Fidelidade:** alguém de Campina Grande precisa conferir o Museu dos Três Pandeiros, a Farra de Bodega e o letreiro. O protótipo os aproximou sem foto de referência, e a sessão V3 os refaz a partir de fotos.

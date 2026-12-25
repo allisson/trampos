@@ -1,0 +1,351 @@
+import * as T from 'three';
+import { criarMalha, noMaisPerto, caminhosAte, trajeto, deCarro } from './rotas.js';
+import { estrelas, escolherLugar, sorteio } from './entrega.js';
+import { criarTerreno, preencherLotes, RUA, VERDE, AGUA } from './terreno.js';
+import { criarMundo, NEVOA, SOL } from './mundo.js';
+import { criarMotoca, criarCarro, criarPessoa, criarBarraca } from './personagens.js';
+import { texturaTexto } from './texturas.js';
+
+const $ = id => document.getElementById(id);
+const ler = async f => { const r = await fetch(f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json(); };
+const NOMES = ['Dona Lúcia', 'Seu Biu', 'Marina', 'Tio Zé', 'Vovó Zefa', 'João', 'Professora Ana', 'Pedrinho', 'Dona Socorro', 'Rafa'];
+const toque = matchMedia('(pointer: coarse)').matches;
+
+// ---- Tela inicial: escolher a cidade ----
+for (const id of await ler('cidades/indice.json')) {
+  const c = await ler(`cidades/${id}/cidade.json`), b = document.createElement('button'), n = document.createElement('strong'), l = document.createElement('span');
+  n.textContent = `${c.nome} · ${c.uf}`; l.textContent = c.lugar;
+  b.append(n, l); b.className = 'cidade';
+  b.onclick = async () => {
+    for (const x of $('cidades').children) x.disabled = true;
+    l.textContent = 'Montando a cidade…';
+    await new Promise(r => setTimeout(r, 50)); // deixa o texto aparecer antes do trabalho pesado
+    try { await jogar(id, c); $('inicio').hidden = true; $('hud').hidden = false; } catch (e) {
+      console.error(e);
+      l.textContent = 'Não deu para abrir. Toque para tentar de novo.';
+      for (const x of $('cidades').children) x.disabled = false;
+    }
+  };
+  $('cidades').append(b);
+}
+
+async function jogar(id, cidade) {
+  const [mapa, marcos] = await Promise.all([ler(`cidades/${id}/mapa.json`), ler(`cidades/${id}/marcos.json`)]);
+  const sorte = sorteio(2024), raio = cidade.raio, [lat, lon] = cidade.centro;
+  const projetar = ([a, o]) => [(o - lon) * 111320 * Math.cos(lat * Math.PI / 180), -(a - lat) * 110574];
+
+  const render = new T.WebGLRenderer({ canvas: $('jogo'), antialias: true, powerPreference: 'high-performance' });
+  render.setPixelRatio(Math.min(devicePixelRatio, toque ? 1.5 : 2));
+  render.shadowMap.enabled = true;
+  render.shadowMap.type = T.PCFShadowMap;
+  const cena = new T.Scene(), camera = new T.PerspectiveCamera(62, 1, 0.3, 1800);
+  cena.fog = new T.Fog(NEVOA, 260, 1250);
+  cena.add(new T.HemisphereLight('#d9ebff', '#c2a988', 2.1));
+  const sol = new T.DirectionalLight('#ffe6bd', 3.1);
+  sol.castShadow = true;
+  sol.shadow.mapSize.setScalar(toque ? 1024 : 2048);
+  Object.assign(sol.shadow.camera, { left: -85, right: 85, top: 85, bottom: -85, near: 10, far: 420 });
+  sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.06;
+  cena.add(sol, sol.target);
+  const medir = () => { render.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+  addEventListener('resize', medir); medir();
+
+  const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio), casas = preencherLotes(mapa, terreno, sorte);
+  const mundo = criarMundo(cena, { mapa, marcos, casas, terreno, raio, projetar, malha, sorte });
+
+  // Ponto na calçada ao lado de um nó da rua
+  const beira = (no, extra = 1.2) => {
+    const n = malha[no], v = n.viz[0], b = malha[v.no], o = v.rua.l / 2 + extra;
+    const l = [1, -1].map(s => ({ x: n.x - (b.z - n.z) / v.d * o * s, z: n.z + (b.x - n.x) / v.d * o * s }));
+    const p = l.find(q => !terreno.barrado(q.x, q.z)) ?? l[0];
+    return { ...p, h: Math.atan2(n.x - p.x, n.z - p.z) };
+  };
+  const longeDaBorda = l => Math.max(Math.abs(malha[l.no].x), Math.abs(malha[l.no].z)) < raio - 40;
+  const lanches = [];
+  for (let i = 0; i < mapa.comidas.length; i += 2) lanches.push({ no: noMaisPerto(malha, mapa.comidas[i], mapa.comidas[i + 1]) });
+  while (lanches.length < 8) lanches.push({ no: Math.floor(sorte() * malha.length) }); // cidade com pouca comida mapeada
+  lanches.forEach((l, i) => { l.nome = cidade.lanchonetes[i % cidade.lanchonetes.length]; });
+  const clientes = casas.filter((_, i) => i % 3 === 0).map(c => ({ no: noMaisPerto(malha, ...c.porta), rua: c.rua.n }));
+  const lugares = { buscar: lanches.filter(longeDaBorda), entregar: clientes.filter(longeDaBorda) };
+
+  // ---- Motoca ----
+  const moto = criarMotoca();
+  cena.add(moto.objeto);
+  const partida = noMaisPerto(malha, ...projetar(cidade.inicio ?? cidade.centro)), viz = malha[partida].viz[0];
+  const eu = { x: malha[partida].x, z: malha[partida].z, h: Math.atan2(malha[viz.no].x - malha[partida].x, malha[viz.no].z - malha[partida].z), v: 0, giro: 0 };
+
+  // ---- Trânsito e pedestres ----
+  const andantes = [];
+  const nascer = a => {
+    for (let i = 0; i < 40; i++) {
+      const no = Math.floor(Math.random() * malha.length), n = malha[no], v = n.viz.find(w => w.livre || a.pe), d = Math.hypot(n.x - eu.x, n.z - eu.z);
+      if (!v || d < (a.pe ? 15 : 60) || d > (a.pe ? 170 : 330)) continue;
+      Object.assign(a, { de: no, para: v.no, via: v, x: n.x, z: n.z, h: Math.atan2(malha[v.no].x - n.x, malha[v.no].z - n.z), v: 0, espera: 0 });
+      const alvo = desvio(a); a.x += alvo[0]; a.z += alvo[1];
+      return;
+    }
+  };
+  const desvio = a => {
+    const A = malha[a.de], B = malha[a.para], o = a.pe ? (a.via.rua.l / 2 + 1.2) * a.lado : a.via.rua.l / 4;
+    return [-(B.z - A.z) / a.via.d * o, (B.x - A.x) / a.via.d * o];
+  };
+  const novo = (objeto, pe, ritmo) => { cena.add(objeto); const a = { objeto, pe, ritmo, lado: Math.random() < 0.5 ? 1 : -1, fase: Math.random() * 9, de: 0, para: malha[0].viz[0].no, via: malha[0].viz[0], x: 0, z: 0, h: 0, v: 0, espera: 0 }; nascer(a); andantes.push(a); };
+  for (let i = 0; i < (toque ? 14 : 26); i++) novo(criarCarro(sorte), false, 6 + sorte() * 3);
+  for (let i = 0; i < (toque ? 18 : 34); i++) novo(criarPessoa(sorte), true, 1 + sorte() * 0.6);
+
+  function mover(a, dt, t) {
+    if (Math.hypot(a.x - eu.x, a.z - eu.z) > (a.pe ? 200 : 380)) nascer(a);
+    const [ox, oz] = desvio(a), B = malha[a.para], dx = B.x + ox - a.x, dz = B.z + oz - a.z, d = Math.hypot(dx, dz);
+    if (d < (a.pe ? 0.6 : 2.2)) {
+      const saidas = B.viz.filter(v => v.no !== a.de && (a.pe || v.livre));
+      const via = saidas[Math.floor(Math.random() * saidas.length)] ?? B.viz.find(v => a.pe || v.livre);
+      if (!via) return nascer(a);
+      a.de = a.para; a.para = via.no; a.via = via;
+      return;
+    }
+    const alvo = Math.atan2(dx, dz), dif = Math.atan2(Math.sin(alvo - a.h), Math.cos(alvo - a.h));
+    a.h += dif * Math.min(1, dt * (a.pe ? 8 : 4));
+    // Freia para a motoca e para o carro da frente; depois de um tempo segue, para não travar cruzamento
+    const sx = Math.sin(a.h), sz = Math.cos(a.h), alcance = a.pe ? 1.6 : 8;
+    const frente = o => { const x = o.x - a.x, z = o.z - a.z, f = x * sx + z * sz; return f > 0 && f < alcance && Math.abs(x * sz - z * sx) < (a.pe ? 0.9 : 1.7); };
+    const parado = frente(eu) || !a.pe && a.espera < 4 && andantes.some(o => o !== a && frente(o) && (o.pe || Math.cos(o.h - a.h) > 0));
+    a.espera = parado ? a.espera + dt : Math.max(0, a.espera - dt * 0.7);
+    a.v += ((parado ? 0 : a.ritmo * (Math.abs(dif) > 0.6 ? 0.5 : 1)) - a.v) * Math.min(1, dt * (parado ? 6 : 1.5));
+    // Anda direto para o alvo quando já está quase alinhado, para não orbitar o nó
+    const h = Math.abs(dif) < 0.9 ? alvo : a.h;
+    a.x += Math.sin(h) * a.v * dt; a.z += Math.cos(h) * a.v * dt;
+    a.objeto.position.set(a.x, 0, a.z); a.objeto.rotation.y = a.h;
+    a.objeto.userData.animar?.(t + a.fase, a.v > 0.3);
+  }
+
+  // ---- Entregas ----
+  const barraca = criarBarraca(), fila = NOMES.map(() => criarPessoa(sorte, true)), feixe = criarFeixe();
+  for (const o of [barraca, ...fila, feixe]) { o.visible = false; cena.add(o); }
+  const setas = new T.InstancedMesh(formaSeta(), new T.MeshBasicMaterial({ color: '#19c3ae', transparent: true, opacity: 0.9, depthWrite: false }), 40);
+  setas.frustumCulled = false; setas.renderOrder = -30; cena.add(setas);
+  const placar = guardado();
+  const pedido = { etapa: 'buscar' };
+  let campo, rota = [], inicio = 0, metros = 0;
+
+  function novaEtapa(etapa) {
+    const dist = caminhosAte(malha, noMaisPerto(malha, eu.x, eu.z)).dist, lugar = escolherLugar(lugares[etapa], dist, Math.random);
+    pedido.etapa = etapa; pedido.lugar = lugar; pedido.ativo = true;
+    campo = caminhosAte(malha, lugar.no);
+    inicio = relogio; metros = dist[lugar.no];
+    const p = beira(lugar.no), n = malha[lugar.no];
+    barraca.visible = etapa === 'buscar';
+    fila.forEach(f => { f.visible = false; });
+    if (etapa === 'buscar') {
+      pedido.comida = um(cidade.comidas);
+      barraca.position.set(p.x, 0, p.z); barraca.rotation.y = p.h;
+      $('titulo').textContent = `Pegue: ${pedido.comida.nome}`; $('onde').textContent = lugar.nome;
+    } else {
+      const i = Math.floor(Math.random() * NOMES.length), f = fila[i];
+      pedido.cliente = NOMES[i]; pedido.pessoa = f;
+      f.visible = true; f.position.set(p.x, 0, p.z); f.rotation.y = p.h;
+      $('titulo').textContent = `Entregue para ${pedido.cliente}`; $('onde').textContent = lugar.rua ?? 'Siga as setas';
+    }
+    $('icone').textContent = etapa === 'buscar' ? pedido.comida.emoji : '🏠';
+    feixe.position.set(n.x, 0, n.z); feixe.visible = true;
+    feixe.userData.mostrar($('icone').textContent);
+  }
+  function chegar() {
+    pedido.ativo = false; feixe.visible = false; setas.count = 0; rota = [];
+    if (pedido.etapa === 'buscar') { som.notas([523, 784]); avisar(`${pedido.comida.emoji} Pedido no baú!`, 'Agora leve para o cliente'); setTimeout(novaEtapa, 1500, 'entregar'); return; }
+    const n = estrelas(relogio - inicio, metros);
+    placar.entregas++; placar.estrelas += n; salvar(placar); mostrarPlacar();
+    som.notas([523, 659, 784, 1047]);
+    avisar('⭐'.repeat(n), `${pedido.cliente}: “${um(cidade.falas)}”`);
+    setTimeout(novaEtapa, 3200, 'buscar');
+  }
+  const mostrarPlacar = () => { $('entregas').textContent = placar.entregas; $('estrelas').textContent = placar.estrelas; };
+
+  // ---- Controles ----
+  const tecla = {}, MAPA = { ArrowUp: 'cima', KeyW: 'cima', ArrowDown: 'baixo', KeyS: 'baixo', Space: 'baixo', ArrowLeft: 'esq', KeyA: 'esq', ArrowRight: 'dir', KeyD: 'dir' };
+  for (const [tipo, v] of [['keydown', true], ['keyup', false]]) addEventListener(tipo, e => { if (MAPA[e.code] && document.activeElement !== $('som')) { tecla[MAPA[e.code]] = v; e.preventDefault(); } });
+  const soltar = () => { for (const k in tecla) tecla[k] = false; };
+  addEventListener('blur', soltar);
+  document.addEventListener('visibilitychange', () => { soltar(); if (document.hidden) som.motor(0); });
+  for (const b of document.querySelectorAll('[data-tecla]')) {
+    b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); tecla[b.dataset.tecla] = true; };
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { tecla[b.dataset.tecla] = false; };
+  }
+  const som = criarSom();
+  $('som').onclick = () => { const l = som.alternar(); $('som').textContent = l ? '🔊' : '🔇'; $('som').setAttribute('aria-pressed', l); $('som').blur(); };
+
+  const livre = (x, z) => { for (let i = 0; i < 8; i++) if (terreno.barrado(x + Math.cos(i * 0.785) * 0.6, z + Math.sin(i * 0.785) * 0.6)) return false; return true; };
+  let batida = 0;
+  function pilotar(dt) {
+    const ch = terreno.em(eu.x, eu.z), max = ch & RUA ? 15 : ch & VERDE ? 7 : 9, acelera = tecla.cima ? 1 : 0;
+    if (tecla.baixo) eu.v = Math.max(-3.5, eu.v - (eu.v > 0 ? 20 : 6) * dt);
+    else if (acelera && eu.v < max) eu.v = Math.min(max, eu.v + (eu.v < 0 ? 20 : 8) * dt);
+    else eu.v -= Math.sign(eu.v) * Math.min(Math.abs(eu.v), (eu.v > max ? 12 : 4) * dt);
+    const vira = (tecla.esq ? 1 : 0) - (tecla.dir ? 1 : 0);
+    eu.giro += (vira - eu.giro) * Math.min(1, dt * 7);
+    const manobra = acelera ? 0.45 : 0; // acelerando contra a parede ainda dá para virar e sair
+    eu.h += eu.giro * dt * (eu.v < 0 && !acelera ? -1 : 1) * Math.max(manobra, Math.min(1, Math.abs(eu.v) / 4)) * (2.3 - Math.abs(eu.v) * 0.055);
+    const nx = eu.x + Math.sin(eu.h) * eu.v * dt, nz = eu.z + Math.cos(eu.h) * eu.v * dt;
+    if (livre(nx, nz)) { eu.x = nx; eu.z = nz; }
+    else if (livre(nx, eu.z)) { eu.x = nx; eu.v *= 1 - 2.5 * dt; }
+    else if (livre(eu.x, nz)) { eu.z = nz; eu.v *= 1 - 2.5 * dt; }
+    else eu.v *= -0.25;
+    batida -= dt;
+    for (const a of andantes) {
+      const x = eu.x - a.x, z = eu.z - a.z, d = Math.hypot(x, z) || 1, min = a.pe ? 1 : 1.9;
+      if (d >= min) continue;
+      if (a.pe) { a.x -= x / d * (min - d); a.z -= z / d * (min - d); eu.v *= 1 - 4 * dt; continue; } // a pessoa dá um passo para o lado
+      const px = eu.x + x / d * (min - d), pz = eu.z + z / d * (min - d);
+      if (livre(px, pz)) { eu.x = px; eu.z = pz; }
+      eu.v *= 0.4;
+      if (batida <= 0) { batida = 2.5; som.buzina(); avisar('Opa! 😅', 'Cuidado com os carros', 1300); }
+    }
+    moto.objeto.position.set(eu.x, 0, eu.z); moto.objeto.rotation.y = eu.h;
+    moto.casco.rotation.z = -eu.giro * Math.min(1, Math.abs(eu.v) / 10) * 0.38;
+    for (const r of moto.rodas) r.rotation.x += eu.v * dt / 0.34;
+    som.motor(1 + Math.abs(eu.v));
+  }
+
+  const olho = new T.Vector3(), mira = new T.Vector3();
+  let hCam = eu.h;
+  function filmar(dt) {
+    hCam += Math.atan2(Math.sin(eu.h - hCam), Math.cos(eu.h - hCam)) * Math.min(1, dt * 3.2);
+    const sx = Math.sin(hCam), sz = Math.cos(hCam);
+    let d = 2;
+    while (d < 6.4 && !(terreno.em(eu.x - sx * (d + 0.6), eu.z - sz * (d + 0.6)) & 8)) d += 0.3; // não entra em parede
+    olho.set(eu.x - sx * d, 2.9 + (6.4 - d) * 0.25, eu.z - sz * d);
+    camera.position.lerp(olho, dt ? Math.min(1, dt * 9) : 1);
+    camera.lookAt(mira.set(eu.x + sx * 5, 1.5, eu.z + sz * 5));
+    camera.fov += (60 + Math.abs(eu.v) * 0.7 - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix();
+    const passo = 170 / sol.shadow.mapSize.x * 8; // anda em degraus para a sombra não tremer
+    sol.target.position.set(Math.round((eu.x + sx * 40) / passo) * passo, 0, Math.round((eu.z + sz * 40) / passo) * passo);
+    sol.position.copy(sol.target.position).addScaledVector(SOL, 220);
+  }
+
+  const mini = criarMiniMapa(mapa, casas, raio, mundo.lugares), m4 = new T.Matrix4(), q4 = new T.Quaternion(), UM = new T.Vector3(1, 1, 1);
+  function guiar(t) {
+    if (!pedido.ativo) return;
+    rota = trajeto(malha, campo, eu.x, eu.z);
+    let n = 0, resto = 6 - (t * 5 % 7);
+    for (let i = 1; i < rota.length && n < 14; i++) {
+      const [ax, az] = rota[i - 1], [bx, bz] = rota[i], l = Math.hypot(bx - ax, bz - az);
+      for (; resto < l && n < 14; resto += 7) if (resto >= 0) setas.setMatrixAt(n++, m4.compose(new T.Vector3(ax + (bx - ax) * resto / l, 0, az + (bz - az) * resto / l), q4.setFromAxisAngle(T.Object3D.DEFAULT_UP, Math.atan2(bx - ax, bz - az)), UM));
+      resto -= l;
+    }
+    setas.count = n; setas.instanceMatrix.needsUpdate = true;
+    const a = malha[pedido.lugar.no], d = Math.hypot(a.x - eu.x, a.z - eu.z);
+    $('falta').textContent = `${Math.round(d / 10) * 10} m`;
+    if (d < 6.5) chegar();
+  }
+  const ruas = mapa.ruas.filter(r => r.n && deCarro(r));
+  function nomeDaRua() {
+    let nome = '', melhor = 9;
+    for (const r of ruas) for (let i = 2; i < r.p.length; i += 2) {
+      const ax = r.p[i - 2], az = r.p[i - 1], dx = r.p[i] - ax, dz = r.p[i + 1] - az, t = Math.max(0, Math.min(1, ((eu.x - ax) * dx + (eu.z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(ax + dx * t - eu.x, az + dz * t - eu.z);
+      if (d < melhor) { melhor = d; nome = r.n; }
+    }
+    const marco = mundo.lugares.find(l => Math.hypot(l.x - eu.x, l.z - eu.z) < 38);
+    $('rua').textContent = marco ? `📍 ${marco.nome}` : nome || cidade.lugar;
+  }
+
+  let relogio = 0, antes = performance.now(), quadros = 0;
+  function quadro(agora) {
+    const dt = Math.min(0.05, (agora - antes) / 1000);
+    antes = agora; relogio += dt;
+    pilotar(dt);
+    for (const a of andantes) mover(a, dt, relogio);
+    filmar(dt); guiar(relogio);
+    pedido.pessoa?.userData.animar(relogio, false);
+    feixe.userData.animar(relogio);
+    mundo.animar(relogio);
+    if (quadros++ % 3 === 0) mini(eu, rota, pedido.ativo && malha[pedido.lugar.no]);
+    if (quadros % 20 === 0) nomeDaRua();
+    render.render(cena, camera);
+  }
+  mostrarPlacar(); novaEtapa('buscar'); filmar(0);
+  render.setAnimationLoop(quadro);
+  globalThis.trampos = { eu, cena, pedido, malha, render, camera, tecla, lugares: mundo.lugares }; // para inspecionar pelo console
+}
+
+const um = l => l[Math.floor(Math.random() * l.length)];
+let sumir;
+function avisar(grande, pequeno, ms = 2600) {
+  $('grande').textContent = grande; $('pequeno').textContent = pequeno; $('aviso').classList.add('ver');
+  clearTimeout(sumir); sumir = setTimeout(() => $('aviso').classList.remove('ver'), ms);
+}
+function guardado() {
+  try { const p = JSON.parse(localStorage.getItem('trampos')); if (Number.isFinite(p?.entregas) && Number.isFinite(p?.estrelas)) return p; } catch { /* sem armazenamento: joga sem salvar */ }
+  return { entregas: 0, estrelas: 0 };
+}
+function salvar(p) { try { localStorage.setItem('trampos', JSON.stringify(p)); } catch { /* idem */ } }
+
+function formaSeta() {
+  const s = new T.Shape([[0, 1.1], [0.62, 0.1], [0.62, -0.65], [0, 0.35], [-0.62, -0.65], [-0.62, 0.1]].map(p => new T.Vector2(...p)));
+  return new T.ShapeGeometry(s).rotateX(-Math.PI / 2).rotateY(Math.PI);
+}
+function criarFeixe() {
+  const g = new T.Group(), alto = 26;
+  const luz = new T.Mesh(new T.CylinderGeometry(2.6, 2.6, alto, 32, 1, true).translate(0, alto / 2, 0), new T.ShaderMaterial({
+    transparent: true, depthWrite: false, side: T.DoubleSide,
+    vertexShader: 'varying float a; void main(){ a=1.-position.y/26.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'varying float a; void main(){ gl_FragColor=vec4(1.,.72,.12,a*a*.6); }',
+  }));
+  const aro = new T.Mesh(new T.RingGeometry(2.4, 3.1, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffc42e', depthWrite: false }));
+  aro.renderOrder = -29;
+  const icone = new T.Sprite(new T.SpriteMaterial({ transparent: true, fog: false }));
+  icone.scale.setScalar(2.6);
+  g.add(luz, aro, icone);
+  g.userData.mostrar = e => { icone.material.map?.dispose(); icone.material.map = texturaTexto(e, 128, 128, '#fff'); icone.material.needsUpdate = true; };
+  g.userData.animar = t => { icone.position.y = 5.4 + Math.sin(t * 2.4) * 0.35; aro.scale.setScalar(1 + Math.sin(t * 4) * 0.08); };
+  return g;
+}
+
+function criarMiniMapa(mapa, casas, raio, lugares) {
+  const fundo = document.createElement('canvas'), E = 1.5; // pixels por metro
+  fundo.width = fundo.height = raio * 2 * E;
+  const f = fundo.getContext('2d');
+  f.fillStyle = '#e9dfcb'; f.fillRect(0, 0, fundo.width, fundo.width);
+  f.scale(E, E); f.translate(raio, raio); f.lineCap = f.lineJoin = 'round';
+  const caminho = p => { f.beginPath(); for (let i = 0; i < p.length; i += 2) f.lineTo(p[i], p[i + 1]); };
+  const cheio = (p, c) => { caminho(p); f.fillStyle = c; f.fill(); };
+  for (const v of mapa.verde) cheio(v.p, v.t === 'quadra' ? '#dba06d' : '#a9cf83');
+  for (const a of mapa.agua) cheio(a, '#5fb7dc');
+  for (const c of [...casas, ...mapa.predios]) cheio(c.p, '#cfc0a6');
+  for (const [cor, mais] of [['#b8a88c', 2], ['#ffffff', 0]]) for (const r of mapa.ruas) if (deCarro(r)) { caminho(r.p); f.strokeStyle = cor; f.lineWidth = r.l + mais; f.stroke(); }
+  f.font = '22px sans-serif'; f.textAlign = 'center';
+  const c = $('mini'), x = c.getContext('2d'), R = c.width / 2;
+  return (eu, rota, alvo) => {
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.width);
+    x.save(); x.beginPath(); x.arc(R, R, R - 5, 0, 7); x.clip();
+    x.fillStyle = '#d8cbb0'; x.fillRect(0, 0, c.width, c.width);
+    x.translate(R, R); x.scale(1.25, 1.25); x.rotate(eu.h + Math.PI); x.translate(-eu.x, -eu.z);
+    x.drawImage(fundo, -raio, -raio, raio * 2, raio * 2);
+    if (rota.length) { x.beginPath(); x.moveTo(eu.x, eu.z); for (const p of rota) x.lineTo(...p); x.strokeStyle = '#12b3a0'; x.lineWidth = 7; x.lineJoin = 'round'; x.stroke(); }
+    x.fillStyle = '#8e5ea2';
+    for (const l of lugares) { x.beginPath(); x.arc(l.x, l.z, 6, 0, 7); x.fill(); }
+    if (alvo) { // o destino fica preso na borda quando está longe
+      const dx = alvo.x - eu.x, dz = alvo.z - eu.z, d = Math.hypot(dx, dz), k = Math.min(1, (R / 1.25 - 16) / (d || 1));
+      x.beginPath(); x.arc(eu.x + dx * k, eu.z + dz * k, 9, 0, 7); x.fillStyle = '#ffb400'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
+    }
+    x.restore();
+    x.beginPath(); x.moveTo(R, R - 15); x.lineTo(R + 10, R + 11); x.lineTo(R, R + 5); x.lineTo(R - 10, R + 11); x.closePath(); x.fillStyle = '#d8322a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
+  };
+}
+
+function criarSom() {
+  const c = new AudioContext(), geral = c.createGain(), ronco = c.createOscillator(), filtro = c.createBiquadFilter(), g = c.createGain();
+  geral.connect(c.destination);
+  ronco.type = 'sawtooth'; filtro.type = 'lowpass'; filtro.frequency.value = 260; g.gain.value = 0;
+  ronco.connect(filtro).connect(g).connect(geral); ronco.start();
+  let ligado = true;
+  const nota = (f, em, dur, tipo = 'triangle', vol = 0.16) => {
+    const o = c.createOscillator(), v = c.createGain(), t = c.currentTime + em;
+    o.type = tipo; o.frequency.value = f; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(v).connect(geral); o.start(t); o.stop(t + dur);
+  };
+  return {
+    motor: v => { ronco.frequency.setTargetAtTime(42 + v * 5.5, c.currentTime, 0.1); g.gain.setTargetAtTime(v ? 0.035 + v * 0.0015 : 0, c.currentTime, 0.1); },
+    notas: l => l.forEach((f, i) => nota(f, i * 0.12, 0.4)),
+    buzina: () => { nota(420, 0, 0.14, 'square', 0.05); nota(420, 0.2, 0.2, 'square', 0.05); },
+    alternar: () => { ligado = !ligado; geral.gain.value = ligado ? 1 : 0; return ligado; },
+  };
+}

@@ -1,0 +1,162 @@
+// Gera cidades/<id>/mapa.json com dados do OpenStreetMap.
+// Uso: npm run cidade -- <id> [respostas-overpass.json ...]
+import { readFile, writeFile } from 'node:fs/promises';
+
+const [id, ...arquivos] = process.argv.slice(2);
+if (!/^[a-z0-9-]+$/.test(id ?? '')) {
+  console.error('Uso: npm run cidade -- <id-da-cidade>   (a pasta cidades/<id>/cidade.json precisa existir)');
+  process.exit(1);
+}
+const pasta = new URL(`../cidades/${id}/`, import.meta.url);
+const { centro: [LAT, LON], raio: R } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
+const M_LAT = 110574, M_LON = 111320 * Math.cos(LAT * Math.PI / 180);
+const arred = v => Math.round(v * 10) / 10;
+const metros = g => [(g.lon - LON) * M_LON, -(g.lat - LAT) * M_LAT];
+
+async function baixar() {
+  const a = R / M_LAT, b = R / M_LON;
+  const caixa = `(${LAT - a},${LON - b},${LAT + a},${LON + b})`;
+  const chaves = ['highway', 'building', 'natural', 'leisure', 'landuse', 'amenity', 'shop', 'waterway'];
+  const consulta = `[out:json][timeout:60];(${chaves.map(k => `nwr[${k}]${caixa};`).join('')});out geom;`;
+  const servidores = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  for (let i = 0; i < 6; i++) {
+    try {
+      const r = await fetch(servidores[i % 2], {
+        method: 'POST', body: new URLSearchParams({ data: consulta }),
+        headers: { 'User-Agent': 'trampos-gerador/1.0' }, signal: AbortSignal.timeout(70000),
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const j = await r.json();
+      if (j.remark) throw new Error(j.remark);
+      return [j];
+    } catch (e) {
+      console.error(`tentativa ${i + 1} falhou: ${e.message}`);
+      await new Promise(ok => setTimeout(ok, 5000));
+    }
+  }
+  throw new Error('O Overpass não respondeu. Tente de novo mais tarde.');
+}
+
+const respostas = arquivos.length
+  ? await Promise.all(arquivos.map(async f => JSON.parse(await readFile(f))))
+  : await baixar();
+const elementos = new Map(respostas.flatMap(r => r.elements).map(e => [e.type + e.id, e]));
+
+const dentro = ([x, z]) => Math.abs(x) <= R && Math.abs(z) <= R;
+const plano = pts => pts.flatMap(p => p.map(arred));
+
+// Corta um segmento no quadrado da cidade (Liang–Barsky).
+function cortar([x0, z0], [x1, z1]) {
+  let a = 0, b = 1;
+  const dx = x1 - x0, dz = z1 - z0;
+  for (const [p, q] of [[-dx, x0 + R], [dx, R - x0], [-dz, z0 + R], [dz, R - z0]]) {
+    if (p === 0) { if (q < 0) return null; continue; }
+    if (p < 0) a = Math.max(a, q / p); else b = Math.min(b, q / p);
+  }
+  return a < b ? [[x0 + dx * a, z0 + dz * a], [x0 + dx * b, z0 + dz * b]] : null;
+}
+function cortarLinha(pts) {
+  const partes = [];
+  let atual = null;
+  for (let i = 1; i < pts.length; i++) {
+    const s = cortar(pts[i - 1], pts[i]);
+    if (!s) { atual = null; continue; }
+    if (!atual) partes.push(atual = [s[0]]);
+    atual.push(s[1]);
+    if (!dentro(pts[i])) atual = null;
+  }
+  return partes;
+}
+// Corta um polígono no quadrado da cidade (Sutherland–Hodgman).
+function cortarPoligono(pts) {
+  for (const [eixo, sinal] of [[0, 1], [0, -1], [1, 1], [1, -1]]) {
+    const ok = p => p[eixo] * sinal <= R, saida = [];
+    pts.forEach((p, i) => {
+      const q = pts[(i + 1) % pts.length];
+      if (ok(p)) saida.push(p);
+      if (ok(p) !== ok(q)) {
+        const t = (R * sinal - p[eixo]) / (q[eixo] - p[eixo]);
+        saida.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+      }
+    });
+    pts = saida;
+  }
+  return pts;
+}
+
+// Contornos externos em metros. shortcut: ignora furos (ilhas, pátios), tratar quando uma cidade precisar.
+function contornos(e) {
+  const igual = (a, b) => a.lat === b.lat && a.lon === b.lon;
+  let linhas = e.type === 'way' ? [e.geometry]
+    : (e.members ?? []).filter(m => m.role === 'outer' && m.geometry).map(m => m.geometry);
+  linhas = linhas.map(l => l.filter(Boolean));
+  const aneis = [];
+  while (linhas.length) {
+    let anel = linhas.pop();
+    for (let achou = true; achou && !igual(anel[0], anel.at(-1));) {
+      achou = false;
+      for (const [i, l] of linhas.entries()) {
+        const l2 = igual(l[0], anel.at(-1)) ? l : igual(l.at(-1), anel.at(-1)) ? [...l].reverse() : null;
+        if (l2) { anel = anel.concat(l2.slice(1)); linhas.splice(i, 1); achou = true; break; }
+      }
+    }
+    if (anel.length > 3 && igual(anel[0], anel.at(-1))) aneis.push(anel.slice(0, -1).map(metros));
+  }
+  return aneis;
+}
+
+const LARGURA = {
+  motorway: 12, trunk: 11, primary: 10, secondary: 9, tertiary: 8, residential: 7, unclassified: 6.5,
+  living_street: 6, service: 4.5, pedestrian: 5, footway: 2.4, cycleway: 2.4, path: 1.8,
+};
+const COMIDA = new Set(['restaurant', 'cafe', 'fast_food', 'ice_cream', 'food_court']);
+const VERDE = new Set(['park', 'garden', 'grass', 'grassland', 'wood', 'forest', 'recreation_ground', 'village_green', 'meadow', 'scrub', 'dog_park', 'cemetery']);
+const numero = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return n > 0 ? n : 0; };
+
+const mapa = { fonte: '© OpenStreetMap contributors, ODbL 1.0', data: respostas[0].osm3s?.timestamp_osm_base?.slice(0, 10),
+  ruas: [], predios: [], agua: [], verde: [], arvores: [], faixas: [], comidas: [] };
+
+for (const e of elementos.values()) {
+  const t = e.tags ?? {};
+  if (e.type === 'node') {
+    const p = metros(e);
+    if (!dentro(p)) continue;
+    if (t.natural === 'tree') mapa.arvores.push(...plano([p]));
+    else if (t.highway === 'crossing') mapa.faixas.push(...plano([p]));
+    else if (COMIDA.has(t.amenity) || t.shop === 'bakery') mapa.comidas.push(...plano([p]));
+    continue;
+  }
+  if (t.highway && e.type === 'way') {
+    const c = t.highway.replace(/_link$/, '');
+    if (!LARGURA[c] || t.tunnel === 'yes' || t.area === 'yes') continue;
+    const faixas = numero(t.lanes);
+    const l = faixas && LARGURA[c] > 6 ? Math.max(6, Math.min(16, faixas * 3.4)) : LARGURA[c];
+    const pts = e.geometry.map(metros);
+    if (t.oneway === '-1') pts.reverse();
+    const m = t.oneway === 'yes' || t.oneway === '-1' || t.junction === 'roundabout' ? 1 : 0;
+    for (const p of cortarLinha(pts)) mapa.ruas.push({ c, n: t.name, l, m, p: plano(p) });
+    continue;
+  }
+  const verde = [t.leisure, t.landuse, t.natural].find(v => VERDE.has(v));
+  const agua = t.natural === 'water' || t.landuse === 'reservoir' || t.waterway === 'riverbank';
+  const comida = COMIDA.has(t.amenity) || t.shop === 'bakery';
+  if (!t.building && !verde && !agua && !comida && t.leisure !== 'pitch') continue;
+  for (const anel of contornos(e)) {
+    const meio = [0, 1].map(k => anel.reduce((s, p) => s + p[k], 0) / anel.length);
+    if (comida && dentro(meio)) mapa.comidas.push(...plano([meio]));
+    if (t.building && t.building !== 'no') {
+      if (!anel.every(dentro)) continue;
+      mapa.predios.push({ id: e.id, t: t.building, p: plano(anel),
+        h: numero(t.height) || numero(t['building:levels']) * 3.1 || undefined, b: numero(t.min_height) || undefined });
+    } else if (agua || verde || t.leisure === 'pitch') {
+      const p = plano(cortarPoligono(anel));
+      if (p.length < 6) continue;
+      if (agua) mapa.agua.push(p); else mapa.verde.push({ t: verde ? 'grama' : 'quadra', p });
+    }
+  }
+}
+
+const listas = Object.entries(mapa).map(([k, v]) => `${JSON.stringify(k)}:${Array.isArray(v) && typeof v[0] === 'object'
+  ? `[\n${v.map(i => JSON.stringify(i)).join(',\n')}\n]` : JSON.stringify(v)}`);
+await writeFile(new URL('mapa.json', pasta), `{${listas.join(',\n')}}\n`);
+console.log(`${id}: ${mapa.ruas.length} vias, ${mapa.predios.length} prédios, ${mapa.arvores.length / 2} árvores, ${mapa.faixas.length / 2} faixas de pedestre, ${mapa.comidas.length / 2} lugares de comida, ${mapa.agua.length} águas`);
