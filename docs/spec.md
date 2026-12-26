@@ -254,7 +254,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Dinheiro e progresso salvo | pronto |
 | Garagem, com velocidade, espaço e cor | pronta, falta testar com criança |
 | Espaço para dois | pronto, falta testar com criança |
-| Curiosidades | prontas, falta uma pessoa revisar os textos |
+| Curiosidades | prontas, falta testar com criança |
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
 | Visual dos marcos | a fazer: sessão V3 |
