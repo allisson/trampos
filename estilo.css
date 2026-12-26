@@ -27,7 +27,8 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 #hud button { pointer-events: auto; }
 #pedido { width: fit-content; max-width: min(460px, 62vw); display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 12px; background: var(--creme); border-radius: 20px; box-shadow: 0 4px 0 #3b2415b0; }
 #pedido div { display: grid; } #pedido strong { font-size: 19px; line-height: 1.15; } #pedido span { font-size: 15px; } #pedido #icone { font-size: 36px; line-height: 1; }
-#falta { margin-left: 6px; font-size: 20px; color: var(--mar); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#paradas { justify-self: center; white-space: nowrap; letter-spacing: -2px; }
+#falta { margin-left: 6px; justify-self: center; font-size: 20px; color: var(--mar); white-space: nowrap; font-variant-numeric: tabular-nums; }
 #placar { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 14px; padding: 6px 8px 6px 16px; font-size: 20px; background: var(--creme); border-radius: 20px; box-shadow: 0 4px 0 #3b2415b0; }
 #som, #camera, #telefone, #oficina { width: 44px; height: 44px; border-radius: 14px; background: #f3e1b6; }
 #canto { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; align-items: end; gap: 10px; }
@@ -45,14 +46,16 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 
 #celular, #garagem { width: min(340px, 90vw); max-height: 94dvh; overflow: auto; touch-action: pan-y; padding: 16px; border: 9px solid #26221f; border-radius: 36px; background: var(--creme); color: var(--tinta); box-shadow: 0 10px 40px #0008; }
 #celular[open], #garagem[open] { display: grid; gap: 12px; } #celular::backdrop, #garagem::backdrop { background: #3b241580; }
-#celular header, #garagem header { display: flex; align-items: center; gap: 12px; font-size: 20px; } #guardar, #sair { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; background: #f3e1b6; font-size: 18px; }
+#celular header, #garagem header { display: flex; align-items: center; gap: 12px; font-size: min(20px, 5.4vw); } #guardar, #sair { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; background: #f3e1b6; font-size: 18px; }
 #oferta { display: grid; gap: 10px; padding: 14px; border-radius: 20px; background: #fff; } #oferta h2 { margin: 0; font-size: 20px; } #oferta p { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 16px; }
 #oferta p > :first-child { font-size: 32px; line-height: 1; width: 40px; text-align: center; } #oferta p > span:last-child { display: grid; } #oferta strong { font-size: 18px; }
 #aceitar, #outra { min-height: 60px; border-radius: 20px; font-size: 22px; font-weight: 700; background: #7ad36b; box-shadow: 0 4px 0 var(--tinta); } #outra { min-height: 52px; font-size: 18px; background: #f3e1b6; } #trocar { min-height: 44px; border-radius: 16px; font-size: 16px; background: none; text-decoration: underline; }
 #aceitar:active, #outra:active { translate: 0 3px; }
 #garagem .app { background: var(--sol); } #garagem p { margin: 0; font-size: 19px; }
 #garagem section { display: grid; align-content: start; gap: 10px; padding: 14px; border-radius: 20px; background: #fff; } #garagem h2 { margin: 0; font-size: 20px; }
-#turbinar, #pintar { min-height: 56px; border-radius: 20px; font-size: 18px; font-weight: 700; background: #7ad36b; box-shadow: 0 4px 0 var(--tinta); } #turbinar:active, #pintar:active { translate: 0 3px; }
+#garagem[open] { grid-template-columns: 1fr 1fr; } #garagem header, #garagem p, #garagem section:last-child { grid-column: 1 / -1; }
+#garagem section:not(:last-child) { grid-template-rows: auto 1fr auto; padding: 12px 10px; } #garagem section:not(:last-child) h2 { font-size: min(17px, 4.6vw); } #garagem section > span { font-size: 15px; }
+#turbinar, #ampliar, #pintar { min-height: 56px; border-radius: 20px; font-size: 18px; font-weight: 700; background: #7ad36b; box-shadow: 0 4px 0 var(--tinta); } #turbinar, #ampliar { padding: 4px; font-size: 16px; } #turbinar:active, #ampliar:active, #pintar:active { translate: 0 3px; }
 #garagem [aria-disabled=true] { background: #ece5d8; box-shadow: none; translate: none; cursor: default; } #oficina[aria-disabled=true] { opacity: 0.45; }
 #cores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } #cores button { height: 48px; border-radius: 14px; border: 2px solid #3b241540; } #cores [aria-pressed=true] { border: 5px solid var(--tinta); box-shadow: inset 0 0 0 3px #fff; }
 #botoes { display: none; }
@@ -84,7 +87,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; -webkit-tap-
 @media (max-height: 420px) { /* celular deitado: a oferta e os botões lado a lado */
   #inicio { gap: 6px; padding: 10px; } #inicio h1 { font-size: 56px; } #inicio h2 { margin-top: 4px; } #trabalhos button { padding: 6px 10px; } #trabalhos .app { width: 44px; height: 44px; font-size: 24px; }
   #hud #atender { bottom: max(24px, env(safe-area-inset-bottom)); }
-  #celular, #garagem { width: min(620px, 94vw); padding: 10px 14px; border-width: 7px; } #celular[open] { grid-template-columns: 1fr 200px; gap: 8px 14px; } #garagem[open] { grid-template-columns: 1fr 1fr; gap: 8px 14px; } #garagem p, #garagem header { grid-column: 1 / -1; } #garagem section { padding: 10px 14px; gap: 8px; } #cores { gap: 8px; } #cores button { height: 44px; } #turbinar, #pintar { min-height: 48px; }
+  #celular, #garagem { width: min(620px, 94vw); padding: 10px 14px; border-width: 7px; } #celular[open] { grid-template-columns: 1fr 200px; gap: 8px 14px; } #garagem[open] { gap: 8px 14px; } #garagem section, #garagem section:not(:last-child) { padding: 8px 14px; gap: 6px; } #garagem header { grid-row: 1; } #garagem section:last-child { grid-area: 2 / 2 / span 2; } #garagem p { grid-row: 1; place-self: center end; margin-right: 64px; } #cores { gap: 8px; } #cores button { height: 44px; } #turbinar, #ampliar, #pintar { min-height: 48px; }
   #celular header { grid-column: 1 / -1; } #oferta { grid-row: 2 / 5; gap: 6px; padding: 10px 14px; } #oferta h2 { display: none; } #aceitar { min-height: 64px; }
 }
 @media (prefers-reduced-motion: reduce) { #aviso { transition: none; } #atender > :first-child { animation: none !important; } }

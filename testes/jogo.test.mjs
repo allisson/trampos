@@ -4,7 +4,7 @@ import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, ru
 import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, parouPerto } from '../src/pessoa.js';
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
-import { TRABALHOS, criarCelular, podeAbrir, sortearCorrida, sortearEntrega } from '../src/ofertas.js';
+import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntrega } from '../src/ofertas.js';
 import { CORES, comprar, gorjeta, lerProgresso, pagamento, progressoInicial, velocidadeMaxima } from '../src/ganhos.js';
 import { VEICULOS, ajeitar, batida, cabe, raspar } from '../src/veiculos.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
@@ -360,6 +360,30 @@ test('o pagamento conta os 100 m completos, e a gorjeta vem das estrelas', () =>
   assert.equal(pagamento('entregas', 350) + gorjeta(3), 11); // o exemplo da spec
   assert.equal(pagamento('corridas', 350) + gorjeta(1), 15);
   assert.deepEqual([99.9, 100, 399.9].map(m => pagamento('entregas', m)), [5, 6, 8]);
+});
+
+test('Espaço: uma retirada e dois destinos, o mais perto primeiro, cada um com o próprio pagamento e 3 estrelas num passeio normal', () => {
+  const malha = criarMalha([rua([0, 0, 1400, 0])]), em = x => ({ no: noMaisPerto(malha, x, 0), x, z: 6 }), pontos = Array.from({ length: 29 }, (_, i) => em(i * 50)), clientes = ['Ana', 'Biu', 'Caio', 'Dora'], sorte = sorteio(9);
+  const lugares = { buscar: [em(600), em(700)], entregar: pontos, embarcar: pontos }, dados = { malha, lugares, comidas: ['a', 'b', 'c'], clientes, eu: { x: 300, z: 0 }, aleatorio: sorte }, x = l => malha[l.no].x;
+  for (const [sortear, app] of [[sortearEntrega, 'entregas'], [sortearCorrida, 'corridas']]) {
+    assert.equal(levas(sortear({ ...dados, espaco: false })).length, 1, 'sem Espaço continua um destino só');
+    let anterior = null, voltou = false;
+    for (let i = 0; i < 60; i++) {
+      const o = sortear({ ...dados, anterior, espaco: true }), [a, b] = levas(o), de = x(o.origem);
+      assert.ok(b && o.app === app && a.destino.no !== b.destino.no && a.cliente !== b.cliente && (app === 'corridas' || a.comida !== b.comida));
+      assert.ok(a.metros <= b.metros && [a, b].every(l => l.metros >= 180 && l.metros <= 520 && Math.abs(l.metros - Math.abs(x(l.destino) - de)) < 1));
+      assert.ok(Math.abs(a.percurso - a.metros) < 1 && Math.abs(b.percurso - a.metros - Math.abs(x(b.destino) - x(a.destino))) < 1, 'o segundo conta o caminho pelo primeiro');
+      assert.ok(b.percurso - a.percurso >= 80 && b.percurso - a.percurso <= 520, 'os destinos não ficam colados nem longe');
+      if (b.percurso > b.metros + 200) voltou = true;
+      const { parada } = TRABALHOS[app], gasto = b.percurso / 6.5 + parada * 2;
+      assert.equal(estrelas(gasto, b.percurso, parada * 2), 3);
+      assert.ok(levas(anterior).every(l => l.destino !== a.destino && l.destino !== b.destino && l.cliente !== a.cliente && l.cliente !== b.cliente), 'Ver outra muda os dois');
+      anterior = o;
+    }
+    assert.ok(voltou, 'algum sorteio tem destinos em lados opostos');
+  }
+  const p = { ...progressoInicial(), dinheiro: 60 };
+  assert.ok(comprar(p, 'moto', 'espaco') && !comprar(p, 'moto', 'espaco') && p.dinheiro === 0 && p.veiculos.moto.espaco && !p.veiculos.carro.espaco);
 });
 
 test('o progresso salvo volta igual, e dado inválido volta ao início', () => {

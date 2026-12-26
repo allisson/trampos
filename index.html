@@ -31,7 +31,7 @@
   <section id="pedido" aria-live="polite">
     <span id="icone" aria-hidden="true"></span>
     <div><strong id="titulo"></strong><span id="onde"></span></div>
-    <b id="falta" aria-live="off"></b>
+    <div><b id="falta" aria-live="off"></b><span id="paradas" role="img" hidden></span></div>
   </section>
   <section id="placar"><span title="Dinheiro">💰 R$ <b id="dinheiro">0</b></span><span title="Trabalhos feitos">✅ <b id="entregas">0</b></span><span title="Estrelas">⭐ <b id="estrelas">0</b></span><button id="telefone" aria-label="Abrir o celular">📱</button><button id="oficina" aria-label="Abrir a garagem">🔧</button><button id="camera" aria-label="Trocar câmera">🎥</button><button id="som" aria-label="Som" aria-pressed="true">🔊</button></section>
   <div id="canto"><canvas id="mini" width="320" height="320" role="img" aria-label="Mapa"></canvas><span id="rua"></span></div>
@@ -55,8 +55,8 @@
     <h2 id="chamada"></h2>
     <p><span id="deIcone" aria-hidden="true"></span><span><strong id="deNome"></strong><span id="deLugar"></span></span></p>
     <p><span id="ateIcone" aria-hidden="true"></span><span><strong id="ateNome"></strong><span id="ateLugar"></span></span></p>
-    <p><span aria-hidden="true">📏</span><strong id="oMetros"></strong></p>
-    <p><span aria-hidden="true">💰</span><strong id="oPaga"></strong></p>
+    <p id="mais"><span id="maisIcone" aria-hidden="true"></span><span><strong id="maisNome"></strong><span id="maisLugar"></span></span></p>
+    <p><span aria-hidden="true">💰</span><span><strong id="oPaga"></strong><span id="oMetros"></span></span></p>
   </section>
   <button id="aceitar" autofocus>✅ Aceitar</button>
   <button id="outra">🔄 Ver outra</button>
@@ -73,6 +73,11 @@
     <h2>⚡ Velocidade</h2>
     <span>Anda mais rápido na rua</span>
     <button id="turbinar"></button>
+  </section>
+  <section>
+    <h2>📦 Espaço</h2>
+    <span id="leva"></span>
+    <button id="ampliar"></button>
   </section>
   <section>
     <h2>🎨 Cor</h2>

@@ -3,7 +3,7 @@ import { criarMalha, caminhosAte, caminhosAPe, ateAPorta, trajeto, noMaisPerto, 
 import { criarTransito, corDoSinal } from './transito.js';
 import { estrelas, lugaresDe, sorteio } from './entrega.js';
 import { CORES, PRECOS, comprar, gorjeta, lerProgresso, pagamento, velocidadeMaxima } from './ganhos.js';
-import { TRABALHOS, criarCelular, podeAbrir, sortearCorrida, sortearEntrega } from './ofertas.js';
+import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntrega } from './ofertas.js';
 import { ANDAR, caminhoLivre, encostar, podeDescer, podeSubir, desembarque, chegou, parouPerto, voltaAoVeiculo } from './pessoa.js';
 import { PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, raspar } from './veiculos.js';
 import { criarTerreno, preencherLotes, casasDoMapa, prediosDe, RUA, VERDE, AGUA } from './terreno.js';
@@ -147,11 +147,11 @@ async function jogar(id, cidade, app) {
   }
 
   const MAX_VAGAS = 150, vagasPerto = () => [...mundo.quadras.values()].filter(q => q.grupo && Math.hypot(q.x - eu.x, q.z - eu.z) < 260).flatMap(q => q.vagas).slice(0, MAX_VAGAS);
-  const contatos = criarContatos(andantes.length + 3 + MAX_VAGAS);
+  const contatos = criarContatos(andantes.length + 4 + MAX_VAGAS);
   cena.add(contatos);
   const pousar = () => contatos.userData.pousar([
     { x: eu.x, z: eu.z, h: eu.h, larg: eu.pe ? 0.75 : V.larg, comp: eu.pe ? 0.75 : V.comp }, ...(eu.pe ? [{ x: modelo.objeto.position.x, z: modelo.objeto.position.z, h: modelo.objeto.rotation.y, larg: V.larg, comp: V.comp }] : []), ...vagasPerto().map(v => ({ ...v, larg: 2.5, comp: 5 })), ...andantes.map(a => ({ x: a.x, z: a.z, h: a.h, larg: a.pe ? 0.75 : 2.5, comp: a.pe ? 0.75 : 5 })),
-    ...(pedido.pessoa?.visible ? [{ x: pedido.pessoa.position.x, z: pedido.pessoa.position.z, h: 0, larg: 0.75, comp: 0.75 }] : []),
+    ...fila.filter(f => f.visible).map(f => ({ x: f.position.x, z: f.position.z, h: 0, larg: 0.75, comp: 0.75 })),
   ]);
 
   // ---- Trabalhos ----
@@ -161,69 +161,82 @@ async function jogar(id, cidade, app) {
   setas.frustumCulled = false; setas.renderOrder = -30; cena.add(setas);
   const placar = guardado();
   modelo.pintar(placar.veiculos[meu].cor);
-  const pedido = {}; // sem Trabalho aceito, `etapa` fica vazia
-  const fone = criarCelular(anterior => (corrida ? sortearCorrida : sortearEntrega)({ malha, lugares, comidas: cidade.comidas, clientes: NOMES, eu, anterior }));
-  let guia = {}, rota = [], inicio = 0, metros = 0;
+  const pedido = {}; // sem Trabalho aceito, `etapa` fica vazia; `vez` é a leva da parada atual
+  const fone = criarCelular(anterior => (corrida ? sortearCorrida : sortearEntrega)({ malha, lugares, comidas: cidade.comidas, clientes: NOMES, eu, anterior, espaco: placar.veiculos[meu].espaco }));
+  let guia = {}, rota = [], inicio = 0;
+  const boneco = leva => fila[NOMES.indexOf(leva.cliente)];
 
-  function novaEtapa(etapa) {
-    const t = fone.trabalho, lugar = etapa === 'buscar' ? t.origem : t.destino;
-    pedido.etapa = etapa; pedido.lugar = lugar; pedido.ativo = true;
-    inicio = relogio; metros = t.metros;
-    pedido.dica = false; pedido.passeio = null; guia = {};
+  function novaEtapa(etapa, vez = 0) {
+    const todas = levas(fone.trabalho), t = todas[vez], lugar = etapa === 'buscar' ? fone.trabalho.origem : t.destino;
+    pedido.etapa = etapa; pedido.lugar = lugar; pedido.ativo = true; pedido.vez = vez;
+    if (!vez) inicio = relogio; // o tempo do segundo destino conta desde a retirada
+    pedido.dica = false; guia = {};
     pedido.comida = t.comida; pedido.cliente = t.cliente;
     barraca.visible = !corrida && etapa === 'buscar';
-    fila.forEach(f => { f.visible = false; });
+    // Quem já foi atendido continua na calçada até a próxima retirada
+    if (etapa === 'buscar') { pedido.passeio = null; fila.forEach(f => { f.visible = false; }); }
     barraca.position.set(lugar.x, 0, lugar.z); barraca.rotation.y = lugar.h;
     // Na Entrega o Cliente espera no destino; na Corrida o Passageiro espera na origem
-    if (corrida === (etapa === 'buscar')) {
-      const f = pedido.pessoa = fila[NOMES.indexOf(t.cliente)];
-      f.visible = true; f.position.set(lugar.x, 0, lugar.z); f.rotation.y = lugar.h;
-    }
+    if (corrida === (etapa === 'buscar')) (corrida ? todas : [t]).forEach((leva, i) => {
+      const f = boneco(leva), ao = d => ({ x: lugar.x + Math.cos(lugar.h) * d, z: lugar.z - Math.sin(lugar.h) * d, h: 0 }), p = ao(i && ([0.9, -0.9].find(d => cabe(terreno, PESSOA, ao(d))) ?? 0.9)); // dois esperam lado a lado
+      f.visible = true; f.position.set(p.x, 0, p.z); f.rotation.y = lugar.h;
+    });
     feixe.position.set(lugar.x, 0, lugar.z); feixe.visible = true;
     feixe.userData.mostrar(corrida ? etapa === 'buscar' ? '🙋' : '📍' : etapa === 'buscar' ? pedido.comida.emoji : '🏠');
     cartao();
   }
   function cartao() {
-    const { etapa, comida, cliente, lugar } = pedido;
-    const [icone, titulo, onde] = !etapa ? ['📱', 'Atenda o celular', 'Tem trabalho novo'] : guia.volta ? [V.icone, `Volte para ${V.nome}`, corrida ? `Depois ${etapa === 'buscar' ? 'busque' : 'leve'} ${cliente}` : etapa === 'buscar' ? `Depois pegue: ${comida.nome}` : `Depois leve para ${cliente}`]
-      : corrida ? etapa === 'buscar' ? ['🙋', `Busque ${cliente}`, lugar.rua ?? 'Siga as setas'] : ['📍', `Leve ${cliente}`, lugar.rua ?? 'Siga as setas']
-      : etapa === 'buscar' ? [comida.emoji, `Pegue: ${comida.nome}`, lugar.nome] : ['🏠', `Entregue para ${cliente}`, lugar.rua ?? 'Siga as setas'];
+    const { etapa, comida, cliente, lugar, vez } = pedido, todas = levas(fone.trabalho), dois = etapa === 'buscar' && todas.length > 1, quem = dois ? '2 passageiros' : cliente, que = dois ? '2 pedidos' : comida?.nome;
+    const [icone, titulo, onde] = !etapa ? ['📱', 'Atenda o celular', 'Tem trabalho novo'] : guia.volta ? [V.icone, `Volte para ${V.nome}`, corrida ? `Depois ${etapa === 'buscar' ? 'busque' : 'leve'} ${quem}` : etapa === 'buscar' ? `Depois pegue: ${que}` : `Depois leve para ${cliente}`]
+      : corrida ? etapa === 'buscar' ? ['🙋', `Busque ${quem}`, lugar.rua ?? 'Siga as setas'] : ['📍', `Leve ${cliente}`, lugar.rua ?? 'Siga as setas']
+      : etapa === 'buscar' ? [comida.emoji, `Pegue: ${que}`, lugar.nome] : ['🏠', `Entregue para ${cliente}`, lugar.rua ?? 'Siga as setas'];
     $('icone').textContent = icone; $('titulo').textContent = titulo; $('onde').textContent = onde;
+    const faltam = etapa && todas.length > 1 ? todas.length - vez + (etapa === 'buscar') : 0;
+    $('paradas').hidden = !faltam; $('paradas').textContent = '📍'.repeat(faltam); $('paradas').setAttribute('aria-label', faltam > 1 ? `Faltam ${faltam} paradas` : 'Falta 1 parada');
   }
   function chegar() {
+    const todas = levas(fone.trabalho), { vez } = pedido, leva = todas[vez], resta = vez < todas.length - 1;
     pedido.ativo = false; feixe.visible = false; setas.count = 0; rota = [];
     if (corrida && pedido.etapa === 'buscar') { som.notas([523, 784]); return passear(1); }
-    if (pedido.etapa === 'buscar') { pedido.levando = true; jogador.userData.segurar(true); som.notas([523, 784]); avisar(`${pedido.comida.emoji} Pegou o pedido!`, 'Agora leve para o cliente'); setTimeout(novaEtapa, 1500, 'entregar'); return; }
+    if (pedido.etapa === 'buscar') { pedido.levando = true; jogador.userData.segurar(true); som.notas([523, 784]); avisar(...resta ? [`${todas.map(l => l.comida.emoji).join('')} Pegou os 2 pedidos!`, 'Agora leve para os clientes'] : [`${pedido.comida.emoji} Pegou o pedido!`, 'Agora leve para o cliente']); setTimeout(novaEtapa, 1500, 'entregar'); return; }
     if (corrida) passear(-1);
-    pedido.levando = false; jogador.userData.segurar(false);
-    const n = estrelas(relogio - inicio, metros, TRABALHOS[app].parada);
-    const ganho = pagamento(app, metros) + gorjeta(n);
+    pedido.levando = resta; jogador.userData.segurar(!corrida && resta);
+    const n = estrelas(relogio - inicio, leva.percurso, TRABALHOS[app].parada * (vez + 1));
+    const ganho = pagamento(app, leva.metros) + gorjeta(n);
     placar.trabalhos++; placar.estrelas += n; placar.dinheiro += ganho; salvar(placar); mostrarPlacar();
     som.notas([523, 659, 784, 1047]);
     avisar(`${'⭐'.repeat(n)} +R$ ${ganho}`, `${pedido.cliente}: “${um(corrida ? cidade.falasDePassageiro : cidade.falas)}”`);
+    if (resta) return setTimeout(novaEtapa, 1500, 'entregar', vez + 1);
     fone.concluir();
     setTimeout(tocar, 3200);
   }
 
   // O Passageiro vai da calçada até a porta do carro (1) ou da porta até a calçada (-1). O carro espera só o embarque.
   function passear(rumo) {
-    const p = pedido.pessoa, porta = [V.lado, -V.lado].map(d => ({ x: eu.x + Math.cos(eu.h) * d, z: eu.z - Math.sin(eu.h) * d })).sort((a, b) => Math.hypot(a.x - pedido.lugar.x, a.z - pedido.lugar.z) - Math.hypot(b.x - pedido.lugar.x, b.z - pedido.lugar.z))[0];
-    if (rumo < 0) { p.position.set(porta.x, 0, porta.z); p.visible = true; }
+    const todas = levas(fone.trabalho), quem = (rumo > 0 ? todas : [todas[pedido.vez]]).map(boneco), porta = [V.lado, -V.lado].map(d => ({ x: eu.x + Math.cos(eu.h) * d, z: eu.z - Math.sin(eu.h) * d })).sort((a, b) => Math.hypot(a.x - pedido.lugar.x, a.z - pedido.lugar.z) - Math.hypot(b.x - pedido.lugar.x, b.z - pedido.lugar.z))[0];
+    if (rumo < 0) { quem[0].position.set(porta.x, 0, porta.z); quem[0].visible = true; }
     const { x, z } = rumo > 0 ? porta : pedido.lugar;
-    pedido.passeio = { x, z, v: Math.max(1.8, Math.hypot(x - p.position.x, z - p.position.z) / 2.5), espera: rumo > 0 };
+    pedido.passeio = { quem, x, z, v: Math.max(1.8, ...quem.map(p => Math.hypot(x - p.position.x, z - p.position.z) / 2.5)), espera: rumo > 0 };
   }
   function levarPassageiro(dt) {
-    const c = pedido.passeio, p = pedido.pessoa;
+    const c = pedido.passeio;
     if (c) {
-      const dx = c.x - p.position.x, dz = c.z - p.position.z, d = Math.hypot(dx, dz), k = Math.min(1, c.v * dt / (d || 1));
-      p.position.x += dx * k; p.position.z += dz * k;
-      if (d > 0.05) p.rotation.y = Math.atan2(dx, dz);
-      if (k === 1) {
+      let andando = false;
+      for (const p of c.quem) {
+        const dx = c.x - p.position.x, dz = c.z - p.position.z, d = Math.hypot(dx, dz), k = d > c.v * dt ? c.v * dt / d : 1; // quem chegou à porta espera o outro
+        p.position.x += dx * k; p.position.z += dz * k;
+        if (d > 0.05) p.rotation.y = Math.atan2(dx, dz);
+        if (k < 1) andando = true;
+      }
+      if (!andando) {
         pedido.passeio = null;
-        if (c.espera) { pedido.levando = true; som.notas([392, 330]); avisar(`🙋 ${pedido.cliente} entrou!`, 'Agora leve até o destino', 1800); novaEtapa('entregar'); }
+        if (c.espera) {
+          for (const p of c.quem) p.visible = false;
+          pedido.levando = true; som.notas([392, 330]); avisar(c.quem.length > 1 ? '🙋🙋 Os 2 entraram!' : `🙋 ${pedido.cliente} entrou!`, 'Agora leve até o destino', 1800); novaEtapa('entregar');
+        }
       }
     }
-    p?.userData.animar(relogio, c?.v ?? 0);
+    for (const f of fila) if (f.visible) f.userData.animar(relogio, c?.quem.includes(f) ? c.v : 0);
   }
 
   // ---- Celular ----
@@ -250,11 +263,14 @@ async function jogar(id, cidade, app) {
   }
   function mostrarOferta() {
     const o = fone.oferta ?? fone.trabalho, nova = !!fone.oferta;
-    $('chamada').textContent = nova ? 'Quer levar?' : corrida ? pedido.levando ? 'Leve o passageiro' : 'Busque o passageiro' : pedido.levando ? 'Leve o pedido' : 'Pegue o pedido';
-    const linhas = corrida ? ['🙋', o.cliente, o.origem.rua ?? '', '📍', o.destino.rua ?? 'Siga as setas', 'Destino'] : [o.comida.emoji, o.comida.nome, o.origem.nome, '🏠', o.cliente, o.destino.rua ?? ''];
-    ['deIcone', 'deNome', 'deLugar', 'ateIcone', 'ateNome', 'ateLugar'].forEach((id, i) => { $(id).textContent = linhas[i]; });
-    $('oMetros').textContent = `${Math.floor(o.metros / 10) * 10} m de viagem`; // para baixo, para bater com o pagamento por 100 m completos
-    $('oPaga').textContent = `R$ ${pagamento(app, o.metros)} + gorjeta`;
+    const todas = levas(o).slice(nova ? 0 : pedido.vez), [a, b] = todas; // só o que falta levar
+    $('chamada').textContent = nova ? b ? 'Quer levar os dois?' : 'Quer levar?' : `${pedido.levando ? 'Leve' : corrida ? 'Busque' : 'Pegue'} ${b ? 'os 2' : 'o'} ${corrida ? 'passageiro' : 'pedido'}${b ? 's' : ''}`;
+    const vai = l => corrida ? b ? ['📍', l.cliente, l.destino.rua ?? 'Siga as setas'] : ['📍', l.destino.rua ?? 'Siga as setas', 'Destino'] : [b ? l.comida.emoji : '🏠', l.cliente, l.destino.rua ?? ''];
+    const linhas = [...corrida ? ['🙋', b ? '2 passageiros' : a.cliente, o.origem.rua ?? ''] : [b ? '🛍️' : a.comida.emoji, b ? '2 pedidos' : a.comida.nome, o.origem.nome], ...vai(a), ...b ? vai(b) : []];
+    ['deIcone', 'deNome', 'deLugar', 'ateIcone', 'ateNome', 'ateLugar', 'maisIcone', 'maisNome', 'maisLugar'].forEach((id, i) => { $(id).textContent = linhas[i] ?? ''; });
+    $('mais').hidden = !b;
+    $('oMetros').textContent = `${Math.floor(todas.at(-1).percurso / 10) * 10} m de viagem`; // para baixo, para bater com o pagamento por 100 m completos
+    $('oPaga').textContent = `R$ ${todas.reduce((s, l) => s + pagamento(app, l.metros), 0)} + gorjeta${b ? 's' : ''}`;
     $('aceitar').textContent = nova ? '✅ Aceitar' : '👍 Continuar'; $('outra').hidden = !nova;
   }
   $('aceitar').onclick = () => { if (fone.oferta) { fone.aceitar(); som.notas([523, 784]); novaEtapa('buscar'); chamar(); } tela.close(); };
@@ -274,7 +290,7 @@ async function jogar(id, cidade, app) {
     soltar(); som.motor(0); tinta = placar.veiculos[meu].cor; mostrarGaragem(); garagem.showModal();
   }
   function mostrarGaragem() {
-    const { velocidade, cor } = placar.veiculos[meu];
+    const { velocidade, espaco, cor } = placar.veiculos[meu];
     $('cofre').textContent = `R$ ${placar.dinheiro}`;
     for (const b of $('cores').children) b.setAttribute('aria-pressed', b.dataset.cor === tinta);
     const botao = (id, item, tem, verbo) => {
@@ -283,10 +299,12 @@ async function jogar(id, cidade, app) {
       $(id).setAttribute('aria-disabled', !!tem || falta > 0);
     };
     botao('turbinar', 'velocidade', velocidade && '✅ Já tem', 'Comprar');
+    botao('ampliar', 'espaco', espaco && '✅ Já tem', 'Comprar');
     botao('pintar', 'cor', tinta === cor && '✅ Cor de agora', `Pintar de ${CORES[tinta]}`);
   }
   function levar(item, valor) {
     if (!comprar(placar, meu, item, valor)) return som.notas([220]);
+    if (item === 'espaco') fone.outra(); // a Oferta que já tocava era de um só
     salvar(placar); modelo.pintar(placar.veiculos[meu].cor);
     mostrarPlacar(); mostrarGaragem(); som.notas([523, 659, 784]);
   }
@@ -297,7 +315,9 @@ async function jogar(id, cidade, app) {
     return b;
   }));
   $('nomeDaGaragem').textContent = `Garagem d${V.nome}`;
+  $('leva').textContent = `Leva dois ${corrida ? 'passageiros' : 'pedidos'}`;
   $('turbinar').onclick = () => levar('velocidade');
+  $('ampliar').onclick = () => levar('espaco');
   $('pintar').onclick = () => levar('cor', tinta);
   $('sair').onclick = () => garagem.close();
   $('oficina').onclick = () => { $('oficina').blur(); abrirGaragem(); };
@@ -361,7 +381,7 @@ async function jogar(id, cidade, app) {
     if (vago(nx, nz)) { eu.x = nx; eu.z = nz; } else if (vago(nx, eu.z)) eu.x = nx; else if (vago(eu.x, nz)) eu.z = nz;
     else { const l = raspar(terreno, PESSOA, eu, eu.v * dt); if (l) Object.assign(eu, l); else eu.v = 0; }
     susto -= dt;
-    const parados = [...corpo(V, veiculo).map(p => ({ ...p, r: corrida ? 1.2 : 0.6 })), ...(barraca.visible ? [{ ...barraca.position, r: 1.1 }] : []), ...(pedido.pessoa?.visible ? [{ ...pedido.pessoa.position, r: 0.6 }] : [])];
+    const parados = [...corpo(V, veiculo).map(p => ({ ...p, r: corrida ? 1.2 : 0.6 })), ...(barraca.visible ? [{ ...barraca.position, r: 1.1 }] : []), ...fila.filter(f => f.visible).map(f => ({ ...f.position, r: 0.6 }))];
     for (const a of [...parados, ...andantes]) {
       const x = eu.x - a.x, z = eu.z - a.z, d = Math.hypot(x, z) || 1, min = a.r ?? (a.pe ? 0.6 : 1.9);
       if (d >= min) continue;
@@ -467,7 +487,7 @@ async function jogar(id, cidade, app) {
     }
     const d = Math.hypot(alvo.x - eu.x, alvo.z - eu.z), reto = d < (eu.pe ? 25 : 18) && caminhoLivre(terreno, eu, alvo);
     rota = reto ? [[eu.x, eu.z], [alvo.x, alvo.z]] : ateAPorta(trajeto(malha, guia.campo, eu.x, eu.z), alvo);
-    if (reto && !eu.pe && !pedido.dica) { pedido.dica = true; if (corrida) avisar('✋ Pare perto', `${pedido.cliente} vai ${pedido.etapa === 'buscar' ? 'entrar' : 'descer'}`, 2200); else avisar('🚶 Pare e desça', toque ? 'Toque em Descer' : 'Aperte E', 2200); }
+    if (reto && !eu.pe && !pedido.dica) { pedido.dica = true; if (corrida) avisar('✋ Pare perto', pedido.etapa === 'buscar' ? fone.trabalho.segundo ? 'Os 2 passageiros vão entrar' : `${pedido.cliente} vai entrar` : `${pedido.cliente} vai descer`, 2200); else avisar('🚶 Pare e desça', toque ? 'Toque em Descer' : 'Aperte E', 2200); }
     let n = 0, total = 0;
     for (let i = 1; i < rota.length; i++) total += Math.hypot(rota[i][0] - rota[i - 1][0], rota[i][1] - rota[i - 1][1]);
     const vao = eu.pe ? 2.4 : 7; // a pé, setas menores e mais juntas
@@ -516,7 +536,7 @@ async function jogar(id, cidade, app) {
     feixe.userData.animar(relogio);
     mundo.construir(eu, toque ? 5 : 4);
     mundo.animar(relogio, eu);
-    if (quadros++ % 3 === 0) mini(eu, rota, pedido.ativo && pedido.lugar, eu.pe && veiculo, CAMERAS[vista].alto ? hCam : eu.h);
+    if (quadros++ % 3 === 0) mini(eu, rota, pedido.ativo && pedido.lugar, fone.trabalho?.segundo && pedido.ativo ? levas(fone.trabalho).map(l => l.destino) : [], eu.pe && veiculo, CAMERAS[vista].alto ? hCam : eu.h);
     if (quadros % 20 === 0) nomeDaRua();
     render.render(cena, camera);
   }
@@ -572,7 +592,7 @@ function criarMiniMapa(mapa, casas, raio, lugares, icone) {
   for (const [cor, mais] of [['#b8a88c', 2], ['#ffffff', 0]]) for (const r of mapa.ruas) if (deCarro(r)) { caminho(r.p); f.strokeStyle = cor; f.lineWidth = r.l + mais; f.stroke(); }
   f.font = '22px sans-serif'; f.textAlign = 'center';
   const c = $('mini'), x = c.getContext('2d'), R = c.width / 2;
-  return (eu, rota, alvo, veiculo, giro) => {
+  return (eu, rota, alvo, destinos, veiculo, giro) => {
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.width);
     x.save(); x.beginPath(); x.arc(R, R, R - 5, 0, 7); x.clip();
     x.fillStyle = '#d8cbb0'; x.fillRect(0, 0, c.width, c.width);
@@ -581,11 +601,13 @@ function criarMiniMapa(mapa, casas, raio, lugares, icone) {
     if (rota.length) { x.beginPath(); x.moveTo(eu.x, eu.z); for (const p of rota) x.lineTo(...p); x.strokeStyle = '#12b3a0'; x.lineWidth = 7; x.lineJoin = 'round'; x.stroke(); }
     x.fillStyle = '#8e5ea2';
     for (const l of lugares) { x.beginPath(); x.arc(l.x, l.z, 6, 0, 7); x.fill(); }
-    for (const [p, cor, emoji] of [[alvo, '#ffb400'], [veiculo, '#fff6e0', icone]]) if (p) { // fica preso na borda quando está longe
+    // Com dois destinos, cada um leva o número da sua vez; o que já foi feito some, e a parada atual fica por cima
+    const n = destinos.indexOf(alvo), depois = destinos.map((d, i) => [d, '#ffe7a8', i + 1]).slice(n + 1).reverse();
+    for (const [p, cor, emoji] of [...depois, [alvo, '#ffb400', n < 0 ? '' : n + 1], [veiculo, '#fff6e0', icone]]) if (p) { // fica preso na borda quando está longe
       const dx = p.x - eu.x, dz = p.z - eu.z, d = Math.hypot(dx, dz), k = Math.min(1, (R / 1.25 - 16) / (d || 1));
       x.save(); x.translate(eu.x + dx * k, eu.z + dz * k); x.rotate(-giro - Math.PI);
-      x.beginPath(); x.arc(0, 0, emoji ? 15 : 9, 0, 7); x.fillStyle = cor; x.fill(); x.lineWidth = 3; x.strokeStyle = emoji ? '#d8322a' : '#fff'; x.stroke();
-      if (emoji) { x.font = '20px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(emoji, 0, 1); }
+      x.beginPath(); x.arc(0, 0, emoji ? 15 : 9, 0, 7); x.fillStyle = cor; x.fill(); x.lineWidth = 3; x.strokeStyle = emoji === icone ? '#d8322a' : emoji ? '#3b2415' : '#fff'; x.stroke();
+      if (emoji) { x.fillStyle = '#3b2415'; x.font = 'bold 20px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(emoji, 0, 1); }
       x.restore();
     }
     x.restore();
