@@ -133,7 +133,7 @@ export async function acrescentar(mapa, centro, raio, projetar) {
       let nx = 0, nz = 0; for (const w of q) { const m = daRua(...w); nx += (cx - w[0]) * 0.02 + (m.n?.[0] ?? 0); nz += (cz - w[1]) * 0.02 + (m.n?.[1] ?? 0); }
       const l = Math.hypot(nx, nz) || 1; v = v.map(w => [w[0] + nx / l * 0.5, w[1] + nz / l * 0.5]);
     }
-    if (beirada(v).some(q => terreno.em(...q) & RUA)) continue;
+    if (beirada(v).some(q => terreno.em(...q) & RUA) || v.flat().some(q => Math.abs(q) > raio)) continue; // o empurrão pode passar da borda
     const h = Math.round((p.h > 2 ? p.h : p.andares ? p.andares * 3.2 + 0.2 : A > 420 ? 6 : (sorte() < 0.22 ? 2 : 1) * 3.2 + 0.2) * 10) / 10;
     const lados = v.map((a, i) => { const b = v[(i + 1) % v.length]; return { i, ...daRua((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; }), f = lados.reduce((a, b) => b.d < a.d ? b : a);
     terreno.poligono(v.flat(), SOLIDO);

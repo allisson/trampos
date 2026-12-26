@@ -11,6 +11,8 @@ Uma cidade são três arquivos JSON em `cidades/<id>/`. Nenhum código. O `<id>`
    - `fotoEncaixe` (opcional): quantos metros a foto está fora do lugar, para leste e para o sul. O gerador calcula e mostra em "foto deslocada". Depois de conferir os achados, copie o valor para cá: sem ele, um prédio novo no mapa pode mudar os achados.
    - `fotoErros` (opcional): latitude e longitude de achados da foto que não são construção. Compare cada item de `foto.achados`, no `mapa.json`, com a foto. Ponha aqui um ponto de dentro dos errados e dos duvidosos, e gere o mapa de novo.
    - `inicio` (opcional): onde o veículo começa.
+   - Dois lugares distantes da mesma cidade viram duas pastas, com o mesmo `nome` e outro `lugar`, como `joao-pessoa` e `joao-pessoa-orla`.
+   - Mar e praia entram sozinhos, a partir da linha da costa no OpenStreetMap. Deixe o `centro` em terra.
    - `comidas`, `lanchonetes`, `falas` (de quem recebe comida), `falasDePassageiro` (de quem termina uma corrida): pelo menos 3 de cada, com o jeito da sua cidade.
 2. Gere o mapa: `npm run cidade -- <id>`. O servidor do OpenStreetMap às vezes demora, e o comando tenta de novo sozinho.
 3. Crie `cidades/<id>/marcos.json`. Pode começar com `[]`.

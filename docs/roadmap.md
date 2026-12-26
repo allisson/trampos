@@ -21,7 +21,7 @@ Abra uma sessão nova neste repositório e peça:
 
 ## Situação
 
-A ordem é a da tabela. As sessões V são de visual, as M, de mapa, e as J, do jeito de jogar.
+A ordem é a da tabela. As sessões V são de visual, as M, de mapa, as J, do jeito de jogar, e as JP, de João Pessoa.
 
 | # | Sessão | Depende de | Feita |
 |---|---|---|---|
@@ -39,6 +39,10 @@ A ordem é a da tabela. As sessões V são de visual, as M, de mapa, e as J, do 
 | 6 | Espaço para dois | 4 | ☑ |
 | 7 | Curiosidades da cidade | J3 | ☑ |
 | V3 | Visual: marcos de Campina Grande | V1 | ☐ |
+| JP1 | João Pessoa: os dois mapas | M1 | ☐ |
+| JP2 | João Pessoa: telhados, terrenos e ruas | JP1 | ☐ |
+| JP3 | João Pessoa pelas fotos de rua | JP2 | ☐ |
+| JP4 | Visual: marcos de João Pessoa | JP1 | ☐ |
 | 8 | Teste com crianças e publicação | 6, 7, V2, V3, M2 | ☐ |
 | 9 | Ladeiras | 8 | ☐ |
 | 10 | Marcos do Centro | M1 | ☐ |
@@ -292,10 +296,70 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 
 - [ ] Ajustar os números 🎚️ da spec com o que foi observado.
 - [ ] Corrigir o desempenho no celular, se ficar abaixo da meta.
-- [ ] Rodar `npm test` em todo pull request, com GitHub Actions, e criar um modelo de pull request para cidade nova.
-- [ ] Seguir o `CONTRIBUINDO.md` do zero com uma cidade pequena, como Garanhuns, para provar que o caminho funciona e que o preenchimento automático convence.
+- [ ] Rodar `npm test` em todo pull request, com GitHub Actions, e criar um modelo de pull request para cidade nova. O código está em `.github/`; falta ver rodar no GitHub.
+- [x] Seguir o `CONTRIBUINDO.md` do zero com João Pessoa, a próxima cidade, para provar que o caminho funciona.
 - [ ] Publicar em `trampos.allisson.dev`, **com aprovação**.
 - [ ] **Pronto quando:** o jogo abre no endereço público pelo celular, e um pull request de cidade com erro é barrado pelo teste.
+
+---
+
+## Fase extra: João Pessoa mais fiel
+
+Os dois mapas passam pelo que Campina Grande passou nas sessões M2, M3 e V3, para quem mora lá reconhecer as ruas e os lugares. A ordem é a mesma: primeiro o que sai de dados, depois as fotos de rua, por fim os marcos. O código dessas sessões já serve; aqui o trabalho é de dado, foto e conferência.
+
+O que o OpenStreetMap tinha em 26/12/2026, para planejar. Construções da Overture fora da conta:
+
+| Dado | Campina Grande | João Pessoa, Centro | João Pessoa, Orla |
+|---|---|---|---|
+| Vias de carro | 1.354 | 1.139 | 693 |
+| Com número de faixas | 514 | 60 | 115 |
+| Semáforos / placas de pare | 75 / 26 | 63 / 9 | 48 / 4 |
+| Prédios / com altura ou andares | 602 / 199 | 292 / 9 | 3.961 / 424 |
+| Árvores / com espécie | 1.579 / 1.237 | 1.482 / 0 | 581 / 0 |
+
+### Sessão JP1: Os dois mapas
+
+**Objetivo:** João Pessoa entra no jogo, com o Centro e a Lagoa num mapa e a Orla, de Tambaú a Cabo Branco, no outro.
+
+- [x] Gerar os dois mapas, com as construções da Overture e o chão da ESA WorldCover.
+- [x] Mar e praia, a partir da linha da costa do OpenStreetMap.
+- [x] Escrever comidas, lanchonetes e curiosidades, com cada fonte lida.
+- [ ] Trocar as falas, que ainda são as de Campina Grande, pelo que se diz em João Pessoa.
+- [ ] **Precisa de uma pessoa:** revisar todos os textos.
+- [ ] Medir os dois mapas num celular de verdade, nas três câmeras. A Orla tem mais prédios altos e o mar.
+
+### Sessão JP2: Telhados, terrenos e ruas
+
+**Objetivo:** o mesmo que a sessão M2 fez em Campina Grande.
+
+- [ ] Escolher uma foto do CBERS-4A sem nuvem para cada mapa. O catálogo do INPE tem 52 que tocam a área.
+- [ ] Conferir em `ferramentas/cbers.mjs` os limites de cor e a direção da sombra, medidos na foto de Campina Grande. Areia clara e mar são novos para o detector: não podem virar telhado nem terreno.
+- [ ] Tirar da foto os telhados, o chão dos terrenos e os quintais com planta, e pôr `fotoEncaixe`.
+- [ ] Olhar na foto cada construção que só ela mostra, e pôr as erradas e as duvidosas em `fotoErros`.
+- [ ] Conferir a altura dos prédios: quase nenhum do Centro tem, e na Orla há um de 161 m que precisa de prova. Perto do mar, a lei limita a altura.
+- [ ] Conferir mãos, semáforos e conversões com as placas que o Mapillary reconhece. Erro se corrige no OpenStreetMap, em lotes pequenos, com aprovação de cada envio.
+- [ ] **Pronto quando:** alguém de João Pessoa dirigiu em volta da Lagoa e pela beira-mar e confirmou os sentidos das ruas.
+
+### Sessão JP3: João Pessoa pelas fotos de rua
+
+**Objetivo:** o mesmo que a sessão M3. As fotos servem para olhar e anotar, e não entram no jogo.
+
+- [ ] Ver o que o Mapillary e o Panoramax têm na volta da Lagoa, no centro histórico, na Avenida Epitácio Pessoa e na beira-mar.
+- [ ] Anotar em `docs/fotos-joao-pessoa.md` palmeiras, árvores, canteiros, muros, andares e cores, com o link de cada foto.
+- [ ] Calçadão, ciclovia, quiosques e coqueiros da praia. Hoje o jogo inventa na areia árvores que podem não existir lá, como ipê.
+- [ ] Casario colorido do centro histórico, a começar pela Praça Antenor Navarro.
+- [ ] **Precisa de uma pessoa:** conferir as anotações e enviar ao OpenStreetMap pela própria conta.
+- [ ] **Pronto quando:** cinco pontos de cada mapa, comparados lado a lado com a foto, são reconhecidos por alguém de João Pessoa.
+
+### Sessão JP4: Visual: marcos de João Pessoa
+
+**Objetivo:** o mesmo que a sessão V3: quem mora na cidade reconhece os marcos na hora. Só a partir de fotos de vários lados e da planta.
+
+- [ ] **Decidir primeiro:** a lista de marcos, com quem mantém o projeto. Proposta abaixo.
+- [ ] **Orla:** Hotel Tambaú, que é um anel e hoje aparece como um disco cheio; Busto de Tamandaré; Feirinha de Tambaú.
+- [ ] **Centro:** Igreja de São Francisco, Theatro Santa Roza, Hotel Globo, Casa da Pólvora, Pavilhão do Chá e o chafariz da Lagoa.
+- [ ] Uma curiosidade para cada marco que tenha fonte confiável.
+- [ ] **Pronto quando:** cada marco, comparado lado a lado com a foto, é reconhecido por alguém de João Pessoa.
 
 ---
 
@@ -335,6 +399,7 @@ Ideias sem compromisso. Só entram numa sessão depois de conversadas.
 
 Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e o que a próxima precisa saber.
 
+- **Sessão JP1, em andamento, 2026-12-26:** João Pessoa entrou no lugar de Garanhuns, a pedido, e a Orla entrou como segundo mapa, porque fica a uns 6 km da Lagoa e o mapa vai até 3 km. `mapa.mar` guarda o mar, que segue além da borda até onde o chão é desenhado, e a praia é um `verde` do tipo `areia`, onde o veículo anda devagar. O gerador ignora ilhas. O mapa de Campina Grande, gerado de novo, saiu igual.
 - **Sessão V3, em andamento, 2026-12-26:** cinco marcos desenhados a partir de fotos do Wikimedia Commons e das plantas do OpenStreetMap; falta alguém de Campina Grande aprovar, e falta foto do letreiro. Formas novas em `src/formas.js`: `bloco` e `tubo`. `substitui` também aceita um ponto, para casa sem id. Os Pioneiros mudaram uns 7 m: a rampa do monumento estava no mapa como uma casa da Overture (inferência pelas medidas, 17 × 5 m, e pelas fotos). Alturas estimadas pelas fotos, não medidas. Fotos usadas: categorias "Museu dos Três Pandeiros", "Pioneiros da Borborema", "Teatro Municipal Severino Cabral" e "Parque do Povo (Campina Grande)", e "Estátuas de Luiz Gonzaga e Jackson do Pandeiro". Nenhuma foto entra no jogo.
 - **Sessão 7, 2026-12-26:** pronta, com os 11 textos revisados por quem mantém o projeto. A regra está em `src/curiosidades.js` (`criarConversa`), sem 3D. Cinco curiosidades são de um lugar (três marcos, o Parque do Povo e o Teatro Severino Cabral), e seis valem em qualquer parte. O letreiro "Eu ❤️ CG" ficou sem curiosidade, porque nenhuma fonte foi encontrada. O texto do Açude Velho não traz a data, porque as fontes discordam (1820 e 1830). Falta testar no A54.
 - **Sessão 6, 2026-12-25:** pronta. A Oferta ganhou `segundo`, e `levas(oferta)`, em `src/ofertas.js`, devolve um ou dois destinos na ordem das paradas; `pedido.vez`, em `src/main.js`, diz qual é o da vez. Além do plano: de um destino ao outro são de 80 a 520 m, porque sem limite a viagem passava de 1.300 m; quem já foi atendido fica na calçada até a próxima retirada; e a distância da Oferta passou para baixo do pagamento, para a dupla caber na tela. No computador, um piloto automático fez entrega e corrida duplas dirigindo, com 3 Estrelas em cada destino. No A54, com toque e o veículo posto perto das paradas por código, as duas pagaram certo, a 60 quadros por segundo, com 3 acima de 24 ms em 959 e pior de 35 ms. Em 320 px de largura, a Garagem e a Oferta dupla rolam um pouco.

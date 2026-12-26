@@ -4,7 +4,7 @@ Jogo 3D de navegador, para crianças, sobre trabalhar com o próprio veículo em
 
 Sem violência, sem palavrão, sem anúncio, sem cadastro e sem coleta de dados. Ninguém perde.
 
-A primeira cidade é **Campina Grande (PB)**: 3 km × 3 km, com o Açude Velho e o Centro.
+A primeira cidade é **Campina Grande (PB)**: 3 km × 3 km, com o Açude Velho e o Centro. A segunda é **João Pessoa (PB)**, em dois mapas do mesmo tamanho: o Centro, com a Lagoa, e a Orla, de Tambaú a Cabo Branco.
 
 ## Situação
 
@@ -50,4 +50,4 @@ Cada cidade é uma pasta só com dados, enviada por pull request, com o mapa ger
 
 ## Licença
 
-Código sob licença [MIT](LICENSE). Os mapas das cidades são derivados dos dados dos [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright) e, em Campina Grande, também da [Overture Maps Foundation](https://overturemaps.org), que inclui contornos do Google e da Microsoft, sob licença [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). A camada `chao` do mapa vem da [ESA WorldCover](https://esa-worldcover.org) 2021 (© ESA WorldCover project, contém dados Copernicus Sentinel modificados), sob licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); as classes do satélite foram agrupadas. A camada `foto` (tipo de telhado e de chão, lugares com planta e construções que faltam nos mapas) foi tirada de uma imagem do satélite CBERS-4A, do [INPE](https://data.inpe.br/big/), também sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). O [Three.js](https://threejs.org), em `vendor/`, também usa a licença MIT.
+Código sob licença [MIT](LICENSE). Os mapas das cidades são derivados dos dados dos [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright) e, em Campina Grande e João Pessoa, também da [Overture Maps Foundation](https://overturemaps.org), que inclui contornos do Google e da Microsoft, sob licença [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). A camada `chao` do mapa vem da [ESA WorldCover](https://esa-worldcover.org) 2021 (© ESA WorldCover project, contém dados Copernicus Sentinel modificados), sob licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); as classes do satélite foram agrupadas. A camada `foto` (tipo de telhado e de chão, lugares com planta e construções que faltam nos mapas) foi tirada de uma imagem do satélite CBERS-4A, do [INPE](https://data.inpe.br/big/), também sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). O [Three.js](https://threejs.org), em `vendor/`, também usa a licença MIT.

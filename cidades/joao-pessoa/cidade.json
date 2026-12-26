@@ -1,0 +1,90 @@
+{
+  "nome": "João Pessoa",
+  "uf": "PB",
+  "raio": 1500,
+  "construcoes": "overture",
+  "cobertura": "worldcover",
+  "lugar": "Centro e Lagoa",
+  "centro": [
+    -7.119,
+    -34.881
+  ],
+  "comidas": [
+    {
+      "nome": "Tapioca de coco",
+      "emoji": "🥥"
+    },
+    {
+      "nome": "Cuscuz com ovo",
+      "emoji": "🍳"
+    },
+    {
+      "nome": "Macaxeira com carne de sol",
+      "emoji": "🍖"
+    },
+    {
+      "nome": "Bolo de macaxeira",
+      "emoji": "🍰"
+    },
+    {
+      "nome": "Canjica de milho",
+      "emoji": "🌽"
+    },
+    {
+      "nome": "Suco de cajá",
+      "emoji": "🧃"
+    }
+  ],
+  "lanchonetes": [
+    "Tapioca da Lagoa",
+    "Cuscuz do Varadouro",
+    "Bolos da Tia Nevinha",
+    "Cantinho do Tambiá",
+    "Sabor da Ladeira",
+    "Pamonha do Ponto"
+  ],
+  "falas": [
+    "Oxente, que cheirinho bom!",
+    "Eita, chegou quentinho!",
+    "Valeu demais, visse?",
+    "Vixe, que rapidez!",
+    "Arretado! Muito obrigado!"
+  ],
+  "falasDePassageiro": [
+    "Valeu demais, visse?",
+    "Eita, já chegamos!",
+    "Vixe, que rapidez!",
+    "Oxente, que passeio bom!",
+    "Arretado! Muito obrigado!"
+  ],
+  "curiosidades": [
+    {
+      "texto": "Esta igreja começou a ser feita em 1589 e levou mais de 180 anos para ficar pronta!",
+      "fonte": "https://jornaldaparaiba.com.br/guia-qualaboa/centro-cultural-sao-francisco",
+      "em": [
+        -7.1146,
+        -34.8825
+      ]
+    },
+    {
+      "texto": "Aqui é a Bica. Muitos bichos deste parque foram salvos de maus-tratos e hoje são bem cuidados.",
+      "fonte": "https://auniao.pb.gov.br/noticias/caderno_paraiba/bica-e-refugio-para-animais-vitimas-de-maus-tratos-e-do-trafico",
+      "em": [
+        -7.1135,
+        -34.8765
+      ]
+    },
+    {
+      "texto": "João Pessoa não nasceu na praia. Ela começou na beira de um rio, o Sanhauá!",
+      "fonte": "https://jornaldaparaiba.com.br/cotidiano/a-joao-pessoa-que-as-ruas-contam-o-rio-sanhaua"
+    },
+    {
+      "texto": "O primeiro nome de João Pessoa era bem comprido: Cidade Real de Nossa Senhora das Neves.",
+      "fonte": "https://jornaldaparaiba.com.br/cotidiano/a-joao-pessoa-que-as-ruas-contam-o-rio-sanhaua"
+    },
+    {
+      "texto": "Aqui perto fica a Ponta do Seixas, o lugar do continente mais a leste. O sol chega lá bem cedinho!",
+      "fonte": "https://www.correiobraziliense.com.br/cbradar/onde-o-sol-nasce-primeiro-nas-americas-e-a-3a-capital-mais-antiga-do-brasil-e-uma-das-mais-verdes-do-mundo/"
+    }
+  ]
+}
