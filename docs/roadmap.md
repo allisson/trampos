@@ -39,7 +39,7 @@ A ordem é a da tabela. As sessões V são de visual, as M, de mapa, as J, do je
 | 6 | Espaço para dois | 4 | ☑ |
 | 7 | Curiosidades da cidade | J3 | ☑ |
 | V3 | Visual: marcos de Campina Grande | V1 | ☐ |
-| JP1 | João Pessoa: os dois mapas | M1 | ☐ |
+| JP1 | João Pessoa: os dois mapas | M1 | ☑ |
 | JP2 | João Pessoa: telhados, terrenos e ruas | JP1 | ☐ |
 | JP3 | João Pessoa pelas fotos de rua | JP2 | ☐ |
 | JP4 | Visual: marcos de João Pessoa | JP1 | ☐ |
@@ -324,8 +324,8 @@ O que o OpenStreetMap tinha em 26/12/2026, para planejar. Construções da Overt
 - [x] Gerar os dois mapas, com as construções da Overture e o chão da ESA WorldCover.
 - [x] Mar e praia, a partir da linha da costa do OpenStreetMap.
 - [x] Escrever comidas, lanchonetes e curiosidades, com cada fonte lida.
-- [ ] Trocar as falas, que ainda são as de Campina Grande, pelo que se diz em João Pessoa.
-- [ ] **Precisa de uma pessoa:** revisar todos os textos.
+- [x] Trocar as falas, que ainda eram as de Campina Grande, pelo que se diz em João Pessoa.
+- [x] **Precisa de uma pessoa:** revisar todos os textos.
 - [x] Medir os dois mapas num celular de verdade, nas três câmeras. No Galaxy A54, os dois ficam em 60 quadros por segundo, também na parte com mais prédios altos, e abrem em 3 a 4 s.
 
 ### Sessão JP2: Telhados, terrenos e ruas
@@ -399,7 +399,7 @@ Ideias sem compromisso. Só entram numa sessão depois de conversadas.
 
 Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e o que a próxima precisa saber.
 
-- **Sessão JP1, em andamento, 2026-12-26:** João Pessoa entrou no lugar de Garanhuns, a pedido, e a Orla entrou como segundo mapa, porque fica a uns 6 km da Lagoa e o mapa vai até 3 km. `mapa.mar` guarda o mar, que segue além da borda até onde o chão é desenhado, e a praia é um `verde` do tipo `areia`, onde o veículo anda devagar. O gerador ignora ilhas. O mapa de Campina Grande, gerado de novo, saiu igual. Medida no A54: em 11 s de cada câmera, no máximo 4 quadros passaram de 24 ms, e o pior levou 35 ms. Uma entrega na Orla e uma corrida no Centro foram até o fim, na câmera da rua. As curiosidades foram aprovadas; faltam as falas.
+- **Sessão JP1, 2026-12-26:** pronta. João Pessoa entrou no lugar de Garanhuns, a pedido, e a Orla entrou como segundo mapa, porque fica a uns 6 km da Lagoa e o mapa vai até 3 km. `mapa.mar` guarda o mar, que segue além da borda até onde o chão é desenhado, e a praia é um `verde` do tipo `areia`, onde o veículo anda devagar. O gerador ignora ilhas. O mapa de Campina Grande, gerado de novo, saiu igual. Medida no A54: em 11 s de cada câmera, no máximo 4 quadros passaram de 24 ms, e o pior levou 35 ms. Uma entrega na Orla e uma corrida no Centro foram até o fim, na câmera da rua. Todos os textos foram aprovados por quem mantém o projeto.
 - **Sessão V3, em andamento, 2026-12-26:** cinco marcos desenhados a partir de fotos do Wikimedia Commons e das plantas do OpenStreetMap; falta alguém de Campina Grande aprovar, e falta foto do letreiro. Formas novas em `src/formas.js`: `bloco` e `tubo`. `substitui` também aceita um ponto, para casa sem id. Os Pioneiros mudaram uns 7 m: a rampa do monumento estava no mapa como uma casa da Overture (inferência pelas medidas, 17 × 5 m, e pelas fotos). Alturas estimadas pelas fotos, não medidas. Fotos usadas: categorias "Museu dos Três Pandeiros", "Pioneiros da Borborema", "Teatro Municipal Severino Cabral" e "Parque do Povo (Campina Grande)", e "Estátuas de Luiz Gonzaga e Jackson do Pandeiro". Nenhuma foto entra no jogo.
 - **Sessão 7, 2026-12-26:** pronta, com os 11 textos revisados por quem mantém o projeto. A regra está em `src/curiosidades.js` (`criarConversa`), sem 3D. Cinco curiosidades são de um lugar (três marcos, o Parque do Povo e o Teatro Severino Cabral), e seis valem em qualquer parte. O letreiro "Eu ❤️ CG" ficou sem curiosidade, porque nenhuma fonte foi encontrada. O texto do Açude Velho não traz a data, porque as fontes discordam (1820 e 1830). Falta testar no A54.
 - **Sessão 6, 2026-12-25:** pronta. A Oferta ganhou `segundo`, e `levas(oferta)`, em `src/ofertas.js`, devolve um ou dois destinos na ordem das paradas; `pedido.vez`, em `src/main.js`, diz qual é o da vez. Além do plano: de um destino ao outro são de 80 a 520 m, porque sem limite a viagem passava de 1.300 m; quem já foi atendido fica na calçada até a próxima retirada; e a distância da Oferta passou para baixo do pagamento, para a dupla caber na tela. No computador, um piloto automático fez entrega e corrida duplas dirigindo, com 3 Estrelas em cada destino. No A54, com toque e o veículo posto perto das paradas por código, as duas pagaram certo, a 60 quadros por segundo, com 3 acima de 24 ms em 959 e pior de 35 ms. Em 320 px de largura, a Garagem e a Oferta dupla rolam um pouco.
