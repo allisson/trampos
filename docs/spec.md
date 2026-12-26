@@ -242,7 +242,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 
 | Parte | Situação |
 |---|---|
-| Campina Grande, 3 km, com seis marcos | pronta |
+| Campina Grande, 3 km, com sete marcos | pronta |
 | Três câmeras | prontas |
 | Mão das ruas | pronta, falta alguém da cidade conferir os sentidos |
 | Semáforos, movimento por rua e mapa mais fiel | pronto, falta conferir com alguém da cidade; fotos de rua na sessão M3 |
@@ -257,7 +257,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Curiosidades | prontas, falta testar com criança |
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
-| Visual dos marcos | cinco prontos, falta aprovar com alguém da cidade e refazer o letreiro |
+| Visual dos marcos | cinco aprovados; o Monumento aos 150 Anos espera aprovação, e falta refazer o letreiro |
 | Ladeiras | a fazer: hoje a cidade é plana |
 | Publicação | a fazer |
 
