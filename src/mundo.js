@@ -234,7 +234,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
     cena.add(g);
     if (Array.isArray(m.solido)) for (const c of m.solido) terreno.poligono(c.map((v, i) => v + (i % 2 ? z : x)), SOLIDO);
     else if (m.solido) { const r = m.solido, c = []; for (let i = 0; i < 12; i++) c.push(x + Math.cos(i * Math.PI / 6) * r, z + Math.sin(i * Math.PI / 6) * r); terreno.poligono(c, SOLIDO); }
-    return { nome: m.nome, x, z };
+    return { nome: m.nome, x, z, perto: m.perto ?? 38 };
   });
 
   // ---- Quadras: só as de perto têm detalhe, montadas aos poucos enquanto se anda; as de longe são blocos simples ----
