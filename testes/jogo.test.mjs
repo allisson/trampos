@@ -12,7 +12,7 @@ import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { abrirLzw, alturaPelaSombra, utm, telhadoDe, chaoDe, sombraDe, acharConstrucoes } from '../ferramentas/cbers.mjs';
 import { FORMAS, casca, tubo, contorno } from '../src/formas.js';
 import { abrir, especieDe, faixa, fileira } from '../ferramentas/plantas-e-muros.mjs';
-import { Terreno, canteiros, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, dentro, TELHADOS, SOLIDO, RUA, AGUA, PATIO, semMarco } from '../src/terreno.js';
+import { Terreno, canteiros, pisoDaBeira, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, dentro, TELHADOS, SOLIDO, RUA, AGUA, PATIO, semMarco } from '../src/terreno.js';
 
 const rua = (p, extra) => ({ c: 'residential', l: 7, m: 0, p, ...extra });
 
@@ -470,6 +470,14 @@ test('praia é só a areia de cidade que tem mar', () => {
   const comMar = criarTerreno({ ...base, mar: [[60, 0, 80, 0, 80, 20, 60, 20]] }, 100), semMar = criarTerreno(base, 100);
   assert.deepEqual([[10, 10], [40, 10], [70, 10]].map(p => comMar.naPraia(...p)), [true, false, false]);
   assert.equal(semMar.naPraia(10, 10), false);
+});
+
+test('entre a ciclovia, o calçadão e o açude é tudo piso, e longe da água nada muda', () => {
+  const ruas = [{ c: 'cycleway', p: [0, 0, 30, 0] }, { c: 'footway', p: [0, -4, 30, -4] }, { c: 'footway', p: [15, 0, 15, 9] }], acude = z => [[-20, z, 50, z, 50, z - 40, -20, z - 40]];
+  const alcance = z => { const f = pisoDaBeira({ ruas, agua: acude(z) }).flat().map(q => q[1]); return f.length ? [Math.min(...f), Math.max(...f)] : null; };
+  assert.deepEqual(alcance(-7), [-7, 0]); // vai até a água, e não passa para o lado da rua
+  assert.deepEqual(alcance(-30), [-4, 0]); // água longe: vai só até o calçadão
+  assert.equal(alcance(-100), null);
 });
 
 test('o marco toma o lugar da casa que contém o ponto dele, e só dela', () => {

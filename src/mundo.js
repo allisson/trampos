@@ -6,7 +6,7 @@ import { malha as malhaDe } from './personagens.js';
 import { sortearEstilo, planejarAndar } from './fachadas.js';
 import { deCarro, pistas } from './rotas.js';
 import { sorteio } from './entrega.js';
-import { PASSEIO, RUA, AGUA, VERDE, SOLIDO, CALCADA, canteiros, criarVagas, dentro, TELHADOS, prediosDe } from './terreno.js';
+import { PASSEIO, RUA, AGUA, VERDE, SOLIDO, CALCADA, canteiros, criarVagas, dentro, TELHADOS, prediosDe, pisoDaBeira } from './terreno.js';
 
 const QUADRA = 200; // lado dos pedaços da cidade, montados quando a moto chega perto
 const MIUDO = 80; // lado dos pedaços de detalhe, que somem ao longe
@@ -158,6 +158,8 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   }
   const orla = fixo.camada(-53, 'calcada', 5, '#f1d9c4');
   for (const a of mapa.agua) orla.fita([...a, a[0], a[1]], 7);
+  const daBeira = fixo.camada(-52.8, 'bloco', 3);
+  for (const q of pisoDaBeira(mapa)) daBeira.quad(...q);
   // Beira do mar: areia molhada e, por cima da água, a espuma. O fecho do polígono, na borda do mundo, também leva, mas fica na névoa.
   const molhada = fixo.camada(-52.5, 'tinta', 1, '#b39868'), espuma = fixo.camada(-49.5, 'tinta', 1, '#f4f7f4');
   for (const a of mapa.mar ?? []) { molhada.fita(a, 6); espuma.fita(a, 0.9); }

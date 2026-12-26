@@ -106,6 +106,36 @@ export function canteiros(mapa, terreno, max = 12) {
   return l;
 }
 
+// Na beira do açude, o piso é contínuo entre a ciclovia, o calçadão e a água; o mapa só traz a linha do meio de cada um.
+// Devolve os quadriláteros desse vão. Longe da água, o que há entre a ciclovia e o caminho não se sabe, e fica como está.
+export function pisoDaBeira(mapa, max = 10, beira = 60) {
+  const trechos = p => { const l = []; for (let i = 0; i + 3 < p.length; i += 2) l.push(p.slice(i, i + 4)); return l; };
+  const perto = (x, z, [ax, az, bx, bz]) => { const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1))); return [ax + t * (bx - ax), az + t * (bz - az)]; };
+  const margem = mapa.agua.flatMap(a => trechos([...a, a[0], a[1]]));
+  const aPe = mapa.ruas.filter(r => ['footway', 'path', 'pedestrian'].includes(r.c)).flatMap(r => trechos(r.p));
+  const faixas = [];
+  for (const r of mapa.ruas) if (r.c === 'cycleway') {
+    let antes = {};
+    for (const [ax, az, bx, bz] of trechos(r.p)) {
+      const l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, n = Math.ceil(l / 3);
+      const vizinho = s => { const [qx, qz] = perto((ax + bx) / 2, (az + bz) / 2, s); return Math.hypot(qx - (ax + bx) / 2, qz - (az + bz) / 2) < beira + l / 2; };
+      const margens = margem.filter(vizinho), paralelos = margens.length ? aPe.filter(s => vizinho(s) && Math.abs((s[2] - s[0]) * ux + (s[3] - s[1]) * uz) > 0.9 * Math.hypot(s[2] - s[0], s[3] - s[1])) : [];
+      for (let k = 0; k <= n && l; k++) {
+        const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, agora = {};
+        const daAgua = margens.map(s => perto(x, z, s)).filter(([qx, qz]) => Math.hypot(qx - x, qz - z) < beira);
+        const aoLado = daAgua.length ? paralelos.map(s => perto(x, z, s)) : [];
+        for (const [qx, qz] of [...daAgua, ...aoLado]) {
+          const dx = qx - x, dz = qz - z, d = Math.hypot(dx, dz), lado = Math.sign(ux * dz - uz * dx);
+          if (d <= max && Math.abs(dx * ux + dz * uz) < 2 && !(agora[lado]?.d > d)) agora[lado] = { d, q: [qx, qz] };
+        }
+        for (const lado of [-1, 1]) if (agora[lado] && antes[lado]) faixas.push([antes.c, [x, z], agora[lado].q, antes[lado].q]);
+        antes = { ...agora, c: [x, z] };
+      }
+    }
+  }
+  return faixas;
+}
+
 // O que há no chão aberto, em quadrados de `lado` metros: '0' quintal, '1' mato, '2' mata, '3' cimento, '4' terra.
 // A foto do INPE é mais fina e mais nova que a cobertura da ESA; só não distingue mata de mato.
 // O satélite manda onde vê mato; onde ele vê construção, vale o uso que o OpenStreetMap dá ao lugar.
