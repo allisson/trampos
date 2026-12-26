@@ -130,7 +130,9 @@ Cor pode ser comprada quantas vezes quiser. São oito: vermelho, laranja, verde,
 - O Passageiro espera acenando na calçada, embarca e desce no destino. O carro só espera o embarque.
 - O jogador pode descer do carro para passear, mas a Corrida só continua com ele ao volante.
 - Durante a Corrida, ele conta curiosidades sobre a cidade em balões curtos, um de cada vez.
-- Uma curiosidade ligada a um lugar aparece quando o carro passa perto dele.
+- Uma curiosidade ligada a um lugar aparece quando o carro passa perto dele. As outras preenchem os silêncios, menos perto do destino.
+- Nenhuma se repete na mesma Corrida, e a Corrida seguinte começa pelas que ainda não apareceram.
+- O balão fica na tela o tempo de uma criança ler: 3 segundos, mais 0,6 por palavra. Ele nunca cobre o carro nem a rua à frente; no celular em pé, ocupa o lugar do cartão do Trabalho. Com o jogador a pé, a conversa espera.
 - Toda curiosidade tem uma fonte que pode ser conferida.
 
 ### 3.8 Progresso salvo
@@ -195,7 +197,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 |---|---|---|
 | `cidade.json` | nome, UF, centro, raio, comidas, lanchonetes, falas de clientes e de passageiros, curiosidades | escrito à mão |
 | `mapa.json` | ruas (com limite, faixas e piso, quando informados), prédios, água, canais, verde, árvores (com a espécie, quando informada), muros e grades, faixas de pedestre, lugares de comida, sinais, conversões proibidas, pontos de ônibus, pátios e, se a cidade quiser, o chão visto por satélite | gerado do OpenStreetMap |
-| `marcos.json` | marcos montados com caixa, cilindro, cone, esfera e anel | escrito à mão |
+| `marcos.json` | marcos montados com caixa, cilindro, cone, esfera, anel, bloco e tubo | escrito à mão |
 
 - A área é um quadrado com `raio` de 300 a 1500 m do centro até a borda. O jogo monta em detalhe só as quadras em volta do jogador.
 - Com `"construcoes": "overture"` em `cidade.json`, o gerador acrescenta as construções da Overture Maps, que reúne contornos do OpenStreetMap, do Google e da Microsoft. Posição e contorno são reais; fachada, telhado e quase todas as alturas são inventados.
@@ -208,7 +210,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 - As regras e os controles são os mesmos em todas as cidades.
 - O crédito ao OpenStreetMap, e à Overture, ao Google, à Microsoft, à ESA WorldCover e ao INPE quando usados, aparece na tela. Os mapas seguem a licença ODbL 1.0, menos as camadas de satélite.
 
-Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
+Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude e longitude) é opcional:
 
 ```json
 { "texto": "…", "fonte": "https://…", "em": [-7.2240, -35.8789] }
@@ -240,7 +242,7 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 
 | Parte | Situação |
 |---|---|
-| Campina Grande, 3 km, com quatro marcos | pronta |
+| Campina Grande, 3 km, com sete marcos | pronta |
 | Três câmeras | prontas |
 | Mão das ruas | pronta, falta alguém da cidade conferir os sentidos |
 | Semáforos, movimento por rua e mapa mais fiel | pronto, falta conferir com alguém da cidade; fotos de rua na sessão M3 |
@@ -252,10 +254,10 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 | Dinheiro e progresso salvo | pronto |
 | Garagem, com velocidade, espaço e cor | pronta, falta testar com criança |
 | Espaço para dois | pronto, falta testar com criança |
-| Curiosidades | a fazer |
+| Curiosidades | prontas, falta testar com criança |
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
-| Visual dos marcos | a fazer: sessão V3 |
+| Visual dos marcos | seis aprovados; falta refazer o letreiro, por falta de foto |
 | Ladeiras | a fazer: hoje a cidade é plana |
 | Publicação | a fazer |
 

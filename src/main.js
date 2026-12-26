@@ -3,10 +3,11 @@ import { criarMalha, caminhosAte, caminhosAPe, ateAPorta, trajeto, noMaisPerto, 
 import { criarTransito, corDoSinal } from './transito.js';
 import { estrelas, lugaresDe, sorteio } from './entrega.js';
 import { CORES, PRECOS, comprar, gorjeta, lerProgresso, pagamento, velocidadeMaxima } from './ganhos.js';
+import { criarConversa } from './curiosidades.js';
 import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntrega } from './ofertas.js';
 import { ANDAR, caminhoLivre, encostar, podeDescer, podeSubir, desembarque, chegou, parouPerto, voltaAoVeiculo } from './pessoa.js';
 import { PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, raspar } from './veiculos.js';
-import { criarTerreno, preencherLotes, casasDoMapa, prediosDe, RUA, VERDE, AGUA } from './terreno.js';
+import { criarTerreno, preencherLotes, casasDoMapa, semMarco, prediosDe, RUA, VERDE, AGUA } from './terreno.js';
 import { criarMundo, NEVOA, SOL, MOTO_VISTA } from './mundo.js';
 import { criarMoto, criarCarro, criarCarroDoJogador, criarPessoa, criarJogador, CLIENTES, criarBarraca, criarContatos, refletir } from './personagens.js';
 import { texturaTexto } from './texturas.js';
@@ -71,7 +72,7 @@ async function jogar(id, cidade, app) {
   const medir = () => { render.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   addEventListener('resize', medir); medir();
 
-  const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio), casas = mapa.casas ? casasDoMapa(mapa, terreno) : preencherLotes(mapa, terreno, sorte);
+  const malha = criarMalha(mapa.ruas), terreno = criarTerreno(mapa, raio), casas = mapa.casas ? semMarco(casasDoMapa(mapa, terreno), marcos, projetar) : preencherLotes(mapa, terreno, sorte);
   $('credito').textContent = `© OpenStreetMap${mapa.casas ? ', Overture Maps, Google, Microsoft' : ''}${mapa.chao ? ', ESA WorldCover' : ''}${mapa.foto ? ', INPE' : ''}`;
   // Carros estacionados: parados, sem conta a refazer por quadro
   const vazio = new T.Object3D();
@@ -163,6 +164,7 @@ async function jogar(id, cidade, app) {
   modelo.pintar(placar.veiculos[meu].cor);
   const pedido = {}; // sem Trabalho aceito, `etapa` fica vazia; `vez` é a leva da parada atual
   const fone = criarCelular(anterior => (corrida ? sortearCorrida : sortearEntrega)({ malha, lugares, comidas: cidade.comidas, clientes: NOMES, eu, anterior, espaco: placar.veiculos[meu].espaco }));
+  const conversa = criarConversa(cidade.curiosidades.map(({ texto, em }) => { if (!em) return { texto }; const [x, z] = projetar(em); return { texto, x, z }; }));
   let guia = {}, rota = [], inicio = 0;
   const boneco = leva => fila[NOMES.indexOf(leva.cliente)];
 
@@ -196,7 +198,7 @@ async function jogar(id, cidade, app) {
   }
   function chegar() {
     const todas = levas(fone.trabalho), { vez } = pedido, leva = todas[vez], resta = vez < todas.length - 1;
-    pedido.ativo = false; feixe.visible = false; setas.count = 0; rota = [];
+    pedido.ativo = false; feixe.visible = false; setas.count = 0; rota = []; conversa.calar();
     if (corrida && pedido.etapa === 'buscar') { som.notas([523, 784]); return passear(1); }
     if (pedido.etapa === 'buscar') { pedido.levando = true; jogador.userData.segurar(true); som.notas([523, 784]); avisar(...resta ? [`${todas.map(l => l.comida.emoji).join('')} Pegou os 2 pedidos!`, 'Agora leve para os clientes'] : [`${pedido.comida.emoji} Pegou o pedido!`, 'Agora leve para o cliente']); setTimeout(novaEtapa, 1500, 'entregar'); return; }
     if (corrida) passear(-1);
@@ -232,11 +234,18 @@ async function jogar(id, cidade, app) {
         pedido.passeio = null;
         if (c.espera) {
           for (const p of c.quem) p.visible = false;
-          pedido.levando = true; som.notas([392, 330]); avisar(c.quem.length > 1 ? '🙋🙋 Os 2 entraram!' : `🙋 ${pedido.cliente} entrou!`, 'Agora leve até o destino', 1800); novaEtapa('entregar');
+          pedido.levando = true; conversa.embarcar(); som.notas([392, 330]); avisar(c.quem.length > 1 ? '🙋🙋 Os 2 entraram!' : `🙋 ${pedido.cliente} entrou!`, 'Agora leve até o destino', 1800); novaEtapa('entregar');
         }
       }
     }
     for (const f of fila) if (f.visible) f.userData.animar(relogio, c?.quem.includes(f) ? c.v : 0);
+  }
+
+  // A pé, o jogador não ouve o Passageiro: a conversa espera ele voltar ao volante
+  function conversar(dt) {
+    const texto = corrida && pedido.ativo && pedido.etapa === 'entregar' && !eu.pe ? conversa.passar(dt, eu, Math.hypot(pedido.lugar.x - eu.x, pedido.lugar.z - eu.z) < 120) : null;
+    $('fala').classList.toggle('ver', !!texto);
+    if (texto && $('dito').textContent !== texto) { $('quem').textContent = `🙋 ${pedido.cliente}:`; $('dito').textContent = texto; }
   }
 
   // ---- Celular ----
@@ -531,7 +540,7 @@ async function jogar(id, cidade, app) {
     dirigir(dt, relogio);
     for (const a of pessoas) caminhar(a, dt, relogio);
     filmar(dt); guiar(relogio); conferirMao(dt);
-    levarPassageiro(dt);
+    levarPassageiro(dt); conversar(dt);
     pousar();
     feixe.userData.animar(relogio);
     mundo.construir(eu, toque ? 5 : 4);

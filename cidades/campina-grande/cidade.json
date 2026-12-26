@@ -27,5 +27,18 @@
   ],
   "lanchonetes": ["Cuscuz da Borborema", "Tapioca do Açude", "Pamonha da Rainha", "Bolos da Vovó Zefinha", "Sabor da Serra", "Cantinho do Forró", "Sítio do Milho"],
   "falas": ["Oxente, que cheirinho bom!", "Eita, chegou quentinho!", "Valeu demais, visse?", "Vixe, que rapidez!", "Arretado! Muito obrigado!"],
-  "falasDePassageiro": ["Valeu demais, visse?", "Eita, já chegamos!", "Vixe, que rapidez!", "Oxente, que passeio bom!", "Arretado! Muito obrigado!"]
+  "falasDePassageiro": ["Valeu demais, visse?", "Eita, já chegamos!", "Vixe, que rapidez!", "Oxente, que passeio bom!", "Arretado! Muito obrigado!"],
+  "curiosidades": [
+    { "texto": "Este museu parece três pandeiros! Quem desenhou foi Oscar Niemeyer, o mesmo arquiteto de Brasília.", "fonte": "https://jornaldaparaiba.com.br/politica/uepb-ganhara-obra-de-niemeyer-o-museu-dos-tres-pandeiros", "em": [-7.22413, -35.87888] },
+    { "texto": "Um indígena, uma catadora de algodão e um tropeiro: as três estátuas lembram o começo da cidade.", "fonte": "https://jornaldaparaiba.com.br/cultura/autor-monumento-aos-pioneiros-da-borborema-morre-aos-94-anos", "em": [-7.2251, -35.87739] },
+    { "texto": "Olha as estátuas de Luiz Gonzaga e Jackson do Pandeiro! Eles são dois grandes músicos do Nordeste.", "fonte": "https://jornaldaparaiba.com.br/qualaboa/pontos-turisticos-campina-grande", "em": [-7.2244, -35.8801] },
+    { "texto": "Aqui é o Parque do Povo, a casa do Maior São João do Mundo. A festa começou em 1983, numa palhoça.", "fonte": "https://auniao.pb.gov.br/noticias/caderno_paraiba/maior-do-mundo-desde-o-1o-dia", "em": [-7.22406, -35.88738] },
+    { "texto": "Repare no teatro: o prédio lembra um apito! Ele foi inaugurado em 1963.", "fonte": "https://jornaldaparaiba.com.br/guia-qualaboa/teatro-municipal-severino-cabral-o-sopro-da-cultura-na-regiao-da-borborema", "em": [-7.22108, -35.88793] },
+    { "texto": "O Açude Velho foi feito para guardar água para os tempos de seca. Hoje é o cartão-postal da cidade.", "fonte": "https://jornaldaparaiba.com.br/cotidiano/vidaurbana/crise-hidrica-e-desafio-historico-para-campina-grande" },
+    { "texto": "O trem chegou a Campina Grande em 1907. Com ele, vinha muito algodão para vender aqui.", "fonte": "https://jornaldaparaiba.com.br/cotidiano/vlt-de-campina-grande-como-o-trem-marcou-a-historia-da-cidade-e-o-que-preve-o-novo-projeto" },
+    { "texto": "Campina Grande nasceu como pouso de tropeiros. Pouso é um lugar para parar e descansar na viagem.", "fonte": "https://auniao.pb.gov.br/noticias/caderno_paraiba/cidade-reina-em-tradicao-e-inovacao" },
+    { "texto": "Jackson do Pandeiro, o Rei do Ritmo, morou aqui até os 27 anos. Ele já foi entregador de pão!", "fonte": "https://jornaldaparaiba.com.br/cultura/campina-grande-rainha-da-borborema-rei-ritmo" },
+    { "texto": "O apelido da cidade é Rainha da Borborema. Há muito tempo, ela se chamava Vila Nova da Rainha.", "fonte": "https://auniao.pb.gov.br/noticias/caderno_paraiba/cidade-reina-em-tradicao-e-inovacao" },
+    { "texto": "Muitos prédios do Centro são dos anos 1930 e 1940. O estilo deles se chama art déco.", "fonte": "https://auniao.pb.gov.br/noticias/caderno_paraiba/cidade-reina-em-tradicao-e-inovacao" }
+  ]
 }

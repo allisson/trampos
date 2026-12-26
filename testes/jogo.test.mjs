@@ -4,14 +4,15 @@ import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, ru
 import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, parouPerto } from '../src/pessoa.js';
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
+import { PERTO, criarConversa, tempoDeLer } from '../src/curiosidades.js';
 import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntrega } from '../src/ofertas.js';
 import { CORES, comprar, gorjeta, lerProgresso, pagamento, progressoInicial, velocidadeMaxima } from '../src/ganhos.js';
 import { VEICULOS, ajeitar, batida, cabe, raspar } from '../src/veiculos.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { utm, telhadoDe, chaoDe, acharConstrucoes } from '../ferramentas/cbers.mjs';
-import { casca, tubo, contorno } from '../src/formas.js';
+import { FORMAS, casca, tubo, contorno } from '../src/formas.js';
 import { abrir, especieDe, faixa, fileira } from '../ferramentas/plantas-e-muros.mjs';
-import { Terreno, canteiros, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, TELHADOS, SOLIDO, RUA, AGUA, PATIO } from '../src/terreno.js';
+import { Terreno, canteiros, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, TELHADOS, SOLIDO, RUA, AGUA, PATIO, semMarco } from '../src/terreno.js';
 
 const rua = (p, extra) => ({ c: 'residential', l: 7, m: 0, p, ...extra });
 
@@ -412,4 +413,40 @@ test('Garagem: sem dinheiro nada muda, velocidade não cobra duas vezes, e cada 
   assert.equal(velocidadeMaxima('moto', p.veiculos.moto), 18);
   assert.equal(velocidadeMaxima('carro', p.veiculos.carro), 17);
   for (const cor of Object.keys(CORES)) assert.equal(lerProgresso(JSON.stringify({ ...p, veiculos: { ...p.veiculos, carro: { ...antes.veiculos.carro, cor } } })).veiculos.carro.cor, cor);
+});
+
+test('o passageiro conta uma curiosidade por vez, sem repetir na corrida e com tempo de ler', () => {
+  const museu = { texto: 'olha o museu', x: 500, z: 0 }, soltas = ['a cidade é alta', 'o trem chegou', 'aqui tem forró'].map(texto => ({ texto })), c = criarConversa([museu, ...soltas]);
+  const longe = { x: 0, z: 0 }, perto = { x: 500 - PERTO + 5, z: 0 };
+  const viagem = (s, eu, chegando) => { const falas = []; for (let t = 0; t < s; t += 0.1) { const f = c.passar(0.1, eu, chegando); if (f !== falas.at(-1)?.f) falas.push({ f, s: 0 }); falas.at(-1).s += 0.1; } return falas.filter(x => x.f); };
+  c.embarcar();
+  const primeira = viagem(200, longe);
+  assert.deepEqual(primeira.map(x => x.f), soltas.map(q => q.texto), 'todas uma vez, menos a do lugar que não passou');
+  for (const { f, s } of primeira) assert.ok(Math.abs(s - tempoDeLer(f)) < 0.3 && s >= 3);
+  assert.deepEqual(viagem(30, perto).map(x => x.f), [museu.texto]);
+  assert.deepEqual(viagem(60, perto), [], 'não repete na mesma corrida');
+  c.embarcar();
+  assert.deepEqual(viagem(5, perto, true).map(x => x.f), [museu.texto], 'o lugar vale mesmo chegando, e logo');
+  c.calar();
+  assert.equal(c.passar(0.1, longe), null, 'ao chegar, o balão some');
+  assert.deepEqual(viagem(60, longe, true), [], 'perto do destino não começa outro assunto');
+  c.embarcar();
+  assert.equal(viagem(12, longe)[0].f, soltas[0].texto);
+  c.embarcar();
+  assert.equal(viagem(12, longe)[0].f, soltas[1].texto, 'a corrida seguinte começa por outra');
+});
+
+test('o bloco de um marco fica sempre do lado certo, em qualquer sentido dos pontos', () => {
+  const base = [[0, 0, 0], [2, 0, 0], [2, 0, 3], [0, 0, 3]], sobe = a => a.map(([x, , z]) => [x, 4, z]), volume = aneis => {
+    const p = FORMAS.bloco(aneis).attributes.position.array; let v = 0;
+    for (let i = 0; i < p.length; i += 9) v += (p[i] * (p[i + 4] * p[i + 8] - p[i + 5] * p[i + 7]) + p[i + 1] * (p[i + 5] * p[i + 6] - p[i + 3] * p[i + 8]) + p[i + 2] * (p[i + 3] * p[i + 7] - p[i + 4] * p[i + 6])) / 6;
+    return v;
+  };
+  const volta = [...base].reverse();
+  for (const b of [base, volta]) assert.ok(Math.abs(volume([b, sobe(b)]) - 24) < 1e-4);
+});
+
+test('o marco toma o lugar da casa que contém o ponto dele, e só dela', () => {
+  const casa = x => ({ p: [x, 0, x + 4, 0, x + 4, 4, x, 4] }), casas = [casa(0), casa(10)];
+  assert.deepEqual(semMarco(casas, [{ substitui: [123, [12, 2]] }, {}], p => p), [casas[0]]);
 });

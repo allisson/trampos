@@ -167,6 +167,9 @@ export function casasDoMapa(mapa, terreno) {
   });
 }
 
+// Construção sem id não tem como entrar em `substitui` pelo número: o marco aponta um lugar [lat, lon] dentro dela.
+export const semMarco = (casas, marcos, projetar) => casas.filter(c => !marcos.some(m => m.substitui?.some(s => Array.isArray(s) && dentro(c.p, ...projetar(s)))));
+
 function vago(terreno, canto, s, frente, fundo) {
   const na = Math.ceil(frente / 0.4), nd = Math.ceil(fundo / 0.4); // passo menor que a célula, incluindo as bordas
   for (let i = 0; i <= na; i++) for (let j = 0; j <= nd; j++) if (terreno.em(...canto(s + frente * i / na, fundo * j / nd))) return false;

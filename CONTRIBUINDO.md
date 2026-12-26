@@ -17,6 +17,22 @@ Uma cidade são três arquivos JSON em `cidades/<id>/`. Nenhum código. O `<id>`
 4. Acrescente o `<id>` em `cidades/indice.json`.
 5. Rode `npm test` e depois `npm start` para jogar.
 
+## Curiosidades
+
+O passageiro conta curiosidades da cidade durante a corrida. Escreva pelo menos 3 em `cidade.json`:
+
+```json
+"curiosidades": [
+  { "texto": "O apelido da cidade é Rainha da Borborema.", "fonte": "https://…" },
+  { "texto": "Este museu parece três pandeiros!", "fonte": "https://…", "em": [-7.22413, -35.87888] }
+]
+```
+
+- `texto`: de 20 a 100 letras, com frases curtas e palavras que uma criança de 6 anos entende.
+- `fonte`: página `https` que diz exatamente aquilo. Leia a página: resumo de busca ou de inteligência artificial não vale como fonte. Se duas fontes discordam de uma data, deixe a data de fora.
+- `em` (opcional): latitude e longitude do lugar. O texto aparece quando o carro passa a menos de 90 metros, então pode dizer "este museu". Precisa haver rua perto.
+- Quem envia e quem revisa conferem cada fonte.
+
 ## Marcos
 
 ```json
@@ -34,8 +50,13 @@ Uma cidade são três arquivos JSON em `cidades/<id>/`. Nenhum código. O `<id>`
 
 - Medidas em metros. `pos` é o centro da peça: x para o lado, y para cima, z para a frente. `giro` em graus.
 - `tam` por forma: `caixa` [largura, altura, fundo] · `cilindro` [raio do topo, raio da base, altura] · `cone` [raio, altura] · `esfera` [raio x, raio y, raio z] · `anel` [raio, espessura].
+- `bloco`: sólido de faces retas. `tam` é uma lista de contornos com o mesmo número de pontos, `[[[x, y, z], …], [[x, y, z], …]]`, ligados na ordem. Serve para telhado inclinado, parede torta e rampa.
+- `tubo`: corpo liso, para estátua, braço e corrimão. `tam` é uma lista de pontos `[x, y, z, raio]`, ou `[x, y, z, raio, raio2]` para uma seção oval.
+- `brilho` (opcional na peça): `[aspereza, metal]`, de 0 a 1. Vidro espelhado é perto de `[0.06, 0.95]`; bronze, `[0.42, 0.55]`.
+- `textos` (opcional): `texto`, `tam` [largura, altura], `pos`, `cor` e `giro`, em graus.
 - `solido`: raio em metros em que o veículo não entra.
-- `substitui`: ids de prédios de `mapa.json` que o marco substitui.
+- `substitui`: ids de prédios de `mapa.json` que o marco substitui. Casa não tem id: use um ponto `[latitude, longitude]` de dentro dela.
+- Desenhe a partir de fotos de vários lados e da planta no OpenStreetMap, e compare o resultado lado a lado com a foto. Diga no pull request quais fotos usou.
 
 ## O que não entra
 

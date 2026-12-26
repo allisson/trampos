@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { criarTexturas, texturaAberturas, texturaMarcas, texturaPlacas, texturaPlantas, texturaTexto } from './texturas.js';
 import { peca, barra, juntar, pintar, tubo } from './formas.js';
+import { malha as malhaDe } from './personagens.js';
 import { sortearEstilo, planejarAndar } from './fachadas.js';
 import { deCarro, pistas } from './rotas.js';
 import { sorteio } from './entrega.js';
@@ -208,15 +209,12 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   for (const [k, m] of muretas.partes) { const o = new T.Mesh(m.geometria(), mats[k]); o.castShadow = o.receiveShadow = true; cena.add(o); }
 
   // ---- Marcos feitos à mão ----
-  const matMarco = new T.MeshLambertMaterial({ vertexColors: true });
   const lugares = marcos.map(m => {
     const [x, z] = projetar(m.em), g = new T.Group();
-    const o = new T.Mesh(juntar(m.pecas.map(p => peca(p.forma, p.tam, p.pos, p.cor, p.giro))), matMarco);
-    o.castShadow = o.receiveShadow = true;
-    g.add(o);
+    g.add(malhaDe(m.pecas.map(p => peca(p.forma, p.tam, p.pos, p.brilho ? [p.cor, ...p.brilho] : p.cor, p.giro))));
     for (const t of m.textos ?? []) {
       const l = new T.Mesh(new T.PlaneGeometry(...t.tam), new T.MeshLambertMaterial({ map: texturaTexto(t.texto, 1024, Math.round(1024 * t.tam[1] / t.tam[0]), t.cor), transparent: true, side: T.DoubleSide }));
-      l.position.set(...t.pos); g.add(l);
+      l.position.set(...t.pos); l.rotation.set(...(t.giro ?? [0, 0, 0]).map(T.MathUtils.degToRad)); g.add(l);
     }
     g.position.set(x, 0, z); g.rotation.y = T.MathUtils.degToRad(m.giro ?? 0);
     cena.add(g);
