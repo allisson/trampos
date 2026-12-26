@@ -78,7 +78,8 @@ const centroDe = p => [0, 1].map(k => { let s = 0; for (let i = k; i < p.length;
 
 // A foto já no lugar do mapa: `ver(x, z)` dá [cinza, azul, verde, vermelho, infravermelho], sem a névoa.
 // Ela chega dezenas de metros fora: o lugar certo é o que põe mais vermelho nas casas e menos nas ruas.
-async function fotografar(id, raio, centro, coordenada, mapa) {
+// `encaixe` é esse lugar já conferido: sem ele, um prédio novo no mapa move a foto 1 m e muda os achados que uma pessoa olhou.
+async function fotografar(id, raio, centro, coordenada, mapa, encaixe) {
   const { zona, bandas } = await faixas(id, raio, centro), o = utm(...coordenada(0, 0), zona);
   const [ex, ez] = [[1000, 0], [0, 1000]].map(q => utm(...coordenada(...q), zona).map((v, i) => (v - o[i]) / 1000));
   const nevoa = bandas.map(b => Float64Array.from(b.v).sort()[Math.floor(b.v.length * 0.001)]);
@@ -86,12 +87,14 @@ async function fotografar(id, raio, centro, coordenada, mapa) {
     const b = bandas[k], c = (o[0] + ex[0] * x + ez[0] * z - b.leste) / b.passo - 0.5, l = (b.norte - o[1] - ex[1] * x - ez[1] * z) / b.passo - 0.5, i = Math.floor(c), j = Math.floor(l), u = c - i, w = l - j, q = j * b.larg + i;
     return Math.max(1, (b.v[q] * (1 - u) + b.v[q + 1] * u) * (1 - w) + (b.v[q + b.larg] * (1 - u) + b.v[q + b.larg + 1] * u) * w - nevoa[k]);
   };
+  const ver = ([dx, dz]) => ({ desvio: [dx, dz], ver: (x, z) => [0, 1, 2, 3, 4].map(k => banda(k, x + dx, z + dz)) });
+  if (encaixe) return ver(encaixe);
   const casas = [...mapa.predios, ...mapa.casas ?? []].filter((_, i) => i % 3 === 0).map(c => centroDe(c.p)), ruas = mapa.ruas.filter(r => r.l >= 7).flatMap(r => meios(r.p));
   const vermelho = (l, dx, dz) => l.reduce((s, [x, z]) => s + banda(3, x + dx, z + dz) / banda(1, x + dx, z + dz), 0) / l.length;
   let melhor = { s: -Infinity, x: 0, z: 0 };
   for (const [r, passo] of [[60, 5], [5, 1]]) { const { x: x0, z: z0 } = melhor; for (let x = x0 - r; x <= x0 + r; x += passo) for (let z = z0 - r; z <= z0 + r; z += passo) { const s = vermelho(casas, x, z) - vermelho(ruas, x, z); if (s > melhor.s) melhor = { s, x, z }; } }
   if (!(melhor.s > 0.05) || Math.max(Math.abs(melhor.x), Math.abs(melhor.z)) > 60) throw new Error('foto do CBERS: não deu para encaixar a foto no mapa');
-  return { desvio: [melhor.x, melhor.z], ver: (x, z) => [0, 1, 2, 3, 4].map(k => banda(k, x + melhor.x, z + melhor.z)) };
+  return ver([melhor.x, melhor.z]);
 }
 
 const verdura = v => (v[4] - v[3]) / (v[4] + v[3]), rubor = v => v[3] / v[1];
@@ -182,8 +185,8 @@ export function acharConstrucoes(ver, terreno, raio) {
 
 // O que a foto conta de cada prédio, de cada casa e de cada quadrado de `lado` metros de chão aberto, e as construções que só ela mostra.
 // `erros` são lugares, em metros, onde uma pessoa olhou o achado na foto e viu que não é construção.
-export async function olhar(id, mapa, raio, centro, coordenada, lado, erros = []) {
-  const { ver, desvio } = await fotografar(id, raio, centro, coordenada, mapa), terreno = criarTerreno(mapa, raio);
+export async function olhar(id, mapa, raio, centro, coordenada, lado, erros = [], encaixe) {
+  const { ver, desvio } = await fotografar(id, raio, centro, coordenada, mapa, encaixe), terreno = criarTerreno(mapa, raio);
   if (mapa.casas) casasDoMapa(mapa, terreno);
   const telhado = ({ p }) => {
     const [xs, zs] = [0, 1].map(k => p.filter((_, i) => i % 2 === k)), l = [];
