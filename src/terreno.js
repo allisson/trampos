@@ -66,7 +66,7 @@ export function criarTerreno(mapa, raio) {
   t.verde = mapa.foto?.verde;
   for (const p of mapa.patios ?? []) if (p.t === 'vagas') t.poligono(p.p, PATIO);
   for (const v of mapa.verde) t.poligono(v.p, VERDE);
-  for (const a of [...mapa.agua, ...mapa.canais ?? []]) t.poligono(a, AGUA);
+  for (const a of [...mapa.agua, ...mapa.canais ?? [], ...mapa.mar ?? []]) t.poligono(a, AGUA);
   for (const r of mapa.ruas) {
     if (deCarro(r) && !r.e) t.linha(r.p, r.l / 2 + PASSEIO, CALCADA);
     t.linha(r.p, r.l / 2, RUA);

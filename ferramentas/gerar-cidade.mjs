@@ -14,14 +14,15 @@ if (!/^[a-z0-9-]+$/.test(id ?? '')) {
 const pasta = new URL(`../cidades/${id}/`, import.meta.url);
 const { centro: [LAT, LON], raio: R, construcoes, cobertura: solo, foto, fotoEncaixe, fotoErros = [] } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
 const M_LAT = 110574, M_LON = 111320 * Math.cos(LAT * Math.PI / 180);
+const LONGE = R + 1400; // o mar e a praia seguem além da borda, até onde o jogo desenha o chão
 const arred = v => Math.round(v * 10) / 10;
 const metros = g => [(g.lon - LON) * M_LON, -(g.lat - LAT) * M_LAT];
 
 async function baixar() {
   const a = R / M_LAT, b = R / M_LON;
-  const caixa = `(${LAT - a},${LON - b},${LAT + a},${LON + b})`;
+  const em = k => `(${LAT - a * k},${LON - b * k},${LAT + a * k},${LON + b * k})`, caixa = em(1);
   const chaves = ['highway', 'building', 'natural', 'leisure', 'landuse', 'amenity', 'shop', 'waterway', 'barrier'];
-  const consulta = `[out:json][timeout:60];(${chaves.map(k => `nwr[${k}]${caixa};`).join('')}relation[type=restriction]${caixa};);out geom;`;
+  const consulta = `[out:json][timeout:60];(${chaves.map(k => `nwr[${k}]${caixa};`).join('')}relation[type=restriction]${caixa};way[natural=coastline]${em(LONGE / R)};);out geom;`;
   const servidores = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
   for (let i = 0; i < 6; i++) {
     try {
@@ -50,7 +51,7 @@ const dentro = ([x, z]) => Math.abs(x) <= R && Math.abs(z) <= R;
 const plano = pts => pts.flatMap(p => p.map(arred));
 
 // Corta um segmento no quadrado da cidade (Liang–Barsky).
-function cortar([x0, z0], [x1, z1]) {
+function cortar([x0, z0], [x1, z1], R) {
   let a = 0, b = 1;
   const dx = x1 - x0, dz = z1 - z0;
   for (const [p, q] of [[-dx, x0 + R], [dx, R - x0], [-dz, z0 + R], [dz, R - z0]]) {
@@ -59,20 +60,20 @@ function cortar([x0, z0], [x1, z1]) {
   }
   return a < b ? [[x0 + dx * a, z0 + dz * a], [x0 + dx * b, z0 + dz * b]] : null;
 }
-function cortarLinha(pts) {
+function cortarLinha(pts, lado = R) {
   const partes = [];
   let atual = null;
   for (let i = 1; i < pts.length; i++) {
-    const s = cortar(pts[i - 1], pts[i]);
+    const s = cortar(pts[i - 1], pts[i], lado);
     if (!s) { atual = null; continue; }
     if (!atual) partes.push(atual = [s[0]]);
     atual.push(s[1]);
-    if (!dentro(pts[i])) atual = null;
+    if (Math.max(...pts[i].map(Math.abs)) > lado) atual = null;
   }
   return partes;
 }
 // Corta um polígono no quadrado da cidade (Sutherland–Hodgman).
-function cortarPoligono(pts) {
+function cortarPoligono(pts, R) {
   for (const [eixo, sinal] of [[0, 1], [0, -1], [1, 1], [1, -1]]) {
     const ok = p => p[eixo] * sinal <= R, saida = [];
     pts.forEach((p, i) => {
@@ -86,6 +87,30 @@ function cortarPoligono(pts) {
     pts = saida;
   }
   return pts;
+}
+
+// O mar, a partir da linha da costa: no OpenStreetMap ela corre com a água à direita. Junta os trechos, corta no quadrado e fecha pela beira dele.
+// shortcut: ignora ilha e trecho que não chega à beira; tratar quando uma cidade precisar.
+function marDe(trechos, L) {
+  const linhas = [], igual = (a, b) => a[0] === b[0] && a[1] === b[1];
+  for (let l of trechos) {
+    for (let i; (i = linhas.findIndex(o => igual(o[0], l.at(-1)) || igual(o.at(-1), l[0]))) >= 0;) { const [o] = linhas.splice(i, 1); l = igual(o[0], l.at(-1)) ? [...l, ...o.slice(1)] : [...o, ...l.slice(1)]; }
+    linhas.push(l);
+  }
+  // Posição na beira do quadrado, no sentido horário a partir do canto noroeste
+  const volta = ([x, z]) => Math.abs(z + L) < 0.01 ? x + L : Math.abs(x - L) < 0.01 ? 3 * L + z : Math.abs(z - L) < 0.01 ? 5 * L - x : Math.abs(x + L) < 0.01 ? 7 * L - z : NaN;
+  const quinas = [[L, -L], [L, L], [-L, L], [-L, -L]], sobra = linhas.flatMap(l => cortarLinha(l, L)).filter(l => { const ok = !Number.isNaN(volta(l[0]) + volta(l.at(-1))); if (!ok) console.error('trecho da costa ignorado: não chega à beira'); return ok; }), mares = [];
+  while (sobra.length) {
+    const mar = sobra.pop(), inicio = mar[0];
+    for (;;) {
+      const s = volta(mar.at(-1)), falta = p => (volta(p) - s + 8 * L) % (8 * L), prox = [inicio, ...sobra.map(l => l[0])].reduce((a, b) => falta(b) < falta(a) ? b : a);
+      mar.push(...quinas.map((q, i) => [q, (2 * L * (i + 1) - s + 8 * L) % (8 * L)]).filter(q => q[1] < falta(prox)).sort((a, b) => a[1] - b[1]).map(q => q[0]));
+      if (prox === inicio) break;
+      mar.push(...sobra.splice(sobra.findIndex(l => l[0] === prox), 1)[0]);
+    }
+    mares.push(plano(mar));
+  }
+  return mares;
 }
 
 // Contornos externos em metros. shortcut: ignora furos (ilhas, pátios), tratar quando uma cidade precisar.
@@ -139,7 +164,7 @@ function proibir(e, t) {
   if (pontos.every(Boolean)) mapa.proibidas.push({ so: t.restriction.startsWith('only') ? 1 : undefined, p: plano(pontos.map(metros)) });
 }
 
-const MURO = { wall: 'muro', fence: 'grade' }, muros = [], portoes = [], fileiras = [];
+const MURO = { wall: 'muro', fence: 'grade' }, costa = [], muros = [], portoes = [], fileiras = [];
 for (const e of elementos.values()) {
   const t = e.tags ?? {};
   if (e.type === 'node') {
@@ -153,6 +178,7 @@ for (const e of elementos.values()) {
     else if (COMIDA.has(t.amenity) || t.shop === 'bakery') mapa.comidas.push(...plano([p]));
     continue;
   }
+  if (t.natural === 'coastline' && e.type === 'way') costa.push(e.geometry.map(metros)); // o mesmo contorno pode ser também muro ou praia
   if (t.type === 'restriction') { proibir(e, t); continue; }
   if (MURO[t.barrier] && e.type === 'way') muros.push({ t: MURO[t.barrier], h: numero(t.height) || undefined, v: e.geometry.map(metros) }); // o mesmo contorno pode ser também escola ou parque
   if (['canal', 'drain'].includes(t.waterway) && e.type === 'way' && !t.tunnel && t.covered !== 'yes') { for (const l of cortarLinha(e.geometry.map(metros))) mapa.canais.push(plano(faixa(l, numero(t.width) || 3))); continue; }
@@ -169,26 +195,27 @@ for (const e of elementos.values()) {
     continue;
   }
   const verde = [t.leisure, t.landuse, t.natural].find(v => VERDE.has(v));
-  const agua = t.natural === 'water' || t.landuse === 'reservoir' || t.waterway === 'riverbank';
+  const praia = t.natural === 'beach' || t.natural === 'sand', agua = t.natural === 'water' || t.landuse === 'reservoir' || t.waterway === 'riverbank';
   const comida = COMIDA.has(t.amenity) || t.shop === 'bakery';
   const patio = ['multi-storey', 'underground', 'street_side', 'lane'].includes(t.parking) ? undefined : [t.amenity, t.landuse, t.leisure, t.tourism].map(v => PATIO_DE[v]).find(Boolean);
-  if (!t.building && !verde && !agua && !comida && !patio && t.leisure !== 'pitch') continue;
+  if (!t.building && !verde && !praia && !agua && !comida && !patio && t.leisure !== 'pitch') continue;
   for (const anel of contornos(e)) {
     const meio = [0, 1].map(k => anel.reduce((s, p) => s + p[k], 0) / anel.length);
     if (comida && dentro(meio)) mapa.comidas.push(...plano([meio]));
     if (t.building && t.building !== 'no') {
-      const p = plano(cortarPoligono(anel));
+      const p = plano(cortarPoligono(anel, R));
       if (p.length < 6) continue;
       mapa.predios.push({ id: e.id, t: t.building, p,
         h: numero(t.height) || numero(t['building:levels']) * 3.1 || undefined, b: numero(t.min_height) || undefined, cor: cor(t['building:colour']), topo: cor(t['roof:colour']) ?? COBERTURA[t['roof:material']] });
-    } else if (agua || verde || patio || t.leisure === 'pitch') {
-      const p = plano(cortarPoligono(anel));
+    } else if (agua || verde || praia || patio || t.leisure === 'pitch') {
+      const p = plano(cortarPoligono(anel, praia ? LONGE : R));
       if (p.length < 6) continue;
-      if (agua) mapa.agua.push(p); else if (patio) mapa.patios.push({ t: patio, p }); else mapa.verde.push({ t: verde ? 'grama' : 'quadra', p });
+      if (agua) mapa.agua.push(p); else if (patio) mapa.patios.push({ t: patio, p }); else mapa.verde.push({ t: praia || t.surface === 'sand' || t.sport === 'beachvolleyball' ? 'areia' : verde ? 'grama' : 'quadra', p });
     }
   }
 }
 
+if (costa.length) mapa.mar = marDe(costa, LONGE);
 for (const { t, h, v } of muros) for (const linha of cortarLinha(v)) for (const p of abrir(linha, portoes, mapa.ruas)) mapa.muros.push({ t, h, p: plano(p) });
 // Fileira desenhada como linha: só onde ninguém marcou as árvores uma a uma
 const soltas = mapa.arvores.flatMap((x, i) => i % 2 ? [] : [[x, mapa.arvores[i + 1]]]);
@@ -216,4 +243,4 @@ if (foto) {
 const listas = Object.entries(mapa).map(([k, v]) => `${JSON.stringify(k)}:${Array.isArray(v) && typeof v[0] === 'object'
   ? `[\n${v.map(i => JSON.stringify(i)).join(',\n')}\n]` : JSON.stringify(v)}`);
 await writeFile(new URL('mapa.json', pasta), `{${listas.join(',\n')}}\n`);
-console.log(`${id}: ${mapa.ruas.length} vias, ${mapa.predios.length} prédios, ${mapa.casas?.length ?? 0} casas, ${mapa.arvores.length / 2} árvores (${[...mapa.especies].filter(e => e !== '0').length} com espécie), ${mapa.muros.length} muros e grades, ${mapa.faixas.length / 2} faixas de pedestre, ${mapa.comidas.length / 2} lugares de comida, ${mapa.agua.length} águas, ${mapa.canais.length} canais, ${mapa.sinais.length} sinais, ${mapa.proibidas.length} conversões proibidas, ${mapa.onibus.length / 2} pontos de ônibus, ${mapa.patios.length} pátios, ${mapa.predios.filter(p => p.cor).length} prédios com cor`);
+console.log(`${id}: ${mapa.ruas.length} vias, ${mapa.predios.length} prédios, ${mapa.casas?.length ?? 0} casas, ${mapa.arvores.length / 2} árvores (${[...mapa.especies].filter(e => e !== '0').length} com espécie), ${mapa.muros.length} muros e grades, ${mapa.faixas.length / 2} faixas de pedestre, ${mapa.comidas.length / 2} lugares de comida, ${mapa.agua.length} águas, ${mapa.mar ? 'mar, ' : ''}${mapa.verde.filter(v => v.t === 'areia').length} praias, ${mapa.canais.length} canais, ${mapa.sinais.length} sinais, ${mapa.proibidas.length} conversões proibidas, ${mapa.onibus.length / 2} pontos de ônibus, ${mapa.patios.length} pátios, ${mapa.predios.filter(p => p.cor).length} prédios com cor`);

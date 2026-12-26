@@ -1,0 +1,91 @@
+{
+  "nome": "João Pessoa",
+  "uf": "PB",
+  "raio": 1500,
+  "construcoes": "overture",
+  "cobertura": "worldcover",
+  "lugar": "Orla de Tambaú e Cabo Branco",
+  "centro": [
+    -7.118,
+    -34.8265
+  ],
+  "inicio": [-7.1207, -34.8239],
+  "comidas": [
+    {
+      "nome": "Tapioca de queijo",
+      "emoji": "🧀"
+    },
+    {
+      "nome": "Peixe frito com pirão",
+      "emoji": "🐟"
+    },
+    {
+      "nome": "Caldinho de feijão",
+      "emoji": "🍲"
+    },
+    {
+      "nome": "Cocada cremosa",
+      "emoji": "🥥"
+    },
+    {
+      "nome": "Salada de frutas",
+      "emoji": "🍍"
+    },
+    {
+      "nome": "Picolé de mangaba",
+      "emoji": "🍡"
+    }
+  ],
+  "lanchonetes": [
+    "Tapioca da Maré",
+    "Peixada do Jangadeiro",
+    "Cocada da Praia",
+    "Caldinho da Onda",
+    "Picolé do Sol",
+    "Cantinho do Coqueiro"
+  ],
+  "falas": [
+    "Oxente, que cheirinho bom!",
+    "Eita, chegou quentinho!",
+    "Valeu demais, visse?",
+    "Vixe, que rapidez!",
+    "Arretado! Muito obrigado!"
+  ],
+  "falasDePassageiro": [
+    "Valeu demais, visse?",
+    "Eita, já chegamos!",
+    "Vixe, que rapidez!",
+    "Oxente, que passeio bom!",
+    "Arretado! Muito obrigado!"
+  ],
+  "curiosidades": [
+    {
+      "texto": "Que hotel redondo! O Hotel Tambaú abriu em 1971, bem na beira do mar.",
+      "fonte": "https://www.melhoresdestinos.com.br/ocean-palace-assume-hotel-tambau.html",
+      "em": [
+        -7.1117,
+        -34.8232
+      ]
+    },
+    {
+      "texto": "O Busto de Tamandaré fica entre duas praias: Tambaú de um lado e Cabo Branco do outro.",
+      "fonte": "https://jornaldaparaiba.com.br/cotidiano/letreiro-eu-amo-jampa-e-retirado-busto-de-tamandare-para-revitalizacao",
+      "em": [
+        -7.11924,
+        -34.82359
+      ]
+    },
+    {
+      "texto": "Perto da praia os prédios são baixinhos. Uma lei diz até que altura eles podem chegar.",
+      "fonte": "https://auniao.pb.gov.br/noticias/caderno_paraiba/preservacao-supera-especulacao"
+    },
+    {
+      "texto": "O primeiro nome de João Pessoa era bem comprido: Cidade Real de Nossa Senhora das Neves.",
+      "fonte": "https://jornaldaparaiba.com.br/cotidiano/a-joao-pessoa-que-as-ruas-contam-o-rio-sanhaua"
+    },
+    {
+      "texto": "Aqui perto fica a Ponta do Seixas, o lugar do continente mais a leste. O sol chega lá bem cedinho!",
+      "fonte": "https://www.correiobraziliense.com.br/cbradar/onde-o-sol-nasce-primeiro-nas-americas-e-a-3a-capital-mais-antiga-do-brasil-e-uma-das-mais-verdes-do-mundo/"
+    }
+  ]
+}

@@ -12,7 +12,7 @@ Trampos é um jogo 3D de navegador em que um adulto trabalha com o próprio veí
 - **Aparelhos:** computador, tablet e celular, com teclado ou toque.
 - **Preço:** gratuito. Sem anúncio, cadastro, chat ou coleta de dados.
 - **Endereço previsto:** `trampos.allisson.dev`.
-- **Primeira cidade:** Campina Grande (PB), num quadrado de 3 km com o Açude Velho e o Centro. As outras chegam por pull request.
+- **Primeira cidade:** Campina Grande (PB), num quadrado de 3 km com o Açude Velho e o Centro. A segunda é João Pessoa (PB), em dois mapas: o Centro e a Orla. As outras chegam por pull request.
 
 ### Princípios
 
@@ -243,6 +243,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Parte | Situação |
 |---|---|
 | Campina Grande, 3 km, com sete marcos | pronta |
+| João Pessoa, Centro e Orla, 3 km cada | mapas, textos, mar e praia prontos; faltam os marcos e a revisão dos textos |
 | Três câmeras | prontas |
 | Mão das ruas | pronta, falta alguém da cidade conferir os sentidos |
 | Semáforos, movimento por rua e mapa mais fiel | pronto, falta conferir com alguém da cidade; fotos de rua na sessão M3 |

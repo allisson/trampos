@@ -6,7 +6,7 @@ import { malha as malhaDe } from './personagens.js';
 import { sortearEstilo, planejarAndar } from './fachadas.js';
 import { deCarro, pistas } from './rotas.js';
 import { sorteio } from './entrega.js';
-import { PASSEIO, RUA, AGUA, SOLIDO, CALCADA, canteiros, criarVagas, TELHADOS, prediosDe } from './terreno.js';
+import { PASSEIO, RUA, AGUA, SOLIDO, CALCADA, canteiros, criarVagas, dentro, TELHADOS, prediosDe } from './terreno.js';
 
 const QUADRA = 200; // lado dos pedaços da cidade, montados quando a moto chega perto
 const MIUDO = 80; // lado dos pedaços de detalhe, que somem ao longe
@@ -147,8 +147,8 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   };
   const fixo = chaoNovo(), G = raio + 1400;
   fixo.camada(-60, 'piso', 9).quad([-G, -G], [G, -G], [G, G], [-G, G]);
-  const grama = fixo.camada(-55, 'grama', 7), quadraDeEsporte = fixo.camada(-54, 'tinta', 1, '#c98a52');
-  for (const v of mapa.verde) (v.t === 'quadra' ? quadraDeEsporte : grama).poligono(v.p);
+  const grama = fixo.camada(-55, 'grama', 7), quadraDeEsporte = fixo.camada(-54, 'tinta', 1, '#c98a52'), areia = fixo.camada(-54.5, 'tinta', 1, '#d9c08c');
+  for (const v of mapa.verde) ({ quadra: quadraDeEsporte, areia }[v.t] ?? grama).poligono(v.p);
   const patio = fixo.camada(-52, 'asfalto', 11), risco = fixo.camada(-51, 'tinta', 1, '#dcdad0'), noPatio = [];
   for (const { t, p } of mapa.patios ?? []) if (t === 'vagas') patio.poligono(p);
   for (const v of criarVagas(mapa, terreno)) {
@@ -158,6 +158,9 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   }
   const orla = fixo.camada(-53, 'calcada', 5, '#f1d9c4');
   for (const a of mapa.agua) orla.fita([...a, a[0], a[1]], 7);
+  // Beira do mar: areia molhada e, por cima da água, a espuma. O fecho do polígono, na borda do mundo, também leva, mas fica na névoa.
+  const molhada = fixo.camada(-52.5, 'tinta', 1, '#b39868'), espuma = fixo.camada(-49.5, 'tinta', 1, '#f4f7f4');
+  for (const a of mapa.mar ?? []) { molhada.fita(a, 6); espuma.fita(a, 0.9); }
   for (const _ of fixo.pousarEm(cena));
   const matMarcas = new T.MeshLambertMaterial({ map: texturaMarcas(), vertexColors: true, transparent: true, depthWrite: false });
   const calcar = function* ({ camada }, ruas) {
@@ -178,11 +181,11 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
   // ---- Água ----
   const reflexo = fotografarCeu(render);
   const tempo = { value: 0 };
-  const agua = new T.ShaderMaterial({
+  const aguaDe = (...fundo) => new T.ShaderMaterial({
     depthWrite: false,
-    uniforms: { tempo, sol: { value: SOL }, nevoa: { value: new T.Color(NEVOA) }, reflexo: { value: reflexo } },
+    uniforms: { tempo, fundo: { value: new T.Color(...fundo) }, sol: { value: SOL }, nevoa: { value: new T.Color(NEVOA) }, reflexo: { value: reflexo } },
     vertexShader: 'varying vec3 p; void main(){ vec4 w=modelMatrix*vec4(position,1.); p=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `varying vec3 p; uniform float tempo; uniform vec3 sol, nevoa; uniform samplerCube reflexo; ${RUIDO}
+    fragmentShader: `varying vec3 p; uniform float tempo; uniform vec3 sol, nevoa, fundo; uniform samplerCube reflexo; ${RUIDO}
       void main(){ vec3 d=p-cameraPosition; float L=length(d); d/=L; float f=1./(1.+L*.012);
         vec2 q=p.xz*.55; float e=.12;
         #define H(v) (ruido((v)+tempo*vec2(.35,.22))+.5*ruido((v)*2.3-tempo*vec2(.5,.3)))
@@ -191,20 +194,21 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
         float fr=.08+.92*pow(1.-max(dot(-d,n),0.),4.);
         // Olha um pouco acima do casario, que na água viraria manchas
         vec3 ceu=min(textureCube(reflexo,r+vec3(0.,.12,0.)).rgb,vec3(.8));
-        vec3 c=mix(vec3(.02,.16,.18)+.03*h,ceu,fr*.85);
+        vec3 c=mix(fundo+.03*h,ceu,fr*.85);
         c+=vec3(1.,.9,.7)*pow(max(dot(r,sol),0.),220.)*1.6;
         gl_FragColor=vec4(mix(c,nevoa,smoothstep(350.,1300.,L)),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
+  const agua = aguaDe(0.02, 0.16, 0.18), mar = aguaDe(0.03, 0.3, 0.3);
   const muretas = juntador();
-  for (const a of [...mapa.agua, ...mapa.canais ?? []]) {
+  for (const a of [...mapa.agua, ...mapa.canais ?? [], ...mapa.mar ?? []]) {
     const m = new Malha(), v = pares(a);
     for (const f of T.ShapeUtils.triangulateShape(v.map(q => new T.Vector2(...q)), [])) m.tri(f.map(i => [v[i][0], 0, v[i][1]]), CIMA, [[0, 0], [0, 0], [0, 0]], [BRANCO, BRANCO, BRANCO]);
-    const o = new T.Mesh(m.geometria(), agua);
+    const o = new T.Mesh(m.geometria(), mapa.mar?.includes(a) ? mar : agua);
     o.renderOrder = -50; cena.add(o);
-    mureta(muretas.parte, v, terreno);
+    if (!mapa.mar?.includes(a)) mureta(muretas.parte, v, terreno);
   }
   for (const [k, m] of muretas.partes) { const o = new T.Mesh(m.geometria(), mats[k]); o.castShadow = o.receiveShadow = true; cena.add(o); }
 
@@ -255,7 +259,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
     q.vagas.push(...vagas(q, malha, terreno, q.sorte()));
     q.longe = deLonge(q, matLonge, matRuaLonge); cena.add(q.longe);
   }
-  const plantas = { modelos: modelosDeArvore(sorte), folhas: FOLHAS(), agua: mapa.agua.flatMap(a => pares(a)) }, moveis = modelosDeMoveis();
+  const plantas = { modelos: modelosDeArvore(sorte), folhas: FOLHAS(), agua: [...mapa.agua, ...mapa.verde.filter(v => v.t === 'areia').map(v => v.p)].flatMap(a => pares(a)) }, moveis = modelosDeMoveis();
   function* montar(q) {
     const g = new T.Group(), s = q.sorte(), somem = [], { partes, parte } = juntador(), chao = chaoNovo(), telhados = [];
     yield* calcar(chao, q.ruas); yield;
@@ -300,7 +304,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
     }
     return true;
   }
-  horizonte(cena, raio, mats, sorte);
+  horizonte(cena, raio, mats, sorte, [...mapa.mar ?? [], ...mapa.verde.filter(v => v.t === 'areia').map(v => v.p)]);
   cena.add(criarCeu());
   return { lugares, ceu: new T.PMREMGenerator(render).fromCubemap(reflexo).texture, quadras, construir, animar: (t, eu) => {
     tempo.value = t; acender(t);
@@ -875,13 +879,14 @@ function mobiliar({ cena, mapa, moveis: { mat, matFio, modelos }, terreno, malha
 }
 
 // Prédios distantes fora da área jogável, para a cidade não acabar no vazio.
-function horizonte(cena, raio, mats, sorte) {
+function horizonte(cena, raio, mats, sorte, vazios) {
   const m = new Malha();
   const parte = () => m;
   for (let i = 0; i < 420; i++) {
     const a = sorte() * 6.283, d = 30 + sorte() ** 1.5 * 480, k = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
     const x = Math.cos(a) * (raio / k + d), z = Math.sin(a) * (raio / k + d), l = 5 + sorte() * 8, f = 5 + sorte() * 8, h = sorte() < 0.09 ? 30 + sorte() * 50 : 4 + sorte() * 7;
     const v = orientar([[x - l, z - f], [x + l, z - f], [x + l, z + f], [x - l, z + f]]), tom = PAREDES[Math.floor(sorte() * PAREDES.length)];
+    if (vazios.some(q => dentro(q, x, z))) continue; // nem no mar nem na praia
     v.forEach((p, j) => parede(parte, '', p, v[(j + 1) % 4], 0, h, 3.8, 3.1, tom));
     const c = rgb('#b9a99a'); m.quad(v.map(([X, Z]) => [X, h, Z]), CIMA, [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]], [c, c, c, c]);
   }
