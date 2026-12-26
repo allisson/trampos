@@ -257,7 +257,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Curiosidades | prontas, falta testar com criança |
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
-| Visual dos marcos | cinco aprovados; o Monumento aos 150 Anos espera aprovação, e falta refazer o letreiro |
+| Visual dos marcos | seis aprovados; falta refazer o letreiro, por falta de foto |
 | Ladeiras | a fazer: hoje a cidade é plana |
 | Publicação | a fazer |
 
