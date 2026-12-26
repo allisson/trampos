@@ -35,7 +35,7 @@ A ordem é a da tabela. As sessões V são de visual, as M, de mapa, e as J, do 
 | J3 | Escolha do trabalho e corridas de carro | J2 | ☑ |
 | M3 | Campina Grande pelas fotos de rua | M2 | ☐ |
 | 2 | Dinheiro e progresso salvo | J3 | ☑ |
-| 4 | Garagem | 2 | ☐ |
+| 4 | Garagem | 2 | ☑ |
 | 6 | Espaço para dois | 4 | ☐ |
 | 7 | Curiosidades da cidade | J3 | ☐ |
 | V3 | Visual: marcos de Campina Grande | V1 | ☐ |
@@ -226,13 +226,13 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 
 **Objetivo:** gastar o dinheiro. Spec 3.5.
 
-- [ ] Deixar a cor do veículo configurável.
-- [ ] Criar a tela com `<dialog>`: comprar velocidade e cor para o veículo em uso.
-- [ ] Pausar o jogo e o tempo da entrega enquanto ela está aberta.
-- [ ] Pôr a regra de compra em `src/ganhos.js`.
-- [ ] **Não oferecer ainda** o espaço (sessão 6), que não faria nada.
-- [ ] **Testes:** compra sem dinheiro é recusada sem alterar nada; compra repetida de velocidade não cobra de novo; o dinheiro nunca fica negativo.
-- [ ] **Pronto quando:** dá para juntar R$ 70, comprar a velocidade da moto, pintar, sair andando mais rápido e encontrar tudo igual depois de recarregar. Funciona só com teclado e só com toque.
+- [x] Deixar a cor do veículo configurável.
+- [x] Criar a tela com `<dialog>`: comprar velocidade e cor para o veículo em uso.
+- [x] Pausar o jogo e o tempo da entrega enquanto ela está aberta.
+- [x] Pôr a regra de compra em `src/ganhos.js`.
+- [x] **Não oferecer ainda** o espaço (sessão 6), que não faria nada.
+- [x] **Testes:** compra sem dinheiro é recusada sem alterar nada; compra repetida de velocidade não cobra de novo; o dinheiro nunca fica negativo.
+- [x] **Pronto quando:** dá para juntar R$ 70, comprar a velocidade da moto, pintar, sair andando mais rápido e encontrar tudo igual depois de recarregar. Funciona só com teclado e só com toque.
 
 ### Sessão 6: Espaço para dois
 
@@ -329,6 +329,7 @@ Ideias sem compromisso. Só entram numa sessão depois de conversadas.
 
 Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e o que a próxima precisa saber.
 
+- **Sessão 4, 2026-12-25:** pronta. Preços, cores e a regra `comprar` estão em `src/ganhos.js`; `modelo.pintar(cor)`, em `src/personagens.js`, troca só a lataria, e a faixa do capacete continua vermelha. Para a sessão 6: `PRECOS` ainda não tem `espaco`, e `comprar` já serve para ele; falta o item na tela, em `#garagem`. O `node --test` não acha o pacote `three`, então o que usa `src/personagens.js` só se confere no navegador. Testada no computador, só com teclado e com toque simulado, com dinheiro posto no progresso salvo. No A54, com toque: compra, pintura e recarga certas na moto e no carro, e uma corrida pagou R$ 19, com o carro posto perto do passageiro e do destino por código. Com a velocidade comprada, 60 quadros por segundo na câmera inclinada, 4 acima de 24 ms em 1.198 e pior de 33 ms. A entrega paga não foi feita no A54.
 - **Sessão 1, 2026-12-25:** protótipo copiado e funcionando. Além do plano, o glossário mudou: Trabalho é cada serviço feito, não o tipo, e entrou o termo Garagem. O placar salvo na chave antiga não migra. O nome `criarMotoca` e "motoca" em comentários ficaram de propósito: a sessão V1 troca quando reescrever esses trechos. Ainda sem teste num celular real.
 - **Sessão V1, 2026-12-25:** pronta no código, medida num Mac e num Galaxy A54 (60 quadros por segundo nos dois, antes e depois). Visual aprovado. Para as próximas: `tubo`, `casca` e `contorno`, em `src/formas.js`, fazem formas lisas; uma tinta pode ser `[cor, aspereza, metal]`; `animar(tempo, velocidade)` move pessoas e rodas; o carro já tem eixos separados, que a sessão 3 pode reaproveitar. Também foi corrigido um defeito do protótipo: pedestres sem lugar para nascer andavam no meio do açude.
 - **Sessão V2, 2026-12-25:** feita antes da sessão 2, a pedido. Medida num Mac M1 e num Galaxy A54, com 60 quadros por segundo nos dois. Visual aprovado. Para as próximas: `src/fachadas.js` decide as aberturas de cada fachada, sem 3D; o que é miúdo some ao longe pela lista `somem`, em `src/mundo.js`; carro estacionado é obstáculo no terreno, e a bicicleta e o carro da sessão 3 precisam passar por ele.

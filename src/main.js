@@ -2,7 +2,7 @@ import * as T from 'three';
 import { criarMalha, caminhosAte, caminhosAPe, ateAPorta, trajeto, noMaisPerto, deCarro, idaEVolta, partida, projecao, rumoCerto } from './rotas.js';
 import { criarTransito, corDoSinal } from './transito.js';
 import { estrelas, lugaresDe, sorteio } from './entrega.js';
-import { gorjeta, lerProgresso, pagamento } from './ganhos.js';
+import { CORES, PRECOS, comprar, gorjeta, lerProgresso, pagamento, velocidadeMaxima } from './ganhos.js';
 import { TRABALHOS, criarCelular, podeAbrir, sortearCorrida, sortearEntrega } from './ofertas.js';
 import { ANDAR, caminhoLivre, encostar, podeDescer, podeSubir, desembarque, chegou, parouPerto, voltaAoVeiculo } from './pessoa.js';
 import { PESSOA, VEICULOS, ajeitar, batida, cabe, corpo, raspar } from './veiculos.js';
@@ -49,7 +49,7 @@ for (const id of await ler('cidades/indice.json')) {
 }
 
 async function jogar(id, cidade, app) {
-  const V = VEICULOS[TRABALHOS[app].veiculo], corrida = app === 'corridas';
+  const meu = TRABALHOS[app].veiculo, V = VEICULOS[meu], corrida = app === 'corridas';
   const [mapa, marcos] = await Promise.all([ler(`cidades/${id}/mapa.json`), ler(`cidades/${id}/marcos.json`)]);
   const sorte = sorteio(2024), raio = cidade.raio;
   const projetar = projecao(cidade.centro);
@@ -160,6 +160,7 @@ async function jogar(id, cidade, app) {
   const setas = new T.InstancedMesh(formaSeta(), new T.MeshBasicMaterial({ color: '#19c3ae', transparent: true, opacity: 0.9, depthWrite: false }), 40);
   setas.frustumCulled = false; setas.renderOrder = -30; cena.add(setas);
   const placar = guardado();
+  modelo.pintar(placar.veiculos[meu].cor);
   const pedido = {}; // sem Trabalho aceito, `etapa` fica vazia
   const fone = criarCelular(anterior => (corrida ? sortearCorrida : sortearEntrega)({ malha, lugares, comidas: cidade.comidas, clientes: NOMES, eu, anterior }));
   let guia = {}, rota = [], inicio = 0, metros = 0;
@@ -226,7 +227,7 @@ async function jogar(id, cidade, app) {
   }
 
   // ---- Celular ----
-  const tela = $('celular');
+  const tela = $('celular'), garagem = $('garagem'), pausado = () => tela.open || garagem.open;
   function tocar() {
     fone.tocar();
     pedido.etapa = null; $('falta').textContent = ''; cartao();
@@ -237,12 +238,13 @@ async function jogar(id, cidade, app) {
   function chamar() {
     const parado = podeAbrir(eu);
     $('atender').hidden = !fone.oferta;
+    $('oficina').setAttribute('aria-disabled', aBordo());
     $('atender').classList.toggle('anda', !parado);
     $('toque').textContent = parado ? 'Atender' : 'Pare para atender';
   }
   function abrir() {
     if (tela.open) return tela.close();
-    if (!fone.oferta && !fone.trabalho) return;
+    if (garagem.open || !fone.oferta && !fone.trabalho) return;
     if (!podeAbrir(eu)) return avisar('✋ Pare primeiro', `Celular só com ${V.parado}`, 1500);
     soltar(); som.motor(0); mostrarOferta(); tela.showModal();
   }
@@ -261,11 +263,50 @@ async function jogar(id, cidade, app) {
   $('trocar').onclick = () => location.reload(); // volta ao início; o progresso já está salvo
   $('app').className = `app ${app}`; $('app').textContent = TRABALHOS[app].icone; $('nomeDoApp').textContent = TRABALHOS[app].nome;
   for (const id of ['atender', 'telefone']) $(id).onclick = () => { $(id).blur(); abrir(); };
+
+  // ---- Garagem ----
+  const aBordo = () => !!(pedido.levando || pedido.passeio?.espera);
+  let tinta; // a cor escolhida na paleta, ainda não comprada
+  function abrirGaragem() {
+    if (garagem.open) return garagem.close();
+    if (tela.open) return;
+    if (aBordo()) return avisar('🔧 Garagem fechada', 'Termine o trabalho primeiro', 1800);
+    soltar(); som.motor(0); tinta = placar.veiculos[meu].cor; mostrarGaragem(); garagem.showModal();
+  }
+  function mostrarGaragem() {
+    const { velocidade, cor } = placar.veiculos[meu];
+    $('cofre').textContent = `R$ ${placar.dinheiro}`;
+    for (const b of $('cores').children) b.setAttribute('aria-pressed', b.dataset.cor === tinta);
+    const botao = (id, item, tem, verbo) => {
+      const falta = PRECOS[item][meu] - placar.dinheiro;
+      $(id).textContent = tem || (falta > 0 ? `R$ ${PRECOS[item][meu]} · falta${falta > 1 ? 'm' : ''} R$ ${falta}` : `${verbo} por R$ ${PRECOS[item][meu]}`);
+      $(id).setAttribute('aria-disabled', !!tem || falta > 0);
+    };
+    botao('turbinar', 'velocidade', velocidade && '✅ Já tem', 'Comprar');
+    botao('pintar', 'cor', tinta === cor && '✅ Cor de agora', `Pintar de ${CORES[tinta]}`);
+  }
+  function levar(item, valor) {
+    if (!comprar(placar, meu, item, valor)) return som.notas([220]);
+    salvar(placar); modelo.pintar(placar.veiculos[meu].cor);
+    mostrarPlacar(); mostrarGaragem(); som.notas([523, 659, 784]);
+  }
+  $('cores').replaceChildren(...Object.entries(CORES).map(([cor, nome]) => {
+    const b = document.createElement('button');
+    b.dataset.cor = b.style.background = cor; b.setAttribute('aria-label', nome);
+    b.onclick = () => { tinta = cor; mostrarGaragem(); };
+    return b;
+  }));
+  $('nomeDaGaragem').textContent = `Garagem d${V.nome}`;
+  $('turbinar').onclick = () => levar('velocidade');
+  $('pintar').onclick = () => levar('cor', tinta);
+  $('sair').onclick = () => garagem.close();
+  $('oficina').onclick = () => { $('oficina').blur(); abrirGaragem(); };
+
   const mostrarPlacar = () => { $('dinheiro').textContent = placar.dinheiro; $('entregas').textContent = placar.trabalhos; $('estrelas').textContent = placar.estrelas; };
 
   // ---- Controles ----
   const tecla = {}, MAPA = { ArrowUp: 'cima', KeyW: 'cima', ArrowDown: 'baixo', KeyS: 'baixo', Space: 'baixo', ArrowLeft: 'esq', KeyA: 'esq', ArrowRight: 'dir', KeyD: 'dir' };
-  for (const [tipo, v] of [['keydown', true], ['keyup', false]]) addEventListener(tipo, e => { if (!tela.open && MAPA[e.code] && document.activeElement !== $('som')) { tecla[MAPA[e.code]] = v; e.preventDefault(); } });
+  for (const [tipo, v] of [['keydown', true], ['keyup', false]]) addEventListener(tipo, e => { if (!pausado() && MAPA[e.code] && document.activeElement !== $('som')) { tecla[MAPA[e.code]] = v; e.preventDefault(); } });
   const soltar = () => { for (const k in tecla) tecla[k] = false; };
   addEventListener('blur', soltar);
   document.addEventListener('visibilitychange', () => { soltar(); if (document.hidden) som.motor(0); });
@@ -309,7 +350,7 @@ async function jogar(id, cidade, app) {
   }
   const trocar = () => eu.pe ? subir() : descer();
   $('descer').onclick = () => { trocar(); $('descer').blur(); };
-  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyT') abrir(); if (e.code === 'KeyE' && !tela.open) trocar(); });
+  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyT') abrir(); if (e.code === 'KeyM') abrirGaragem(); if (e.code === 'KeyE' && !pausado()) trocar(); });
 
   function andar(dt) {
     const alvo = tecla.cima ? ANDAR : tecla.baixo ? -1.6 : 0;
@@ -340,7 +381,7 @@ async function jogar(id, cidade, app) {
     modelo.casco.rotation.z += (V.apoio - modelo.casco.rotation.z) * k;
   }
   function pilotar(dt) {
-    const ch = terreno.em(eu.x, eu.z), max = ch & RUA ? V.max : ch & VERDE ? 7 : 9, acelera = tecla.cima ? 1 : 0;
+    const ch = terreno.em(eu.x, eu.z), max = ch & RUA ? velocidadeMaxima(meu, placar.veiculos[meu]) : ch & VERDE ? 7 : 9, acelera = tecla.cima ? 1 : 0;
     if (pedido.passeio?.espera) eu.v = 0; // o passageiro está entrando
     else if (tecla.baixo) eu.v = Math.max(-3.5, eu.v - (eu.v > 0 ? 20 : 6) * dt);
     else if (acelera && eu.v < max) eu.v = Math.min(max, eu.v + (eu.v < 0 ? 20 : V.acelera) * dt);
@@ -379,7 +420,7 @@ async function jogar(id, cidade, app) {
   const verDe = i => { vista = placar.camera = i; corte = true; salvar(placar); avisar(`🎥 ${CAMERAS[i].nome}`, CAMERAS[i].alto && !toque ? 'G gira ou trava a vista' : '', 1500); };
   const girar = () => { const c = CAMERAS[vista]; if (!c.alto) return; c.gira = !c.gira; avisar('🧭', c.gira ? `A vista gira com ${V.nome}` : 'Norte sempre em cima', 1500); };
   $('camera').onclick = () => { verDe((vista + 1) % CAMERAS.length); $('camera').blur(); };
-  addEventListener('keydown', e => { if (e.repeat || tela.open) return; if (e.code === 'KeyC') verDe((vista + 1) % CAMERAS.length); if (e.code === 'KeyG') girar(); });
+  addEventListener('keydown', e => { if (e.repeat || pausado()) return; if (e.code === 'KeyC') verDe((vista + 1) % CAMERAS.length); if (e.code === 'KeyG') girar(); });
   function filmar(dt) {
     const c = CAMERAS[vista], rumo = c.alto && !c.gira ? Math.PI : eu.h;
     hCam += Math.atan2(Math.sin(rumo - hCam), Math.cos(rumo - hCam)) * (corte ? 1 : Math.min(1, dt * 3.2));
@@ -463,7 +504,7 @@ async function jogar(id, cidade, app) {
   function quadro(agora) {
     const dt = Math.min(0.05, (agora - antes) / 1000);
     antes = agora;
-    if (tela.open) return render.render(cena, camera); // com o celular na mão, o jogo e o tempo param
+    if (pausado()) return render.render(cena, camera); // com o celular na mão ou na Garagem, o jogo e o tempo param
     relogio += dt;
     if (eu.pe) andar(dt); else pilotar(dt);
     oferecer();

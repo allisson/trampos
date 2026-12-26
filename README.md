@@ -8,7 +8,7 @@ A primeira cidade é **Campina Grande (PB)**: 3 km × 3 km, com o Açude Velho e
 
 ## Situação
 
-Em construção. Já dá para fazer entregas de moto e corridas de carro pelo Açude Velho e pelo Centro e ganhar estrelas e dinheiro. A garagem e as melhorias ainda vão chegar, na ordem do [roteiro](docs/roadmap.md).
+Em construção. Já dá para fazer entregas de moto e corridas de carro pelo Açude Velho e pelo Centro e ganhar estrelas e dinheiro. O dinheiro compra velocidade e cor nova na garagem. O resto vem na ordem do [roteiro](docs/roadmap.md).
 
 ## Como jogar
 
@@ -32,10 +32,11 @@ Para mudar de trabalho, abra o celular do jogo e toque em "Trocar de trabalho".
 | Frear e dar ré | ↓, S ou espaço | ✋ |
 | Descer e subir, com o veículo parado | E | Botão Descer ou Subir |
 | Abrir o celular, com o veículo parado ou a pé | T | Botão Atender ou 📱 |
+| Abrir a garagem, sem pedido nem passageiro a bordo | M | 🔧 |
 | Trocar a câmera | C | 🎥 |
 | Girar ou travar a vista do alto | G | |
 
-O placar e a câmera escolhida ficam guardados só no aparelho.
+O placar, as melhorias e a câmera escolhida ficam guardados só no aparelho.
 
 ## Documentação
 

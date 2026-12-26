@@ -21,6 +21,12 @@ function malha(pecas, material = brilhante) {
   m.castShadow = m.receiveShadow = true;
   return m;
 }
+// Troca só a pintura de um veículo já montado: guarda os vértices da cor de fábrica e reescreve a cor deles
+function repintar(m, fabrica) {
+  const c = m.geometry.attributes.color, cor = new T.Color(fabrica), f = Float32Array.from(cor.toArray()), meus = [];
+  for (let i = 0; i < c.count; i++) if (c.getX(i) === f[0] && c.getY(i) === f[1] && c.getZ(i) === f[2]) meus.push(i);
+  return hex => { cor.set(hex); for (const i of meus) c.setXYZ(i, cor.r, cor.g, cor.b); c.needsUpdate = true; };
+}
 const bola = (raios, pos, tinta, lados = 12) => pintar(new T.SphereGeometry(1, lados, Math.ceil(lados * 0.7)).toNonIndexed().scale(...raios).translate(...pos), tinta);
 // Caixa de cantos e bordas redondos
 function caixote([x, y, z], pos, tinta, r = 0.04) {
@@ -205,10 +211,10 @@ export function criarMoto() {
     tubo([[s * 0.12, 1.41, -0.145, 0.05], [s * 0.18, 1.39, -0.13, 0.06], [s * 0.265, 1.3, -0.05, 0.058], [s * 0.29, 1.255, -0.01, 0.06]], BLUSA), tubo([[s * 0.26, 1.31, -0.055, 0.044], [s * 0.325, 1.195, 0.035, 0.037], [s * 0.335, 1.165, 0.09, 0.034], [s * 0.325, 1.125, 0.18, 0.027]], PELE),
     bola([0.045, 0.034, 0.04], [s * 0.322, 1.115, 0.222], PRETO), tubo([[s * 0.28, 1.105, 0.262, 0.016], [s * 0.36, 1.085, 0.232, 0.016]], PRETO, 6));
   const rodas = [roda(0.68, 0.05), roda(-0.62, 0.057)];
-  const pessoa = malha(piloto);
-  casco.add(malha(pecas), pessoa, ...rodas);
+  const pessoa = malha(piloto), corpo = malha(pecas);
+  casco.add(corpo, pessoa, ...rodas);
   g.add(casco);
-  return { objeto: g, casco, rodas, piloto: pessoa };
+  return { objeto: g, casco, rodas, piloto: pessoa, pintar: repintar(corpo, '#d8322a') };
 }
 
 // ---- Carros ----
@@ -260,12 +266,13 @@ function lataria(cor, alto, perto) {
   return p;
 }
 
-// O carro do jogador: vermelho com teto amarelo, para achar do alto no meio dos outros
+// O carro do jogador: vermelho de fábrica, com teto amarelo, para achar do alto no meio dos outros
 export function criarCarroDoJogador() {
   const g = new T.Group(), casco = new T.Group(), rodas = EIXOS.map(z => { const e = malha(rodasDoEixo(0, true)); e.position.set(0, 0.34, z); return e; });
-  casco.add(malha([...lataria('#d8322a', false, true), caixote([1.12, 0.05, 1.3], [0, 1.475, -0.5], ['#ffc42e', 0.45, 0], 0.02)]), ...rodas);
+  const corpo = malha([...lataria('#d8322a', false, true), caixote([1.12, 0.05, 1.3], [0, 1.475, -0.5], ['#ffc42e', 0.45, 0], 0.02)]);
+  casco.add(corpo, ...rodas);
   g.add(casco);
-  return { objeto: g, casco, rodas };
+  return { objeto: g, casco, rodas, pintar: repintar(corpo, '#d8322a') };
 }
 
 export function criarCarro(sorte, longe = 45) {

@@ -23,7 +23,7 @@
   </div>
   <section id="lugares" hidden><h2>Escolha a cidade</h2><div id="cidades"></div></section>
   <p id="espera" class="teclas">Carregando… Se a cidade não aparecer, recarregue a página.</p>
-  <p class="teclas">Setas do teclado para pilotar e andar, E para descer e subir, T para o celular. No celular, use os botões da tela.</p>
+  <p class="teclas">Setas do teclado para pilotar e andar, E para descer e subir, T para o celular, M para a garagem. No celular, use os botões da tela.</p>
   <footer>Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a></footer>
 </main>
 
@@ -33,7 +33,7 @@
     <div><strong id="titulo"></strong><span id="onde"></span></div>
     <b id="falta" aria-live="off"></b>
   </section>
-  <section id="placar"><span title="Dinheiro">💰 R$ <b id="dinheiro">0</b></span><span title="Trabalhos feitos">✅ <b id="entregas">0</b></span><span title="Estrelas">⭐ <b id="estrelas">0</b></span><button id="telefone" aria-label="Abrir o celular">📱</button><button id="camera" aria-label="Trocar câmera">🎥</button><button id="som" aria-label="Som" aria-pressed="true">🔊</button></section>
+  <section id="placar"><span title="Dinheiro">💰 R$ <b id="dinheiro">0</b></span><span title="Trabalhos feitos">✅ <b id="entregas">0</b></span><span title="Estrelas">⭐ <b id="estrelas">0</b></span><button id="telefone" aria-label="Abrir o celular">📱</button><button id="oficina" aria-label="Abrir a garagem">🔧</button><button id="camera" aria-label="Trocar câmera">🎥</button><button id="som" aria-label="Som" aria-pressed="true">🔊</button></section>
   <div id="canto"><canvas id="mini" width="320" height="320" role="img" aria-label="Mapa"></canvas><span id="rua"></span></div>
   <div id="aviso" role="status"><strong id="grande"></strong><span id="pequeno"></span></div>
   <div id="mao" role="status" hidden><span id="sentido" aria-hidden="true">⬆</span><strong>Contramão! Vire para cá</strong></div>
@@ -61,6 +61,24 @@
   <button id="aceitar" autofocus>✅ Aceitar</button>
   <button id="outra">🔄 Ver outra</button>
   <button id="trocar">🚪 Trocar de trabalho</button>
+</dialog>
+
+<dialog id="garagem" aria-label="Garagem">
+  <header>
+    <span class="app" aria-hidden="true">🔧</span><strong id="nomeDaGaragem"></strong>
+    <button id="sair" aria-label="Fechar a garagem">✕</button>
+  </header>
+  <p>💰 Você tem <b id="cofre" aria-live="polite"></b></p>
+  <section>
+    <h2>⚡ Velocidade</h2>
+    <span>Anda mais rápido na rua</span>
+    <button id="turbinar"></button>
+  </section>
+  <section>
+    <h2>🎨 Cor</h2>
+    <div id="cores" role="group" aria-label="Cores"></div>
+    <button id="pintar"></button>
+  </section>
 </dialog>
 </body>
 </html>
