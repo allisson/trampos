@@ -40,6 +40,7 @@ for (const id of indice) test(`cidade ${id}`, async () => {
   }
   const naCidade = p => p.every(v => Math.abs(v) <= c.raio + 60); // a conversão proibida guarda pontos vizinhos, que podem passar da borda
   for (const r of mapa.ruas) assert.ok((r.v === undefined || r.v >= 5 && r.v <= 120) && (r.f === undefined || r.f >= 1 && r.f <= 10) && [undefined, 'pedra', 'bloco', 'terra'].includes(r.s), JSON.stringify(r).slice(0, 120));
+  for (const p of mapa.predios) assert.ok(p.p.every(v => Math.abs(v) <= c.raio), 'prédio cortado na borda');
   for (const p of mapa.predios) for (const v of [p.cor, p.topo]) assert.ok(v === undefined || /^#[0-9a-f]{6}$/.test(v), 'cor de prédio');
   for (const { t, p } of mapa.patios ?? []) assert.ok(['vagas', 'cimento', 'terra'].includes(t) && p.length >= 6 && naCidade(p), 'pátio');
   if (mapa.chao) {

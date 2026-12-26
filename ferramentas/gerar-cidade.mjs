@@ -12,7 +12,7 @@ if (!/^[a-z0-9-]+$/.test(id ?? '')) {
   process.exit(1);
 }
 const pasta = new URL(`../cidades/${id}/`, import.meta.url);
-const { centro: [LAT, LON], raio: R, construcoes, cobertura: solo, foto, fotoErros = [] } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
+const { centro: [LAT, LON], raio: R, construcoes, cobertura: solo, foto, fotoEncaixe, fotoErros = [] } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
 const M_LAT = 110574, M_LON = 111320 * Math.cos(LAT * Math.PI / 180);
 const arred = v => Math.round(v * 10) / 10;
 const metros = g => [(g.lon - LON) * M_LON, -(g.lat - LAT) * M_LAT];
@@ -177,8 +177,9 @@ for (const e of elementos.values()) {
     const meio = [0, 1].map(k => anel.reduce((s, p) => s + p[k], 0) / anel.length);
     if (comida && dentro(meio)) mapa.comidas.push(...plano([meio]));
     if (t.building && t.building !== 'no') {
-      if (!anel.every(dentro)) continue;
-      mapa.predios.push({ id: e.id, t: t.building, p: plano(anel),
+      const p = plano(cortarPoligono(anel));
+      if (p.length < 6) continue;
+      mapa.predios.push({ id: e.id, t: t.building, p,
         h: numero(t.height) || numero(t['building:levels']) * 3.1 || undefined, b: numero(t.min_height) || undefined, cor: cor(t['building:colour']), topo: cor(t['roof:colour']) ?? COBERTURA[t['roof:material']] });
     } else if (agua || verde || patio || t.leisure === 'pitch') {
       const p = plano(cortarPoligono(anel));
@@ -206,7 +207,7 @@ if (solo === 'worldcover') {
 
 // O mesmo vale para o que se leu na foto do INPE: um algarismo por prédio, por casa e por quadrado de chão.
 if (foto) {
-  const r = await olhar(foto, mapa, R, [LAT, LON], coordenada, 10, fotoErros.map(([lat, lon]) => metros({ lat, lon }))), conta = l => [...'01234'].map(k => [...l].filter(q => q === k).length).join('/');
+  const r = await olhar(foto, mapa, R, [LAT, LON], coordenada, 10, fotoErros.map(([lat, lon]) => metros({ lat, lon })), fotoEncaixe), conta = l => [...'01234'].map(k => [...l].filter(q => q === k).length).join('/');
   mapa.foto = r.foto;
   mapa.fonte += `; foto: CBERS-4A/WPM ${foto.replace(/.*_(\d{4})(\d\d)(\d\d)_.*/, '$3/$2/$1')}, © INPE, CC BY 4.0`;
   console.log(`foto deslocada ${r.desvio.join(' m, ')} m; não sei/cerâmica/cinza/claro/escuro: prédios ${conta(r.foto.predios)}, casas ${conta(r.foto.casas)}; não sei/mato/mata/cimento/terra: ${conta(r.foto.chao.join(''))}; ${r.foto.achados.length} construções só na foto`);
