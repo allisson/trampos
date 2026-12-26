@@ -17,6 +17,22 @@ Uma cidade são três arquivos JSON em `cidades/<id>/`. Nenhum código. O `<id>`
 4. Acrescente o `<id>` em `cidades/indice.json`.
 5. Rode `npm test` e depois `npm start` para jogar.
 
+## Curiosidades
+
+O passageiro conta curiosidades da cidade durante a corrida. Escreva pelo menos 3 em `cidade.json`:
+
+```json
+"curiosidades": [
+  { "texto": "O apelido da cidade é Rainha da Borborema.", "fonte": "https://…" },
+  { "texto": "Este museu parece três pandeiros!", "fonte": "https://…", "em": [-7.22413, -35.87888] }
+]
+```
+
+- `texto`: de 20 a 100 letras, com frases curtas e palavras que uma criança de 6 anos entende.
+- `fonte`: página `https` que diz exatamente aquilo. Leia a página: resumo de busca ou de inteligência artificial não vale como fonte. Se duas fontes discordam de uma data, deixe a data de fora.
+- `em` (opcional): latitude e longitude do lugar. O texto aparece quando o carro passa a menos de 90 metros, então pode dizer "este museu". Precisa haver rua perto.
+- Quem envia e quem revisa conferem cada fonte.
+
 ## Marcos
 
 ```json

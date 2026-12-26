@@ -130,7 +130,9 @@ Cor pode ser comprada quantas vezes quiser. São oito: vermelho, laranja, verde,
 - O Passageiro espera acenando na calçada, embarca e desce no destino. O carro só espera o embarque.
 - O jogador pode descer do carro para passear, mas a Corrida só continua com ele ao volante.
 - Durante a Corrida, ele conta curiosidades sobre a cidade em balões curtos, um de cada vez.
-- Uma curiosidade ligada a um lugar aparece quando o carro passa perto dele.
+- Uma curiosidade ligada a um lugar aparece quando o carro passa perto dele. As outras preenchem os silêncios, menos perto do destino.
+- Nenhuma se repete na mesma Corrida, e a Corrida seguinte começa pelas que ainda não apareceram.
+- O balão fica na tela o tempo de uma criança ler: 3 segundos, mais 0,6 por palavra. Ele nunca cobre o carro nem a rua à frente; no celular em pé, ocupa o lugar do cartão do Trabalho. Com o jogador a pé, a conversa espera.
 - Toda curiosidade tem uma fonte que pode ser conferida.
 
 ### 3.8 Progresso salvo
@@ -208,7 +210,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 - As regras e os controles são os mesmos em todas as cidades.
 - O crédito ao OpenStreetMap, e à Overture, ao Google, à Microsoft, à ESA WorldCover e ao INPE quando usados, aparece na tela. Os mapas seguem a licença ODbL 1.0, menos as camadas de satélite.
 
-Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
+Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude e longitude) é opcional:
 
 ```json
 { "texto": "…", "fonte": "https://…", "em": [-7.2240, -35.8789] }
@@ -252,7 +254,7 @@ Formato de uma curiosidade, em que `em` (latitude e longitude) é opcional:
 | Dinheiro e progresso salvo | pronto |
 | Garagem, com velocidade, espaço e cor | pronta, falta testar com criança |
 | Espaço para dois | pronto, falta testar com criança |
-| Curiosidades | a fazer |
+| Curiosidades | prontas, falta uma pessoa revisar os textos |
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
 | Visual dos marcos | a fazer: sessão V3 |

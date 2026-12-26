@@ -8,6 +8,7 @@ import { caminhoLivre, encostar, desembarque, chegou, parouPerto, podeSubir } fr
 import { escolherLugar, lugaresDe, sorteio } from '../src/entrega.js';
 import { criarTerreno, casasDoMapa, preencherLotes, livre, SOLIDO, RUA, AGUA } from '../src/terreno.js';
 import { VEICULOS, cabe } from '../src/veiculos.js';
+import { PERTO } from '../src/curiosidades.js';
 import { FORMAS } from '../src/formas.js';
 
 const raiz = new URL('../cidades/', import.meta.url);
@@ -113,6 +114,16 @@ for (const id of indice) test(`cidade ${id}`, async () => {
     assert.equal(rota.at(-1), destino.no);
     for (let k = 1; k < rota.length; k++) assert.ok(rota[k] === rota[k - 1] || malha[rota[k - 1]].viz.some(v => v.no === rota[k] && v.livre), 'as setas entram na contramão');
     eu = malha[destino.no];
+  }
+  assert.ok(c.curiosidades.length >= 3, 'pelo menos 3 curiosidades');
+  assert.equal(new Set(c.curiosidades.map(q => q.texto)).size, c.curiosidades.length, 'curiosidade repetida');
+  for (const { texto, fonte, em } of c.curiosidades) {
+    assert.ok(typeof texto === 'string' && texto.length >= 20 && texto.length <= 100, `curiosidade de 20 a 100 letras: ${texto}`);
+    assert.equal(new URL(fonte).protocol, 'https:', texto);
+    if (!em) continue;
+    assert.ok(em.length === 2 && em.every(Number.isFinite), texto);
+    const [x, z] = projecao(c.centro)(em);
+    assert.ok(malha.some(n => n.viz.some(v => { const m = malha[v.no]; return [0, 0.25, 0.5, 0.75, 1].some(t => Math.hypot(n.x + (m.x - n.x) * t - x, n.z + (m.z - n.z) * t - z) < PERTO - 20); })), `nenhuma rua passa perto: ${texto}`);
   }
   for (const m of marcos) {
     assert.ok(m.nome && m.em.length === 2 && m.pecas.length, m.nome);

@@ -4,6 +4,7 @@ import { criarMalha, caminhosAte, caminhosDe, idaEVolta, noMaisPerto, pistas, ru
 import { encostar, podeDescer, podeSubir, desembarque, chegou, voltaAoVeiculo, caminhoLivre, parouPerto } from '../src/pessoa.js';
 import { criarTransito, corDoSinal, velocidade, fluxo } from '../src/transito.js';
 import { estrelas, escolherLugar, sorteio } from '../src/entrega.js';
+import { PERTO, criarConversa, tempoDeLer } from '../src/curiosidades.js';
 import { TRABALHOS, criarCelular, levas, podeAbrir, sortearCorrida, sortearEntrega } from '../src/ofertas.js';
 import { CORES, comprar, gorjeta, lerProgresso, pagamento, progressoInicial, velocidadeMaxima } from '../src/ganhos.js';
 import { VEICULOS, ajeitar, batida, cabe, raspar } from '../src/veiculos.js';
@@ -412,4 +413,25 @@ test('Garagem: sem dinheiro nada muda, velocidade não cobra duas vezes, e cada 
   assert.equal(velocidadeMaxima('moto', p.veiculos.moto), 18);
   assert.equal(velocidadeMaxima('carro', p.veiculos.carro), 17);
   for (const cor of Object.keys(CORES)) assert.equal(lerProgresso(JSON.stringify({ ...p, veiculos: { ...p.veiculos, carro: { ...antes.veiculos.carro, cor } } })).veiculos.carro.cor, cor);
+});
+
+test('o passageiro conta uma curiosidade por vez, sem repetir na corrida e com tempo de ler', () => {
+  const museu = { texto: 'olha o museu', x: 500, z: 0 }, soltas = ['a cidade é alta', 'o trem chegou', 'aqui tem forró'].map(texto => ({ texto })), c = criarConversa([museu, ...soltas]);
+  const longe = { x: 0, z: 0 }, perto = { x: 500 - PERTO + 5, z: 0 };
+  const viagem = (s, eu, chegando) => { const falas = []; for (let t = 0; t < s; t += 0.1) { const f = c.passar(0.1, eu, chegando); if (f !== falas.at(-1)?.f) falas.push({ f, s: 0 }); falas.at(-1).s += 0.1; } return falas.filter(x => x.f); };
+  c.embarcar();
+  const primeira = viagem(200, longe);
+  assert.deepEqual(primeira.map(x => x.f), soltas.map(q => q.texto), 'todas uma vez, menos a do lugar que não passou');
+  for (const { f, s } of primeira) assert.ok(Math.abs(s - tempoDeLer(f)) < 0.3 && s >= 3);
+  assert.deepEqual(viagem(30, perto).map(x => x.f), [museu.texto]);
+  assert.deepEqual(viagem(60, perto), [], 'não repete na mesma corrida');
+  c.embarcar();
+  assert.deepEqual(viagem(5, perto, true).map(x => x.f), [museu.texto], 'o lugar vale mesmo chegando, e logo');
+  c.calar();
+  assert.equal(c.passar(0.1, longe), null, 'ao chegar, o balão some');
+  assert.deepEqual(viagem(60, longe, true), [], 'perto do destino não começa outro assunto');
+  c.embarcar();
+  assert.equal(viagem(12, longe)[0].f, soltas[0].texto);
+  c.embarcar();
+  assert.equal(viagem(12, longe)[0].f, soltas[1].texto, 'a corrida seguinte começa por outra');
 });
