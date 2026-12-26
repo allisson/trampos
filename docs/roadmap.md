@@ -332,11 +332,11 @@ O que o OpenStreetMap tinha em 26/12/2026, para planejar. Construções da Overt
 
 **Objetivo:** o mesmo que a sessão M2 fez em Campina Grande.
 
-- [ ] Escolher uma foto do CBERS-4A sem nuvem para cada mapa. O catálogo do INPE tem 52 que tocam a área.
-- [ ] Conferir em `ferramentas/cbers.mjs` os limites de cor e a direção da sombra, medidos na foto de Campina Grande. Areia clara e mar são novos para o detector: não podem virar telhado nem terreno.
-- [ ] Tirar da foto os telhados, o chão dos terrenos e os quintais com planta, e pôr `fotoEncaixe`.
-- [ ] Olhar na foto cada construção que só ela mostra, e pôr as erradas e as duvidosas em `fotoErros`.
-- [ ] Conferir a altura dos prédios: quase nenhum do Centro tem, e na Orla há um de 161 m que precisa de prova. Perto do mar, a lei limita a altura.
+- [x] Escolher uma foto do CBERS-4A sem nuvem para cada mapa. Das 52 que tocam a área: 19/10/2024 para a Orla e 03/03/2022 para o Centro, com as nuvens marcadas em `fotoNuvens`.
+- [x] Conferir em `ferramentas/cbers.mjs` os limites de cor e a direção da sombra, medidos na foto de Campina Grande. O gerador agora iguala as cores pelo asfalto e calcula a sombra pela data, e a areia fica de fora.
+- [x] Tirar da foto os telhados, o chão dos terrenos e os quintais com planta, e pôr `fotoEncaixe`.
+- [x] Olhar na foto cada construção que só ela mostra, e pôr as erradas e as duvidosas em `fotoErros`. Ficaram 12 no Centro e 48 na Orla.
+- [x] Conferir a altura dos prédios. A sombra na foto mede as torres que o mapa traz baixas ou sem altura: 7 no Centro e 99 na Orla, todas olhadas uma a uma. O prédio de 161 m é o Tour Geneve, no Altiplano, longe da praia.
 - [ ] Conferir mãos, semáforos e conversões com as placas que o Mapillary reconhece. Erro se corrige no OpenStreetMap, em lotes pequenos, com aprovação de cada envio.
 - [ ] **Pronto quando:** alguém de João Pessoa dirigiu em volta da Lagoa e pela beira-mar e confirmou os sentidos das ruas.
 
@@ -399,6 +399,7 @@ Ideias sem compromisso. Só entram numa sessão depois de conversadas.
 
 Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e o que a próxima precisa saber.
 
+- **Sessão JP2, em andamento, 2026-12-26:** o que sai da foto está pronto; faltam as mãos, os semáforos e a conferência de quem mora lá. `alturaPelaSombra`, em `ferramentas/cbers.mjs`, mede torres: contra o que o OpenStreetMap informa, nenhuma de 600 casas passou por torre e 1 em cada 3 torres escapou. O jogo lê isso em `foto.alturas`. Rio e riacho que o mapa traz só como linha viram água (`AGUA_CORRENTE`, no gerador), com largura suposta de 10 m e 3 m: assim o Rio Jaguaribe apareceu. Debaixo de nuvem o gerador não conclui nada. O mapa de Campina Grande não foi gerado de novo: com o gerador atual, a detecção da foto sai igual, mas as torres pela sombra, os rios e 6 quadras de areia mudariam. Para a JP3: na foto, o vale do Jaguaribe é mata fechada, e no jogo é gramado liso. Falta medir no A54 com as torres novas.
 - **Sessão JP1, 2026-12-26:** pronta. João Pessoa entrou no lugar de Garanhuns, a pedido, e a Orla entrou como segundo mapa, porque fica a uns 6 km da Lagoa e o mapa vai até 3 km. `mapa.mar` guarda o mar, que segue além da borda até onde o chão é desenhado, e a praia é um `verde` do tipo `areia`, onde o veículo anda devagar. O gerador ignora ilhas. O mapa de Campina Grande, gerado de novo, saiu igual. Medida no A54: em 11 s de cada câmera, no máximo 4 quadros passaram de 24 ms, e o pior levou 35 ms. Uma entrega na Orla e uma corrida no Centro foram até o fim, na câmera da rua. Todos os textos foram aprovados por quem mantém o projeto.
 - **Sessão V3, em andamento, 2026-12-26:** cinco marcos desenhados a partir de fotos do Wikimedia Commons e das plantas do OpenStreetMap; falta alguém de Campina Grande aprovar, e falta foto do letreiro. Formas novas em `src/formas.js`: `bloco` e `tubo`. `substitui` também aceita um ponto, para casa sem id. Os Pioneiros mudaram uns 7 m: a rampa do monumento estava no mapa como uma casa da Overture (inferência pelas medidas, 17 × 5 m, e pelas fotos). Alturas estimadas pelas fotos, não medidas. Fotos usadas: categorias "Museu dos Três Pandeiros", "Pioneiros da Borborema", "Teatro Municipal Severino Cabral" e "Parque do Povo (Campina Grande)", e "Estátuas de Luiz Gonzaga e Jackson do Pandeiro". Nenhuma foto entra no jogo.
 - **Sessão 7, 2026-12-26:** pronta, com os 11 textos revisados por quem mantém o projeto. A regra está em `src/curiosidades.js` (`criarConversa`), sem 3D. Cinco curiosidades são de um lugar (três marcos, o Parque do Povo e o Teatro Severino Cabral), e seis valem em qualquer parte. O letreiro "Eu ❤️ CG" ficou sem curiosidade, porque nenhuma fonte foi encontrada. O texto do Açude Velho não traz a data, porque as fontes discordam (1820 e 1830). Falta testar no A54.

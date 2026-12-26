@@ -156,11 +156,14 @@ export function preencherLotes(mapa, terreno, sorte) {
 export const TELHADOS = { 1: '#a5512f', 2: '#a3a39d', 3: '#dedcd4', 4: '#74716b' };
 
 // Os prédios dos mapas e os que só a foto mostra, com a cor do telhado visto nela quando o mapa não a informa.
-export const prediosDe = ({ predios, foto }) => [...predios.map((p, i) => ({ ...p, topo: p.topo ?? TELHADOS[foto?.predios[i]] })), ...(foto?.achados ?? []).map(({ c, ...p }) => ({ ...p, topo: TELHADOS[c] }))];
+// A sombra na foto mostra torres que o mapa traz baixas ou sem altura; a altura do mapa só cai se a da foto for bem maior.
+export const prediosDe = ({ predios, casas, foto }) => [...predios.map((p, i) => { const h = foto?.alturas?.predios[i]; return { ...p, h: h > (p.h ?? 0) * 1.5 ? h : p.h, topo: p.topo ?? TELHADOS[foto?.predios[i]] }; }),
+  ...Object.entries(foto?.alturas?.casas ?? {}).map(([i, h]) => ({ p: casas[i].p, h, topo: TELHADOS[foto.casas[i]] })), ...(foto?.achados ?? []).map(({ c, ...p }) => ({ ...p, topo: TELHADOS[c] }))];
 
 // Casas reais gravadas no mapa: os dois primeiros cantos são a frente.
 export function casasDoMapa(mapa, terreno) {
-  return mapa.casas.map(({ p, h, r, j }, i) => {
+  return mapa.casas.flatMap(({ p, h, r, j }, i) => {
+    if (mapa.foto?.alturas?.casas[i]) return []; // é torre: vai com os prédios
     const porta = [(p[0] + p[2]) / 2, (p[1] + p[3]) / 2], x = porta[0] - (p[4] + p[6]) / 2, z = porta[1] - (p[5] + p[7]) / 2, l = Math.hypot(x, z) || 1;
     terreno.poligono(p, SOLIDO);
     return { p, h, loja: !!j, porta, fora: [x / l, z / l], rua: mapa.ruas[r], topo: TELHADOS[mapa.foto?.casas[i]] };

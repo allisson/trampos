@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { acrescentar } from './overture.mjs';
 import { cobertura } from './worldcover.mjs';
 import { olhar } from './cbers.mjs';
+import { dentro as noContorno } from '../src/terreno.js';
 import { abrir, especieDe, faixa, fileira } from './plantas-e-muros.mjs';
 
 const [id, ...arquivos] = process.argv.slice(2);
@@ -12,7 +13,7 @@ if (!/^[a-z0-9-]+$/.test(id ?? '')) {
   process.exit(1);
 }
 const pasta = new URL(`../cidades/${id}/`, import.meta.url);
-const { centro: [LAT, LON], raio: R, construcoes, cobertura: solo, foto, fotoEncaixe, fotoErros = [] } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
+const { centro: [LAT, LON], raio: R, construcoes, cobertura: solo, foto, fotoEncaixe, fotoErros = [], fotoNuvens = [] } = JSON.parse(await readFile(new URL('cidade.json', pasta)));
 const M_LAT = 110574, M_LON = 111320 * Math.cos(LAT * Math.PI / 180);
 const LONGE = R + 1400; // o mar e a praia seguem além da borda, até onde o jogo desenha o chão
 const arred = v => Math.round(v * 10) / 10;
@@ -164,7 +165,8 @@ function proibir(e, t) {
   if (pontos.every(Boolean)) mapa.proibidas.push({ so: t.restriction.startsWith('only') ? 1 : undefined, p: plano(pontos.map(metros)) });
 }
 
-const MURO = { wall: 'muro', fence: 'grade' }, costa = [], muros = [], portoes = [], fileiras = [];
+const MURO = { wall: 'muro', fence: 'grade' }, costa = [], muros = [], portoes = [], fileiras = [], correntes = [];
+const AGUA_CORRENTE = { river: 10, stream: 3, canal: 3, drain: 3 }; // largura, em metros, quando o OpenStreetMap só traz a linha
 for (const e of elementos.values()) {
   const t = e.tags ?? {};
   if (e.type === 'node') {
@@ -181,7 +183,7 @@ for (const e of elementos.values()) {
   if (t.natural === 'coastline' && e.type === 'way') costa.push(e.geometry.map(metros)); // o mesmo contorno pode ser também muro ou praia
   if (t.type === 'restriction') { proibir(e, t); continue; }
   if (MURO[t.barrier] && e.type === 'way') muros.push({ t: MURO[t.barrier], h: numero(t.height) || undefined, v: e.geometry.map(metros) }); // o mesmo contorno pode ser também escola ou parque
-  if (['canal', 'drain'].includes(t.waterway) && e.type === 'way' && !t.tunnel && t.covered !== 'yes') { for (const l of cortarLinha(e.geometry.map(metros))) mapa.canais.push(plano(faixa(l, numero(t.width) || 3))); continue; }
+  if (AGUA_CORRENTE[t.waterway] && e.type === 'way' && !t.tunnel && t.covered !== 'yes') { for (const l of cortarLinha(e.geometry.map(metros))) correntes.push([l, numero(t.width) || AGUA_CORRENTE[t.waterway]]); continue; }
   if (t.natural === 'tree_row' && e.type === 'way') { fileiras.push([e.geometry.map(metros), especieDe(t)]); continue; }
   if (t.highway && e.type === 'way') {
     const c = t.highway.replace(/_link$/, '');
@@ -216,6 +218,8 @@ for (const e of elementos.values()) {
 }
 
 if (costa.length) mapa.mar = marDe(costa, LONGE);
+// O rio largo costuma ter a linha do meio e também o contorno: fica o contorno
+for (const [l, largura] of correntes) if (!l.every(q => mapa.agua.some(a => noContorno(a, ...q)))) mapa.canais.push(plano(faixa(l, largura)));
 for (const { t, h, v } of muros) for (const linha of cortarLinha(v)) for (const p of abrir(linha, portoes, mapa.ruas)) mapa.muros.push({ t, h, p: plano(p) });
 // Fileira desenhada como linha: só onde ninguém marcou as árvores uma a uma
 const soltas = mapa.arvores.flatMap((x, i) => i % 2 ? [] : [[x, mapa.arvores[i + 1]]]);
@@ -234,10 +238,10 @@ if (solo === 'worldcover') {
 
 // O mesmo vale para o que se leu na foto do INPE: um algarismo por prédio, por casa e por quadrado de chão.
 if (foto) {
-  const r = await olhar(foto, mapa, R, [LAT, LON], coordenada, 10, fotoErros.map(([lat, lon]) => metros({ lat, lon })), fotoEncaixe), conta = l => [...'01234'].map(k => [...l].filter(q => q === k).length).join('/');
+  const r = await olhar(foto, mapa, R, [LAT, LON], coordenada, 10, fotoErros.map(([lat, lon]) => metros({ lat, lon })), fotoEncaixe, fotoNuvens.map(([lat, lon, r]) => [...metros({ lat, lon }), r])), conta = l => [...'01234'].map(k => [...l].filter(q => q === k).length).join('/');
   mapa.foto = r.foto;
   mapa.fonte += `; foto: CBERS-4A/WPM ${foto.replace(/.*_(\d{4})(\d\d)(\d\d)_.*/, '$3/$2/$1')}, © INPE, CC BY 4.0`;
-  console.log(`foto deslocada ${r.desvio.join(' m, ')} m; não sei/cerâmica/cinza/claro/escuro: prédios ${conta(r.foto.predios)}, casas ${conta(r.foto.casas)}; não sei/mato/mata/cimento/terra: ${conta(r.foto.chao.join(''))}; ${r.foto.achados.length} construções só na foto`);
+  console.log(`foto deslocada ${r.desvio.join(' m, ')} m, cores × ${r.ganho.join(' ')}; não sei/cerâmica/cinza/claro/escuro: prédios ${conta(r.foto.predios)}, casas ${conta(r.foto.casas)}; não sei/mato/mata/cimento/terra: ${conta(r.foto.chao.join(''))}; ${r.foto.achados.length} construções só na foto; ${Object.keys(r.foto.alturas.predios).length + Object.keys(r.foto.alturas.casas).length} torres pela sombra`);
 }
 
 const listas = Object.entries(mapa).map(([k, v]) => `${JSON.stringify(k)}:${Array.isArray(v) && typeof v[0] === 'object'
