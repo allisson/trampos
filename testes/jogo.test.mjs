@@ -465,6 +465,13 @@ test('o bloco de um marco fica sempre do lado certo, em qualquer sentido dos pon
   for (const b of [base, volta]) assert.ok(Math.abs(volume([b, sobe(b)]) - 24) < 1e-4);
 });
 
+test('praia é só a areia de cidade que tem mar', () => {
+  const verde = [{ t: 'areia', p: [0, 0, 20, 0, 20, 20, 0, 20] }, { t: 'grama', p: [30, 0, 50, 0, 50, 20, 30, 20] }], base = { ruas: [], predios: [], agua: [], verde };
+  const comMar = criarTerreno({ ...base, mar: [[60, 0, 80, 0, 80, 20, 60, 20]] }, 100), semMar = criarTerreno(base, 100);
+  assert.deepEqual([[10, 10], [40, 10], [70, 10]].map(p => comMar.naPraia(...p)), [true, false, false]);
+  assert.equal(semMar.naPraia(10, 10), false);
+});
+
 test('o marco toma o lugar da casa que contém o ponto dele, e só dela', () => {
   const casa = x => ({ p: [x, 0, x + 4, 0, x + 4, 4, x, 4] }), casas = [casa(0), casa(10)];
   assert.deepEqual(semMarco(casas, [{ substitui: [123, [12, 2]] }, {}], p => p), [casas[0]]);

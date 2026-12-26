@@ -64,6 +64,9 @@ export function criarTerreno(mapa, raio) {
   const t = new Terreno(raio);
   t.chao = chaoAberto(mapa, raio);
   t.verde = mapa.foto?.verde;
+  // Praia é a areia de cidade que tem mar; campo de areia longe da água não conta
+  const praias = mapa.mar ? mapa.verde.filter(v => v.t === 'areia').map(v => v.p) : [];
+  t.naPraia = (x, z) => praias.some(p => dentro(p, x, z));
   for (const p of mapa.patios ?? []) if (p.t === 'vagas') t.poligono(p.p, PATIO);
   for (const v of mapa.verde) t.poligono(v.p, VERDE);
   for (const a of [...mapa.agua, ...mapa.canais ?? [], ...mapa.mar ?? []]) t.poligono(a, AGUA);

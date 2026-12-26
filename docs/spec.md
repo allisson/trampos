@@ -243,7 +243,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Parte | Situação |
 |---|---|
 | Campina Grande, 3 km, com sete marcos | pronta |
-| João Pessoa, Centro e Orla, 3 km cada | mapas, textos, mar e praia prontos; faltam os marcos e a revisão dos textos |
+| João Pessoa, Centro e Orla, 3 km cada | mapas, textos, orla e casario da Praça Antenor Navarro prontos; faltam os outros marcos e a revisão dos textos |
 | Três câmeras | prontas |
 | Mão das ruas | pronta, falta alguém da cidade conferir os sentidos |
 | Semáforos, movimento por rua e mapa mais fiel | pronto, falta conferir com alguém da cidade; fotos de rua na sessão M3 |
