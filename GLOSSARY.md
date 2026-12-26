@@ -35,7 +35,7 @@ O telefone do personagem, onde o jogador recebe e aceita **Ofertas**, no aplicat
 _Avoid_: Telefone, app, menu
 
 **Oferta**:
-Um **Trabalho** que o **Celular** mostra e o jogador ainda não aceitou.
+Um **Trabalho** que o **Celular** mostra e o jogador ainda não aceitou. Com a **Melhoria** de espaço, são dois de uma vez.
 _Avoid_: Chamado, notificação, missão
 
 **Pedido**:

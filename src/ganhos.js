@@ -6,7 +6,7 @@ export const pagamento = (app, metros) => TRABALHOS[app].fixo + Math.floor(metro
 export const gorjeta = estrelas => estrelas; // R$ 1 por Estrela
 
 // A Garagem: o que cada Melhoria custa em cada Veículo, em reais, e as cores à venda
-export const PRECOS = { velocidade: { moto: 60, carro: 120 }, cor: { moto: 10, carro: 10 } };
+export const PRECOS = { velocidade: { moto: 60, carro: 120 }, espaco: { moto: 60, carro: 120 }, cor: { moto: 10, carro: 10 } };
 export const CORES = { '#d8322a': 'vermelho', '#f07f1a': 'laranja', '#2f9e44': 'verde', '#2a62d8': 'azul', '#7b3fb5': 'roxo', '#e85d9a': 'rosa', '#f4f1ea': 'branco', '#2b2d33': 'preto' };
 export const velocidadeMaxima = (veiculo, melhorias) => VEICULOS[veiculo].max * (melhorias.velocidade ? 1.2 : 1);
 
