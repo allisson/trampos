@@ -525,7 +525,7 @@ async function jogar(id, cidade, app) {
       const ax = r.p[i - 2], az = r.p[i - 1], dx = r.p[i] - ax, dz = r.p[i + 1] - az, t = Math.max(0, Math.min(1, ((eu.x - ax) * dx + (eu.z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(ax + dx * t - eu.x, az + dz * t - eu.z);
       if (d < melhor) { melhor = d; nome = r.n; }
     }
-    const marco = mundo.lugares.find(l => Math.hypot(l.x - eu.x, l.z - eu.z) < 38);
+    const marco = mundo.lugares.map(l => [Math.hypot(l.x - eu.x, l.z - eu.z) / l.perto, l]).filter(([d]) => d < 1).sort((a, b) => a[0] - b[0])[0]?.[1];
     $('rua').textContent = marco ? `📍 ${marco.nome}` : nome || cidade.lugar;
   }
 
