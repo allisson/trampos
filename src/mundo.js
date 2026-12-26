@@ -171,7 +171,7 @@ export function criarMundo(cena, { paradas, corDoSinal, render, mapa, marcos, ca
     const ao = (c, x, z, ux, uz, s, t) => c.quad([x - ux * s - uz * t, z - uz * s + ux * t], [x + ux * s - uz * t, z + uz * s + ux * t], [x + ux * s + uz * t, z + uz * s - ux * t], [x - ux * s + uz * t, z - uz * s - ux * t]);
     for (const r of ruas) {
       yield;
-      if (r.c === 'cycleway') { ciclovia.fita(r.p, r.l / 2); for (const { x, z, ux, uz } of andar(r, 4)) ao(tracejado, x, z, ux, uz, 0.8, 0.06); continue; }
+      if (r.c === 'cycleway') { ciclovia.fita(r.p, r.l / 2); if (mapa.mar) for (const { x, z, ux, uz } of andar(r, 4)) ao(tracejado, x, z, ux, uz, 0.8, 0.06); continue; }
       if (r.s === 'bloco' && !deCarro(r) && terreno.naPraia(...r.p.slice(0, 2))) { // calçadão da praia, listrado
         calcadao.fita(r.p, CALCADAO / 2);
         for (const { x, z, ux, uz } of andar(r, 1.8)) ao(listra, x, z, ux, uz, 0.45, CALCADAO / 2);
