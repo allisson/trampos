@@ -205,7 +205,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 - Com `"foto"`, o gerador lê uma imagem do CBERS-4A, do INPE (CC BY 4.0), com 2 m por ponto em cinza e 8 m em cor. Dela saem o tipo de cada telhado (cerâmica, cinza, claro ou escuro) e o chão dos terrenos (mato, cimento ou terra), noutra camada separada. Saem também as construções que faltam nos mapas (mancha clara ou de cerâmica, em forma de retângulo e com sombra), conferidas uma a uma por uma pessoa ou agente, e os lugares com planta, onde nascem as árvores que o jogo inventa nos quintais. A foto não separa copa de grama, então essas árvores não são uma a uma as reais. A sombra na foto também dá a altura das torres que os mapas trazem baixas ou sem altura. A foto não entra no jogo. Onde ela deixa dúvida, valem as outras fontes ou o sorteio; o que o OpenStreetMap informa sobre um telhado vale mais que ela.
 - Os mapas são gerados antes e publicados prontos. O jogo não consulta o OpenStreetMap, a Overture, a ESA nem o INPE.
 - Sem construções da Overture, o jogo cria Lotes inventados onde faltam prédios, iguais em todos os aparelhos.
-- A espécie que o OpenStreetMap informa define a árvore: palmeira-imperial alta, outra palmeira, copa verde ou a cor da flor. Muros e grades impedem a passagem e abrem nos portões e onde uma rua os atravessa. Entre duas pistas de avenida em sentidos opostos há um canteiro gramado; onde o mapa não marca árvore nele, o jogo inventa algumas.
+- A espécie que o OpenStreetMap informa define a árvore: palmeira-imperial alta, outra palmeira, copa verde ou a cor da flor. Muros e grades impedem a passagem e abrem nos portões e onde uma rua os atravessa. Entre duas pistas de avenida em sentidos opostos há um canteiro gramado; onde o mapa não marca árvore nele, o jogo inventa algumas. Na beira de um açude ou lagoa, o chão entre a ciclovia, o calçadão e a água é todo de piso.
 - Fotos de rua do Mapillary só servem para melhorar o OpenStreetMap, nunca direto no jogo. As anotações de Campina Grande estão em [fotos-campina-grande.md](fotos-campina-grande.md).
 - As regras e os controles são os mesmos em todas as cidades.
 - O crédito ao OpenStreetMap, e à Overture, ao Google, à Microsoft, à ESA WorldCover e ao INPE quando usados, aparece na tela. Os mapas seguem a licença ODbL 1.0, menos as camadas de satélite.
@@ -243,7 +243,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Parte | Situação |
 |---|---|
 | Campina Grande, 3 km, com sete marcos | pronta |
-| João Pessoa, Centro e Orla, 3 km cada | mapas, textos, mar e praia prontos; faltam os marcos e a revisão dos textos |
+| João Pessoa, Centro e Orla, 3 km cada | mapas, textos, orla e casario da Praça Antenor Navarro prontos; faltam os outros marcos e a revisão dos textos |
 | Três câmeras | prontas |
 | Mão das ruas | pronta, falta alguém da cidade conferir os sentidos |
 | Semáforos, movimento por rua e mapa mais fiel | pronto, falta conferir com alguém da cidade; fotos de rua na sessão M3 |
