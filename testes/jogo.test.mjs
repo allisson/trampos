@@ -10,9 +10,9 @@ import { CORES, comprar, gorjeta, lerProgresso, pagamento, progressoInicial, vel
 import { VEICULOS, ajeitar, batida, cabe, raspar } from '../src/veiculos.js';
 import { sortearEstilo, planejarAndar } from '../src/fachadas.js';
 import { utm, telhadoDe, chaoDe, acharConstrucoes } from '../ferramentas/cbers.mjs';
-import { casca, tubo, contorno } from '../src/formas.js';
+import { FORMAS, casca, tubo, contorno } from '../src/formas.js';
 import { abrir, especieDe, faixa, fileira } from '../ferramentas/plantas-e-muros.mjs';
-import { Terreno, canteiros, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, TELHADOS, SOLIDO, RUA, AGUA, PATIO } from '../src/terreno.js';
+import { Terreno, canteiros, criarTerreno, preencherLotes, chaoAberto, criarVagas, prediosDe, livre, TELHADOS, SOLIDO, RUA, AGUA, PATIO, semMarco } from '../src/terreno.js';
 
 const rua = (p, extra) => ({ c: 'residential', l: 7, m: 0, p, ...extra });
 
@@ -434,4 +434,19 @@ test('o passageiro conta uma curiosidade por vez, sem repetir na corrida e com t
   assert.equal(viagem(12, longe)[0].f, soltas[0].texto);
   c.embarcar();
   assert.equal(viagem(12, longe)[0].f, soltas[1].texto, 'a corrida seguinte começa por outra');
+});
+
+test('o bloco de um marco fica sempre do lado certo, em qualquer sentido dos pontos', () => {
+  const base = [[0, 0, 0], [2, 0, 0], [2, 0, 3], [0, 0, 3]], sobe = a => a.map(([x, , z]) => [x, 4, z]), volume = aneis => {
+    const p = FORMAS.bloco(aneis).attributes.position.array; let v = 0;
+    for (let i = 0; i < p.length; i += 9) v += (p[i] * (p[i + 4] * p[i + 8] - p[i + 5] * p[i + 7]) + p[i + 1] * (p[i + 5] * p[i + 6] - p[i + 3] * p[i + 8]) + p[i + 2] * (p[i + 3] * p[i + 7] - p[i + 4] * p[i + 6])) / 6;
+    return v;
+  };
+  const volta = [...base].reverse();
+  for (const b of [base, volta]) assert.ok(Math.abs(volume([b, sobe(b)]) - 24) < 1e-4);
+});
+
+test('o marco toma o lugar da casa que contém o ponto dele, e só dela', () => {
+  const casa = x => ({ p: [x, 0, x + 4, 0, x + 4, 4, x, 4] }), casas = [casa(0), casa(10)];
+  assert.deepEqual(semMarco(casas, [{ substitui: [123, [12, 2]] }, {}], p => p), [casas[0]]);
 });

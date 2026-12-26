@@ -50,8 +50,13 @@ O passageiro conta curiosidades da cidade durante a corrida. Escreva pelo menos 
 
 - Medidas em metros. `pos` é o centro da peça: x para o lado, y para cima, z para a frente. `giro` em graus.
 - `tam` por forma: `caixa` [largura, altura, fundo] · `cilindro` [raio do topo, raio da base, altura] · `cone` [raio, altura] · `esfera` [raio x, raio y, raio z] · `anel` [raio, espessura].
+- `bloco`: sólido de faces retas. `tam` é uma lista de contornos com o mesmo número de pontos, `[[[x, y, z], …], [[x, y, z], …]]`, ligados na ordem. Serve para telhado inclinado, parede torta e rampa.
+- `tubo`: corpo liso, para estátua, braço e corrimão. `tam` é uma lista de pontos `[x, y, z, raio]`, ou `[x, y, z, raio, raio2]` para uma seção oval.
+- `brilho` (opcional na peça): `[aspereza, metal]`, de 0 a 1. Vidro espelhado é perto de `[0.06, 0.95]`; bronze, `[0.42, 0.55]`.
+- `textos` (opcional): `texto`, `tam` [largura, altura], `pos`, `cor` e `giro`, em graus.
 - `solido`: raio em metros em que o veículo não entra.
-- `substitui`: ids de prédios de `mapa.json` que o marco substitui.
+- `substitui`: ids de prédios de `mapa.json` que o marco substitui. Casa não tem id: use um ponto `[latitude, longitude]` de dentro dela.
+- Desenhe a partir de fotos de vários lados e da planta no OpenStreetMap, e compare o resultado lado a lado com a foto. Diga no pull request quais fotos usou.
 
 ## O que não entra
 

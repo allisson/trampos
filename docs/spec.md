@@ -197,7 +197,7 @@ Uma cidade é uma pasta só com dados, **nunca código**: assim, o que chega por
 |---|---|---|
 | `cidade.json` | nome, UF, centro, raio, comidas, lanchonetes, falas de clientes e de passageiros, curiosidades | escrito à mão |
 | `mapa.json` | ruas (com limite, faixas e piso, quando informados), prédios, água, canais, verde, árvores (com a espécie, quando informada), muros e grades, faixas de pedestre, lugares de comida, sinais, conversões proibidas, pontos de ônibus, pátios e, se a cidade quiser, o chão visto por satélite | gerado do OpenStreetMap |
-| `marcos.json` | marcos montados com caixa, cilindro, cone, esfera e anel | escrito à mão |
+| `marcos.json` | marcos montados com caixa, cilindro, cone, esfera, anel, bloco e tubo | escrito à mão |
 
 - A área é um quadrado com `raio` de 300 a 1500 m do centro até a borda. O jogo monta em detalhe só as quadras em volta do jogador.
 - Com `"construcoes": "overture"` em `cidade.json`, o gerador acrescenta as construções da Overture Maps, que reúne contornos do OpenStreetMap, do Google e da Microsoft. Posição e contorno são reais; fachada, telhado e quase todas as alturas são inventados.
@@ -242,7 +242,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 
 | Parte | Situação |
 |---|---|
-| Campina Grande, 3 km, com quatro marcos | pronta |
+| Campina Grande, 3 km, com seis marcos | pronta |
 | Três câmeras | prontas |
 | Mão das ruas | pronta, falta alguém da cidade conferir os sentidos |
 | Semáforos, movimento por rua e mapa mais fiel | pronto, falta conferir com alguém da cidade; fotos de rua na sessão M3 |
@@ -257,7 +257,7 @@ Formato de uma curiosidade, com texto de 20 a 100 letras, em que `em` (latitude 
 | Curiosidades | prontas, falta testar com criança |
 | Visual de veículos, pessoas e luz | pronto |
 | Visual de ruas, casas e árvores | pronto |
-| Visual dos marcos | a fazer: sessão V3 |
+| Visual dos marcos | cinco prontos, falta aprovar com alguém da cidade e refazer o letreiro |
 | Ladeiras | a fazer: hoje a cidade é plana |
 | Publicação | a fazer |
 

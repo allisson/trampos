@@ -264,8 +264,10 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 
 **Precisa de uma pessoa:** reunir fotos de referência de cada marco, de vários lados, e aprovar o resultado.
 
-- [ ] Refazer os quatro marcos em `marcos.json` a partir das fotos.
-- [ ] Se faltar forma para isso, acrescentar em `src/formas.js` e explicar em `CONTRIBUINDO.md`. O marco continua sendo só JSON.
+- [x] Refazer o Museu, os Pioneiros e a Farra de Bodega em `marcos.json` a partir das fotos.
+- [x] Fazer o Teatro Severino Cabral e a Pirâmide do Parque do Povo, que têm curiosidade e não tinham marco.
+- [ ] Refazer o letreiro "Eu ❤️ CG": falta uma foto de referência.
+- [x] Se faltar forma para isso, acrescentar em `src/formas.js` e explicar em `CONTRIBUINDO.md`. O marco continua sendo só JSON.
 - [ ] **Pronto quando:** cada marco, comparado lado a lado com a foto, é reconhecido por alguém de Campina Grande.
 
 ---
@@ -314,7 +316,7 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 
 - [x] **Decidir primeiro:** uma área maior ou áreas separadas. Ficou a área maior, montada em quadras (sessão M1).
 - [ ] Pôr a torre e os cabos do Viaduto Elpídio de Almeida, que é estaiado, depois da pista elevada da sessão 9.
-- [ ] Fazer os marcos novos a partir de fotos de referência.
+- [ ] Fazer a Catedral a partir de fotos de referência. O Parque do Povo já tem a Pirâmide (sessão V3).
 - [ ] **Pronto quando:** cada marco, comparado lado a lado com a foto, é reconhecido por alguém de Campina Grande.
 
 ---
@@ -331,6 +333,7 @@ Ideias sem compromisso. Só entram numa sessão depois de conversadas.
 
 Uma ou duas linhas por sessão feita: data, o que mudou em relação ao plano e o que a próxima precisa saber.
 
+- **Sessão V3, em andamento, 2026-12-26:** cinco marcos desenhados a partir de fotos do Wikimedia Commons e das plantas do OpenStreetMap; falta alguém de Campina Grande aprovar, e falta foto do letreiro. Formas novas em `src/formas.js`: `bloco` e `tubo`. `substitui` também aceita um ponto, para casa sem id. Os Pioneiros mudaram uns 7 m: a rampa do monumento estava no mapa como uma casa da Overture (inferência pelas medidas, 17 × 5 m, e pelas fotos). Alturas estimadas pelas fotos, não medidas. Fotos usadas: categorias "Museu dos Três Pandeiros", "Pioneiros da Borborema", "Teatro Municipal Severino Cabral" e "Parque do Povo (Campina Grande)", e "Estátuas de Luiz Gonzaga e Jackson do Pandeiro". Nenhuma foto entra no jogo.
 - **Sessão 7, 2026-12-26:** pronta, com os 11 textos revisados por quem mantém o projeto. A regra está em `src/curiosidades.js` (`criarConversa`), sem 3D. Cinco curiosidades são de um lugar (três marcos, o Parque do Povo e o Teatro Severino Cabral), e seis valem em qualquer parte. O letreiro "Eu ❤️ CG" ficou sem curiosidade, porque nenhuma fonte foi encontrada. O texto do Açude Velho não traz a data, porque as fontes discordam (1820 e 1830). Falta testar no A54.
 - **Sessão 6, 2026-12-25:** pronta. A Oferta ganhou `segundo`, e `levas(oferta)`, em `src/ofertas.js`, devolve um ou dois destinos na ordem das paradas; `pedido.vez`, em `src/main.js`, diz qual é o da vez. Além do plano: de um destino ao outro são de 80 a 520 m, porque sem limite a viagem passava de 1.300 m; quem já foi atendido fica na calçada até a próxima retirada; e a distância da Oferta passou para baixo do pagamento, para a dupla caber na tela. No computador, um piloto automático fez entrega e corrida duplas dirigindo, com 3 Estrelas em cada destino. No A54, com toque e o veículo posto perto das paradas por código, as duas pagaram certo, a 60 quadros por segundo, com 3 acima de 24 ms em 959 e pior de 35 ms. Em 320 px de largura, a Garagem e a Oferta dupla rolam um pouco.
 - **Sessão 4, 2026-12-25:** pronta. Preços, cores e a regra `comprar` estão em `src/ganhos.js`; `modelo.pintar(cor)`, em `src/personagens.js`, troca só a lataria, e a faixa do capacete continua vermelha. Para a sessão 6: `PRECOS` ainda não tem `espaco`, e `comprar` já serve para ele; falta o item na tela, em `#garagem`. O `node --test` não acha o pacote `three`, então o que usa `src/personagens.js` só se confere no navegador. Testada no computador, só com teclado e com toque simulado, com dinheiro posto no progresso salvo. No A54, com toque: compra, pintura e recarga certas na moto e no carro, e uma corrida pagou R$ 19, com o carro posto perto do passageiro e do destino por código. Com a velocidade comprada, 60 quadros por segundo na câmera inclinada, 4 acima de 24 ms em 1.198 e pior de 33 ms. A entrega paga não foi feita no A54.

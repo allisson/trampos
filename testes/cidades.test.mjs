@@ -6,7 +6,7 @@ import { criarMalha, deCarro, idaEVolta, noMaisPerto, caminhosDe, caminhosAte, p
 import { criarTransito } from '../src/transito.js';
 import { caminhoLivre, encostar, desembarque, chegou, parouPerto, podeSubir } from '../src/pessoa.js';
 import { escolherLugar, lugaresDe, sorteio } from '../src/entrega.js';
-import { criarTerreno, casasDoMapa, preencherLotes, livre, SOLIDO, RUA, AGUA } from '../src/terreno.js';
+import { criarTerreno, casasDoMapa, semMarco, preencherLotes, livre, SOLIDO, RUA, AGUA } from '../src/terreno.js';
 import { VEICULOS, cabe } from '../src/veiculos.js';
 import { PERTO } from '../src/curiosidades.js';
 import { FORMAS } from '../src/formas.js';
@@ -80,7 +80,9 @@ for (const id of indice) test(`cidade ${id}`, async () => {
     assert.equal(tapados(), antes, 'casa em cima da rua');
     assert.ok(antes < eixo.length * 0.005, `${antes} de ${eixo.length} pontos de rua tapados por prédio`);
   }
-  const terreno = criarTerreno(mapa, c.raio), sorte = sorteio(2024), casas = mapa.casas ? casasDoMapa(mapa, terreno) : preencherLotes(mapa, terreno, sorte);
+  const terreno = criarTerreno(mapa, c.raio), sorte = sorteio(2024), todas = mapa.casas ? casasDoMapa(mapa, terreno) : preencherLotes(mapa, terreno, sorte), casas = semMarco(todas, marcos, projecao(c.centro));
+  assert.equal(todas.length - casas.length, marcos.flatMap(m => m.substitui ?? []).filter(Array.isArray).length, 'marco aponta para onde não há casa');
+  for (const s of marcos.flatMap(m => m.substitui ?? [])) assert.ok(Array.isArray(s) || mapa.predios.some(p => p.id === s), `prédio ${s} não está no mapa`);
   const lugares = lugaresDe({ mapa, cidade: c, malha, circula, casas, terreno, sorte }), inicio = partida(malha, circula, ...projecao(c.centro)(c.inicio ?? c.centro));
   assert.equal(rumoCerto(malha, inicio.x + Math.sin(inicio.h), inicio.z + Math.cos(inicio.h), inicio.h), null, 'o veículo começa na contramão');
   assert.ok(lugares.buscar.length && lugares.entregar.length, 'sem lanchonete ou sem cliente');
@@ -129,7 +131,7 @@ for (const id of indice) test(`cidade ${id}`, async () => {
     assert.ok(m.nome && m.em.length === 2 && m.pecas.length, m.nome);
     for (const p of m.pecas) {
       assert.ok(FORMAS[p.forma], `${m.nome}: forma desconhecida "${p.forma}"`);
-      assert.ok(p.tam.every(Number.isFinite) && p.pos.length === 3, m.nome);
+      assert.ok(p.tam.flat(2).every(Number.isFinite) && p.pos.length === 3 && (!p.brilho || p.brilho.length === 2 && p.brilho.every(v => v >= 0 && v <= 1)), m.nome);
       assert.match(p.cor, /^#[0-9a-f]{6}$/i);
     }
   }

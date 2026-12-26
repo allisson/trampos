@@ -7,12 +7,24 @@ export const FORMAS = {
   cone: ([r, alt]) => new T.ConeGeometry(r, alt, 14),
   esfera: ([x, y, z]) => new T.SphereGeometry(1, 16, 12).scale(x, y ?? x, z ?? x),
   anel: ([r, tubo]) => new T.TorusGeometry(r, tubo, 8, 40),
+  tubo: pontos => tubo(pontos, '#fff'),
+  bloco,
 };
+// Sólido de faces retas que liga contornos [[x, y, z], …]. Quem descreve o marco não precisa saber o sentido dos pontos: se sair do avesso, inverte.
+function bloco(aneis) {
+  const g = casca(aneis, '#fff'), p = g.attributes.position.array, v = (i, j) => p[i + 3 + (j + 1) % 3] * p[i + 6 + (j + 2) % 3] - p[i + 3 + (j + 2) % 3] * p[i + 6 + (j + 1) % 3];
+  let volume = 0;
+  for (let i = 0; i < p.length; i += 9) volume += p[i] * v(i, 0) + p[i + 1] * v(i, 1) + p[i + 2] * v(i, 2);
+  if (volume < 0) return bloco(aneis.map(a => [...a].reverse()));
+  g.computeVertexNormals();
+  return g;
+}
 
 const cor = new T.Color(), eixoY = new T.Vector3(0, 1, 0);
 
 export function peca(forma, tam, pos, hex, giro = [0, 0, 0]) {
-  const g = FORMAS[forma](tam).toNonIndexed();
+  let g = FORMAS[forma](tam);
+  if (g.index) g = g.toNonIndexed();
   g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...giro.map(T.MathUtils.degToRad))));
   return pintar(g.translate(...pos), hex);
 }

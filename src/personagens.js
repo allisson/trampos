@@ -16,7 +16,7 @@ export function refletir(ceu) { brilhante.envMap = ceu; brilhante.envMapIntensit
 
 const pintura = hex => [hex, 0.28, 0.1], CROMO = ['#d5dade', 0.2, 0.9], ACO = ['#8d949b', 0.4, 0.75], PRETO = ['#1f2125', 0.5, 0.1], BORRACHA = ['#1b1c1e', 0.9, 0], VIDRO = ['#17242c', 0.06, 0.45], FAROL = ['#dfe9ee', 0.05, 0.35], LANTERNA = ['#c9241d', 0.15, 0.1];
 
-function malha(pecas, material = brilhante) {
+export function malha(pecas, material = brilhante) {
   const m = new T.Mesh(juntar(pecas, material === brilhante ? ['brilho'] : []), material);
   m.castShadow = m.receiveShadow = true;
   return m;
