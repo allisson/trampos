@@ -5,8 +5,8 @@ O que as fotos mostram, o que já entrou no jogo e o que falta no OpenStreetMap.
 ## Fontes
 
 - **Wikimedia Commons: a fonte destas anotações.** Todas as fotos abaixo têm licença livre (CC0, CC BY ou CC BY-SA), menos as marcadas "só para consulta", e as três mais novas da Praça Antenor Navarro são de 25/12/2026.
-- **Mapillary: só a cobertura foi conferida.** Há fotos em quase toda rua de Tambaú e da volta da Lagoa, mas nenhuma foi aberta. É lá que se conferem mãos, placas e semáforos. O dado passa pelo OpenStreetMap, como em [Campina Grande](fotos-campina-grande.md).
-- **Panoramax:** não conferido.
+- **Mapillary: só pelo OpenStreetMap**, como em [Campina Grande](fotos-campina-grande.md). O Centro tem fotos em 360° de 2026; na Orla, nos quatro pontos olhados, a mais nova é de 2018 ou 2019, menos na beira-mar de Cabo Branco, que tem de 2026.
+- **Panoramax:** nenhuma foto na volta da Lagoa, na Epitácio, em Tambaú ou em Cabo Branco, em 26/12/2026. Há algumas de 2022 no centro histórico, mas o servidor delas estava fora do ar.
 
 ## Anotações
 
@@ -33,3 +33,27 @@ O que as fotos mostram, o que já entrou no jogo e o que falta no OpenStreetMap.
 | Chafariz da Lagoa | [perto](https://commons.wikimedia.org/wiki/File:Fonte_da_Lagoa_-_panoramio.jpg), [jato alto](https://commons.wikimedia.org/wiki/File:Fonte_da_Lagoa_-_Parque_Solon_de_Lucena_-_panoramio.jpg) | anel de metal na água, jato alto no meio, uma roda de jatos menores e outra que abre para fora | desenhado, com a água parada; a altura dos jatos é estimada | nada |
 
 São amostras. A posição de cada árvore não dá para tirar de uma foto só.
+| Avenida Epitácio Pessoa, perto de -7.1196, -34.8385 | [15/02/2019](https://www.mapillary.com/app/?pKey=1092348454593877&focus=photo) | canteiro central de grama com palmeiras baixas; árvores grandes e fechadas na calçada | canteiro de grama, como na foto; faltam as árvores da calçada | as palmeiras e as árvores, com foto mais nova |
+| Beira-mar de Cabo Branco, perto de -7.1266, -34.8236 | [18/05/2026](https://www.mapillary.com/app/?pKey=970007885921629&focus=photo) | ciclovia vermelha ao lado da rua, depois o calçadão; coqueiros altos misturados com árvores de copa larga e fechada | ciclovia e calçadão assim; quase tudo vira coqueiro | as árvores de copa não são coqueiros: não trocar todas as 517 de uma vez |
+| Volta da Lagoa, lado sudeste, perto de -7.1217, -34.8788 | [16/05/2026](https://www.mapillary.com/app/?pKey=2143248686522506&focus=photo) | árvores grandes e fechadas do lado do parque, com ponto de ônibus coberto; do outro lado, casas de dois andares coloridas e muro baixo | não comparado | os andares das casas |
+
+## Mãos, semáforos e conversões
+
+Conferidos em 26/12/2026, no editor iD, com as placas que o Mapillary reconhece nas fotos.
+
+- **Placas de conversão:** das 110 de 2023 para cá que ficam perto de um cruzamento, 91 combinam com as mãos do mapa. Das outras 19, que ficam em 15 esquinas, parte foi vista em foto, e só a Rua Dom Carlos Gouveia Coelho mostrou erro. As demais não provam nada contra o mapa, mas nem todas foram abertas.
+- **Enviado ao OpenStreetMap, com aprovação** ([edição 193828643](https://www.openstreetmap.org/changeset/193828643)):
+
+| Lugar | Foto | O que mudou |
+|---|---|---|
+| Rua Rodrigues de Aquino com Rua Marechal Almeida Barreto | [2026](https://www.mapillary.com/app/?pKey=1289846396619270&focus=photo) | semáforo |
+| Avenida Dom Pedro II com Rua Diogo Velho | [2026](https://www.mapillary.com/app/?pKey=2703166386683598&focus=photo) | semáforo |
+| Rua das Trincheiras com Avenida João Machado | [2026](https://www.mapillary.com/app/?pKey=1430447112595964&focus=photo) | semáforo, um por pista |
+| Rua Nina Lemos com Avenida Rodrigues Chaves | [2026](https://www.mapillary.com/app/?pKey=28845217058420717&focus=photo) | semáforo, um por pista |
+| Rua Dom Carlos Gouveia Coelho, a oeste da Rodrigues Chaves | [2026](https://www.mapillary.com/app/?pKey=1127034963127979&focus=photo) | mão única virou mão dupla: linha amarela, "DEVAGAR" para quem vem e PARE com seta à esquerda |
+
+- **Falta decidir ou provar:**
+  - Avenida Sanhauá com Rua General Lima Mindelo: [a foto de 2026](https://www.mapillary.com/app/?pKey=1168580238841714&focus=photo) mostra semáforos, mas não em qual das pistas cada um fica.
+  - Avenida Princesa Isabel com Avenida Camilo de Holanda ([2018](https://www.mapillary.com/app/?pKey=485763342844932&focus=photo)) e Avenida Dom Pedro I com Avenida Eurípedes Tavares ([2016](https://www.mapillary.com/app/?pKey=116922320432249&focus=photo)): há semáforo, mas a foto é antiga.
+  - Lado norte da Lagoa, na Rua Desembargador Souto Maior: o Mapillary reconhece semáforos em 2025 e 2026, e a foto aberta não os mostra.
+  - Orla: quase sem placa recente. Só 9 das 117 placas são de lá, então as mãos dependem de um morador.
