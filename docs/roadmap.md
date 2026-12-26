@@ -267,7 +267,7 @@ As fontes são o Mapillary e o Panoramax, as duas com fotos CC BY-SA. Google Str
 - [x] Refazer o Museu, os Pioneiros e a Farra de Bodega em `marcos.json` a partir das fotos.
 - [x] Fazer o Teatro Severino Cabral e a Pirâmide do Parque do Povo, que têm curiosidade e não tinham marco.
 - [x] Fazer o Monumento aos 150 Anos, pedido na revisão dos marcos.
-- [ ] Pôr os semáforos do fim da Rua Dr. Severino Cruz, na esquina com a Miguel Couto. Faltam no OpenStreetMap; as fotos do Mapillary confirmam.
+- [x] Pôr os semáforos do fim da Rua Dr. Severino Cruz, na esquina com a Miguel Couto. Faltavam no OpenStreetMap; as fotos do Mapillary confirmaram (edição 193817282).
 - [ ] Refazer o letreiro "Eu ❤️ CG": falta uma foto de referência.
 - [x] Se faltar forma para isso, acrescentar em `src/formas.js` e explicar em `CONTRIBUINDO.md`. O marco continua sendo só JSON.
 - [ ] **Pronto quando:** cada marco, comparado lado a lado com a foto, é reconhecido por alguém de Campina Grande.
