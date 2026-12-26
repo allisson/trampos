@@ -131,6 +131,46 @@
     {
       "texto": "Aqui perto fica a Ponta do Seixas, o lugar do continente mais a leste. O sol chega lá bem cedinho!",
       "fonte": "https://www.correiobraziliense.com.br/cbradar/onde-o-sol-nasce-primeiro-nas-americas-e-a-3a-capital-mais-antiga-do-brasil-e-uma-das-mais-verdes-do-mundo/"
+    },
+    {
+      "texto": "O Theatro Santa Roza foi inaugurado em 1889. É um dos teatros mais antigos do Brasil!",
+      "fonte": "https://jornaldaparaiba.com.br/guia-qualeaboa/teatro-santa-roza/",
+      "em": [
+        -7.1179,
+        -34.8868
+      ]
+    },
+    {
+      "texto": "O prédio amarelo do Hotel Globo foi feito para ser o primeiro hotel de luxo da cidade.",
+      "fonte": "https://auniao.pb.gov.br/noticias/caderno_diversidade/hotel-globo-um-encontro-com-a-historia",
+      "em": [
+        -7.1126,
+        -34.8888
+      ]
+    },
+    {
+      "texto": "A Casa da Pólvora foi erguida em 1710. Essas paredes de pedra têm mais de 300 anos!",
+      "fonte": "https://jornaldaparaiba.com.br/_/108029",
+      "em": [
+        -7.1142,
+        -34.8849
+      ]
+    },
+    {
+      "texto": "Antes do Pavilhão do Chá, esta praça tinha um rinque de patinação!",
+      "fonte": "https://auniao.pb.gov.br/noticias/caderno_diversidade/espaco-emblematico",
+      "em": [
+        -7.1222,
+        -34.8848
+      ]
+    },
+    {
+      "texto": "Antigamente, as pessoas tiravam água da Lagoa para usar em casa. E pescavam nela também!",
+      "fonte": "https://jornaldaparaiba.com.br/_/22506",
+      "em": [
+        -7.1212,
+        -34.8806
+      ]
     }
   ]
 }
